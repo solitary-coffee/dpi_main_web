@@ -124,3 +124,16 @@ test('画面と規約: 11月だけの扱いを書き、画面の計算もサー�
   const server=billingSchedule(when*1000),screen=initialTerms(new Date(when*1000));assert.equal(screen.months,server.initialMonths);assert.equal(screen.lateMonth,server.lateMonth);assert.equal(screen.november,!!server.novemberOffer);
  }
 });
+
+test('特典の案内は12月1日0時（日本時間）に消え、請求の切り替えと同じ時刻',async()=>{
+ const {OFFER_NOTICE_UNTIL,showOfferNotice}=await import('../site/supporter/launch-notice.js');
+ const {NOVEMBER_OFFER}=await import('../worker/supporter-billing.js');
+ assert.equal(OFFER_NOTICE_UNTIL,NOVEMBER_OFFER.until);assert.equal(OFFER_NOTICE_UNTIL,jst(2026,12,1)*1000);
+ const items=[{hidden:false}],doc={querySelectorAll:selector=>{assert.equal(selector,'[data-offer-notice]');return items;}};
+ assert.equal(showOfferNotice(doc,OFFER_NOTICE_UNTIL-1),true);assert.equal(items[0].hidden,false);
+ assert.equal(showOfferNotice(doc,OFFER_NOTICE_UNTIL),false);assert.equal(items[0].hidden,true);
+ for(const page of ['index','plans']){
+  const html=await readFile(new URL(`../site/supporter/${page}.html`,import.meta.url),'utf8');
+  assert.match(html,/<(p|li) data-offer-notice><strong>2026年11月中/,page);assert.match(html,/launch-notice\.js/,page);
+ }
+});
