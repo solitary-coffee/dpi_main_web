@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {DatabaseSync} from 'node:sqlite';
-import {billingAction,billingSchedule,billingWebhook,creditSignupSubscriptionParams,customInitialCheckoutParams,paidCheckoutSubscriptionParams,prepaidRenewalPending,provisionPaidCheckoutSubscription,reconcilePaidCheckoutSubscription,selection,subscriptionAnchor,subscriptionSummary,PREPAID_PENDING_MESSAGE} from '../worker/supporter-billing.js';
+import {billingAction,billingSchedule,billingWebhook,creditSignupSubscriptionParams,paidCheckoutSubscriptionParams,prepaidRenewalPending,provisionPaidCheckoutSubscription,reconcilePaidCheckoutSubscription,selection,subscriptionAnchor,subscriptionSummary,PREPAID_PENDING_MESSAGE} from '../worker/supporter-billing.js';
 import {createHmac} from 'node:crypto';
 import {readdir} from 'node:fs/promises';
 
@@ -50,15 +50,16 @@ function stripe(t,{failItem=0,created=0}={}){
  return state;
 }
 
-test('11月の申込みだけ 1 か月分で、次回の請求は 12月26日。10月・12月は通常どおり',()=>{
- for(const when of [jst(2026,11,1),jst(2026,11,25,22),jst(2026,11,25,23,59,59),jst(2026,11,26),jst(2026,11,30,23,59,59)]){
-  const value=billingSchedule(when*1000);assert.equal(value.initialMonths,1);assert.equal(value.anchor,jst(2026,12,26));assert.equal(value.lateMonth,false);assert.equal(value.novemberOffer,true);
- }
- assert.deepEqual(billingSchedule(jst(2026,10,31,23,59,59)*1000),{billingDay:26,anchor:jst(2026,11,26),initialMonths:2,lateMonth:true});
+test('請求日: 1〜25日は当月 26日で1か月分、26日以降は翌月 26日で2か月分',()=>{
+ assert.deepEqual(billingSchedule(jst(2026,11,1)*1000),{billingDay:26,anchor:jst(2026,11,26),initialMonths:1,lateMonth:false});
+ assert.deepEqual(billingSchedule(jst(2026,11,25,23,59,59)*1000),{billingDay:26,anchor:jst(2026,11,26),initialMonths:1,lateMonth:false});
+ assert.deepEqual(billingSchedule(jst(2026,11,26)*1000),{billingDay:26,anchor:jst(2026,12,26),initialMonths:2,lateMonth:true});
  assert.deepEqual(billingSchedule(jst(2026,12,1)*1000),{billingDay:26,anchor:jst(2026,12,26),initialMonths:1,lateMonth:false});
  assert.deepEqual(billingSchedule(jst(2026,12,26)*1000),{billingDay:26,anchor:jst(2027,1,26),initialMonths:2,lateMonth:true});
- assert.deepEqual(billingSchedule(jst(2027,11,26)*1000),{billingDay:26,anchor:jst(2027,12,26),initialMonths:2,lateMonth:true});
 });
+
+// 11月25日に申し込んだ契約は 12月26日まで前払いの記録を使うため、その扱いの試験は残す。
+const PREPAID_SCHEDULE=Object.freeze({billingDay:26,anchor:jst(2026,12,26),initialMonths:1,lateMonth:false});
 
 test('Stripe の請求日: 25日の申込みは 26日にして前払いを記録、26日以降はそのまま。0時の直前は待ってもらう',()=>{
  const anchor=jst(2026,12,26);
@@ -71,12 +72,11 @@ test('Stripe の請求日: 25日の申込みは 26日にして前払いを記録
 });
 
 test('契約の作成: カード・残高・カスタムとも 1 か月分で、オプションの分も差し引く',()=>{
- const now=jst(2026,11,25,22),schedule=billingSchedule(now*1000),choice=selection({plan:'plus',channelPacks:1,serverPacks:1});
+ const now=jst(2026,11,25,22),schedule=PREPAID_SCHEDULE,choice=selection({plan:'plus',channelPacks:1,serverPacks:1});
  const credit=creditSignupSubscriptionParams(env,'cus_1',UID,choice,schedule,'x','r',now);
  assert.equal(credit.billing_cycle_anchor,String(jst(2026,11,26)));assert.equal(credit['metadata[dpi_prepaid_yen]'],'1200');assert.equal(credit['metadata[dpi_prepaid_until]'],String(jst(2026,12,26)));
  const card=paidCheckoutSubscriptionParams(env,session(schedule.anchor),{payment_method:'pm_x'},now);assert.equal(card.billing_cycle_anchor,String(jst(2026,11,26)));assert.equal(card['metadata[dpi_prepaid_yen]'],'300');
  const later=paidCheckoutSubscriptionParams(env,session(schedule.anchor),{payment_method:'pm_x'},jst(2026,11,26,0,10));assert.equal(later.billing_cycle_anchor,String(jst(2026,12,26)));assert.equal(later['metadata[dpi_prepaid_yen]'],undefined);
- const custom=customInitialCheckoutParams('cus_1',UID,{id:'c',status:'offered',confirmed_yen:1000,revision:1,name:'C'},'r',jst(2026,11,28)*1000);assert.equal(custom['line_items[0][price_data][unit_amount]'],'1000');assert.equal(custom['metadata[dpi_initial_months]'],'1');
 });
 
 test('25日の申込み: 差し引く明細は 1 回だけ。通知の再送・作成の失敗・遅い再送でも増えない',async t=>{
@@ -115,25 +115,13 @@ test('26日 0 時 30 分までは変更・解約を待ってもらい、次回�
  for(const action of ['portal','preview-update','update']){const response=await billingAction(new Request(`https://dpi-bot.com/api/supporter/billing/${action}`),{...env,REUSE_DB:db},db,UID,{plan:'plus',channelPacks:0,serverPacks:0,rulePacks:0});assert.equal(response.status,409,action);assert.equal((await response.json()).message,PREPAID_PENDING_MESSAGE);}
 });
 
-test('画面と規約: 11月だけの扱いを書き、画面の計算もサーバーと同じ',async()=>{
+test('画面の初回の計算はサーバーと同じで、規約には11月の申込みの扱いを残す',async()=>{
  const read=path=>readFile(new URL(path,import.meta.url),'utf8');
- for(const path of ['../site/supporter/index.html','../site/supporter/plans.html','../terms/terms.md','../terms/spec.md'])assert.match(await read(path),/2026年11月中[\s\S]{0,160}12月26日/,path);
+ for(const path of ['../terms/terms.md','../terms/spec.md'])assert.match(await read(path),/2026年11月中[\s\S]{0,160}12月26日/,path);
  const source=(await read('../site/supporter/app.js')).match(/function initialTerms\(now=new Date\(\)\)\{[\s\S]*?\n\}/)[0];
  const initialTerms=new Function(`${source};return initialTerms;`)();
- for(const when of [jst(2026,10,31,23,59),jst(2026,11,1),jst(2026,11,25,22),jst(2026,11,26),jst(2026,11,30,23,59),jst(2026,12,1),jst(2026,12,26),jst(2027,11,26)]){
-  const server=billingSchedule(when*1000),screen=initialTerms(new Date(when*1000));assert.equal(screen.months,server.initialMonths);assert.equal(screen.lateMonth,server.lateMonth);assert.equal(screen.november,!!server.novemberOffer);
+ for(const when of [jst(2026,11,1),jst(2026,11,25,22),jst(2026,11,26),jst(2026,12,1),jst(2026,12,26),jst(2027,11,26)]){
+  const server=billingSchedule(when*1000),screen=initialTerms(new Date(when*1000));assert.equal(screen.months,server.initialMonths);assert.equal(screen.lateMonth,server.lateMonth);
  }
-});
-
-test('特典の案内は12月1日0時（日本時間）に消え、請求の切り替えと同じ時刻',async()=>{
- const {OFFER_NOTICE_UNTIL,showOfferNotice}=await import('../site/supporter/launch-notice.js');
- const {NOVEMBER_OFFER}=await import('../worker/supporter-billing.js');
- assert.equal(OFFER_NOTICE_UNTIL,NOVEMBER_OFFER.until);assert.equal(OFFER_NOTICE_UNTIL,jst(2026,12,1)*1000);
- const items=[{hidden:false}],doc={querySelectorAll:selector=>{assert.equal(selector,'[data-offer-notice]');return items;}};
- assert.equal(showOfferNotice(doc,OFFER_NOTICE_UNTIL-1),true);assert.equal(items[0].hidden,false);
- assert.equal(showOfferNotice(doc,OFFER_NOTICE_UNTIL),false);assert.equal(items[0].hidden,true);
- for(const page of ['index','plans']){
-  const html=await readFile(new URL(`../site/supporter/${page}.html`,import.meta.url),'utf8');
-  assert.match(html,/<(p|li) data-offer-notice><strong>2026年11月中/,page);assert.match(html,/launch-notice\.js/,page);
- }
+ for(const path of ['../site/supporter/index.html','../site/supporter/plans.html','../site/supporter/app.js','../site/status/index.html'])assert.doesNotMatch(await read(path),/2026年11月中|launch-notice|data-offer-notice|data-launch-notice/,path);
 });

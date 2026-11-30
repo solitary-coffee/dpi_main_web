@@ -1,4 +1,3 @@
-import {showLaunchNotice} from './launch-notice.js';
 import { planFeatures, imageTypeAllowed } from './plan-features.js';
 import { PREVIEW_BASE, attachPreview } from './preview-lightbox.js';
 import { creditFirstPayment } from './credit-first.js';
@@ -1086,10 +1085,9 @@ const updatePricePreview=()=>{const base={supporter:300,plus:800,pro:1280}[plan.
 for(const input of [plan,channelPacks,serverPacks,rulePacks])input.addEventListener('change',updatePricePreview);
 updatePricePreview();application.append(optionGrid,pricePreview,checkoutSummary,creditPaymentDetails);
 
-// 2026年11月の申込みだけ、1か月分の支払いで11月と12月を利用できる（worker/supporter-billing.js の NOVEMBER_OFFER と同じ）。
 function initialTerms(now=new Date()){
- const jst=new Date(now.getTime()+9*60*60*1000),day=jst.getUTCDate(),november=jst.getUTCFullYear()===2026&&jst.getUTCMonth()===10;
- return november?{months:1,lateMonth:false,november:true,label:'1か月分で11月・12月に利用できます',nextLabel:'次回（12月26日）に必要な額'}:day>=26?{months:2,lateMonth:true,november:false,label:'当月分＋翌月分',nextLabel:'次回26日に必要な額'}:{months:1,lateMonth:false,november:false,label:'当月分',nextLabel:'次回26日に必要な額'};
+ const day=new Date(now.getTime()+9*60*60*1000).getUTCDate();
+ return day>=26?{months:2,lateMonth:true,label:'当月分＋翌月分',nextLabel:'次回26日に必要な額'}:{months:1,lateMonth:false,label:'当月分',nextLabel:'次回26日に必要な額'};
 }
 const selectedInitialCharge=(selectedPlan,selectedChannelPacks,selectedServerPacks,selectedRulePacks)=>{
  const base={supporter:300,plus:800,pro:1280}[selectedPlan]||300;
@@ -1451,10 +1449,7 @@ topupChoiceButton.onclick=()=>{
  topupEmail.value=billingEmail.value;focusTopup(Math.max(0,price.initial-availableCredits));
 };
 paymentChoices.append(topupChoiceButton);
-// 2026年11月25日の夜だけの案内（26日0時30分に消える）
-const launchNotice=document.createElement('p');launchNotice.className='pre-release-notice';launchNotice.dataset.launchNotice='';launchNotice.hidden=true;
-launchNotice.textContent='25日23時57分ごろから26日0時までは契約を作成できません（この間のカードのお支払いは、0時以降に自動で契約されます）。25日中にお申込みの方は、26日0時30分まで、変更・解約・お支払い方法の変更ができません。';
-application.append(launchNotice,paymentChoiceTitle,paymentChoices,billingActions,billingActionStatus);
+application.append(paymentChoiceTitle,paymentChoices,billingActions,billingActionStatus);
 
 function updateCheckoutAvailability(){
  if(!checkoutButton)return;
@@ -1513,6 +1508,5 @@ for (const [label,action] of [['このプランで申し込む','checkout'],['�
 }
 billing.append(invoiceTitle,invoiceHistory);
 updateCheckoutAvailability();
-showLaunchNotice();
 if(new URLSearchParams(location.search).has('credit'))requestAnimationFrame(()=>creditPanel.scrollIntoView({block:'start'}));
 run(load)();
