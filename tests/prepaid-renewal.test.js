@@ -123,5 +123,5 @@ test('画面の初回の計算はサーバーと同じで、規約には11月の
  for(const when of [jst(2026,11,1),jst(2026,11,25,22),jst(2026,11,26),jst(2026,12,1),jst(2026,12,26),jst(2027,11,26)]){
   const server=billingSchedule(when*1000),screen=initialTerms(new Date(when*1000));assert.equal(screen.months,server.initialMonths);assert.equal(screen.lateMonth,server.lateMonth);
  }
- for(const path of ['../site/supporter/index.html','../site/supporter/plans.html','../site/supporter/app.js','../site/status/index.html'])assert.doesNotMatch(await read(path),/2026年11月中|launch-notice|data-offer-notice|data-launch-notice/,path);
+ for(const path of ['../index.html','../site/supporter/index.html','../site/supporter/plans.html','../site/supporter/app.js','../site/status/index.html'])assert.doesNotMatch(await read(path),/2026年11月中|launch-notice|data-offer-notice|data-launch-notice/,path);
 });
