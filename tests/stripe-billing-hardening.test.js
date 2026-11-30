@@ -23,6 +23,8 @@ async function webhook(environment,event){
 
 test('メールが失敗してもWebhookは決済状態とイベントを記録し、定期処理が再送を1回試す',async t=>{
  const store=await database(t);if(!store)return;
+ // 月末は定期処理が再決済に進むため、日付を固定する（実行する日で結果が変わらないように）
+ t.mock.timers.enable({apis:['Date'],now:Date.UTC(2026,10,27,3)});
  const original=globalThis.fetch;t.after(()=>{globalThis.fetch=original;});
  globalThis.fetch=async(url,init={})=>{
   const path=new URL(url).pathname.replace('/v1/',''),method=init.method||'GET';
