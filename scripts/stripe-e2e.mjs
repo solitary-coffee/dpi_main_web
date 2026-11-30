@@ -119,11 +119,10 @@ let seedIds = {}, portalId = '', userSeq = 0;
 const EVENT_TYPES = EVENTS.map(type => `types[]=${encodeURIComponent(type)}`).join('&');
 const clocks = [], plainCustomers = [], seenEvents = new Set();
 class World {
- // 2026年11月だけの扱い（1か月分で11月・12月）の間は、普段の流れを12月の時刻で確かめる。11月の流れは start を指定した試験で確かめる。
  static async create({pm = 'pm_card_visa', clock = true, start = 0} = {}) {
   const world = new World();
   resetNow();
-  if (clock && (start || billing.billingSchedule(Date.now()).novemberOffer)) setNow(start || jst(2026, 11, 2, 12));
+  if (clock && start) setNow(start);
   Object.assign(world, await database());
   currentClock = '';
   world.uid = String(100000000000000000n + BigInt(worker) * 10000000000000000n + BigInt(RealDate.now()) * 10n + BigInt(userSeq += 1));
@@ -1125,58 +1124,21 @@ test('追加: 利用者2人の更新（片方は失敗）', async () => {
  assert.equal(good.dunning().length, 0); assert.equal((await good.sub()).status, 'active');
 });
 
-test('11月の申込み: 25日は1か月分で、26日0時は0円、12月26日から通常の請求（オプション・変更・知らせ）', async () => {
- const world = await World.create({start: jst(2026, 10, 25, 22)});
- const {sub, schedule} = await world.subscribe('supporter', {channel: 1});
- assert.equal(schedule.initialMonths, 1); assert.equal(sub.status, 'active'); assert.equal(await world.rules(), 1);
- let status = (await world.act('status')).body.subscriptions[0]; assert.equal(status.nextRenewalAt, jst(2026, 11, 26));
- for (const action of ['portal', 'preview-update']) assert.equal((await world.act(action, {plan: 'plus', channelPacks: 1, serverPacks: 0, rulePacks: 0})).status, 409);
- // 契約作成の通知がもう一度届いても、差し引きは 1 回だけ
- await world.deliver({id: `evt_e2e${randomUUID().replaceAll('-', '')}`, type: 'customer.subscription.created', livemode: false, created: now(), data: {object: sub}});
- assert.deepEqual((await stripe('GET', `invoiceitems?customer=${world.customer}&pending=true&limit=10`)).data.map(item => item.amount), [-500]);
- const mails = world.mails.length;
- await world.advance(jst(2026, 10, 26, 3)); await world.settle();
- const invoices = async () => (await stripe('GET', `invoices?customer=${world.customer}&limit=20`)).data;
- let cycle = (await invoices()).filter(item => item.billing_reason === 'subscription_cycle'); assert.equal(cycle.length, 1); assert.equal(cycle[0].total, 0); assert.equal(cycle[0].status, 'paid');
- assert.equal(world.mails.length, mails, `0円の請求でメールが届いた: ${world.mails.slice(mails)}`); assert.equal(world.dunning().length, 0); assert.equal(await world.rules(), 1);
- status = (await world.act('status')).body.subscriptions[0]; assert.equal(status.nextRenewalAt, jst(2026, 11, 26));
- await world.advance(jst(2026, 11, 3)); assert.equal(await world.rules(), 1, '12月に使えない');
- // 変更の差額は、支払い済みの分を差し引いた額
- const preview = (await world.act('preview-update', {plan: 'plus', channelPacks: 1, serverPacks: 0, rulePacks: 0})).body; assert.ok(preview.planProrationBreakdown.unusedPlanCredit > 0 && preview.planProration < 500, JSON.stringify(preview.planProrationBreakdown));
- await world.advance(renewal(jst(2026, 11, 26))); await world.settle();
- cycle = (await invoices()).filter(item => item.billing_reason === 'subscription_cycle'); assert.equal(cycle.length, 2); assert.equal(cycle[0].amount_paid, 500); assert.equal(world.mails.filter(subject => /お支払い完了/.test(subject)).length > 0, true);
- assert.equal((await stripe('GET', `invoiceitems?customer=${world.customer}&pending=true&limit=10`)).data.length, 0);
-});
-
-test('11月の申込み: 残高だけの申込み（25日）とカード（27日）も1か月分。12月26日から通常の請求', async () => {
- const world = await World.create({start: jst(2026, 10, 25, 22)}), only = creditOnly(world);
- await only.grant(700); const done = await only.signup('supporter'); assert.equal(done.status, 200, JSON.stringify(done.body)); await world.settle();
- assert.equal(await only.credits(), 400);
- await world.advance(jst(2026, 10, 26, 3)); await world.settle(); assert.equal(await only.credits(), 400, '26日に残高が減った'); assert.equal(await world.rules(), 1);
- await world.advance(renewal(jst(2026, 11, 26))); await world.settle(); assert.equal(await only.credits(), 100); assert.equal(await world.rules(), 1);
- const late = await World.create({start: jst(2026, 10, 27, 9)}); const {schedule} = await late.subscribe('plus'); assert.equal(schedule.initialMonths, 1);
- assert.equal((await stripe('GET', `invoiceitems?customer=${late.customer}&limit=10`)).data.length, 0);
- await late.advance(jst(2026, 11, 10)); await late.settle(); assert.equal(await late.rules(), 1);
- assert.equal((await stripe('GET', `invoices?customer=${late.customer}&limit=20`)).data.filter(item => item.total > 0).length, 0);
- await late.advance(renewal(jst(2026, 11, 26))); await late.settle();
- assert.deepEqual((await stripe('GET', `invoices?customer=${late.customer}&limit=20`)).data.filter(item => item.total > 0).map(item => item.amount_paid), [800]);
-});
-
-test('変更: 最初の更新の前でも、支払い済みの分を差し引く（27日の申込み、カード・残高・拒否・2回目の変更）', async () => {
+test('変更: 最初の更新の前でも、支払い済みの分を差し引く（10日の申込み、カード・残高・拒否・2回目の変更）', async () => {
  const change = async (world, plan) => {
   const selection = {plan, channelPacks: 0, serverPacks: 0, rulePacks: 0}, preview = await world.act('preview-update', selection); assert.equal(preview.status, 200, JSON.stringify(preview.body));
   const result = await world.act('update', {...selection, requestId: randomUUID(), prorationDate: preview.body.prorationDate, expectedCreditApplied: preview.body.creditApplied, useCredits: preview.body.creditApplied > 0}); await world.settle();
   return {preview: preview.body, status: result.status, body: result.body, invoice: (await stripe('GET', `invoices?customer=${world.customer}&limit=20`)).data.find(item => item.billing_reason === 'subscription_update')};
  };
- const card = await World.create({start: jst(2026, 10, 27, 9)}); await card.subscribe('supporter'); await card.advance(jst(2026, 10, 29, 9));
+ const card = await World.create({start: jst(2026, 11, 10, 9)}); await card.subscribe('supporter'); await card.advance(jst(2026, 11, 12, 9));
  const first = await change(card, 'plus'); assert.equal(first.status, 200, JSON.stringify(first.body));
  const ratio = first.preview.planProrationBreakdown.newPlanCharge / 800; assert.ok(ratio > 0.8 && ratio < 1);
  assert.equal(first.preview.planProrationBreakdown.unusedPlanCredit, Math.round(first.preview.planProrationBreakdown.newPlanCharge * 300 / 800)); assert.equal(first.invoice.amount_paid, first.preview.planProration); assert.ok(first.invoice.amount_paid < 500);
  const second = await change(card, 'pro'); assert.equal(second.status, 200); assert.equal(second.preview.planProrationBreakdown.prepaidCredit, undefined, '二重に差し引いた'); assert.ok(second.invoice.amount_paid > 350 && second.invoice.amount_paid < 480, String(second.invoice.amount_paid));
  await card.advance(renewal(jst(2026, 11, 26))); await card.settle(); assert.equal((await stripe('GET', `invoices?customer=${card.customer}&limit=1`)).data[0].amount_paid, 1280);
- const world = await World.create({start: jst(2026, 10, 27, 9)}), only = creditOnly(world); await only.grant(900); assert.equal((await only.signup('supporter')).status, 200); await world.settle();
+ const world = await World.create({start: jst(2026, 11, 10, 9)}), only = creditOnly(world); await only.grant(900); assert.equal((await only.signup('supporter')).status, 200); await world.settle();
  const paid = await change(world, 'plus'); assert.equal(paid.status, 200, JSON.stringify(paid.body)); assert.equal(await only.credits(), 600 - paid.preview.planProration);
- const bad = await World.create({start: jst(2026, 10, 27, 9)}); await bad.subscribe('supporter'); await bad.useCard('pm_card_chargeCustomerFail');
+ const bad = await World.create({start: jst(2026, 11, 10, 9)}); await bad.subscribe('supporter'); await bad.useCard('pm_card_chargeCustomerFail');
  const failed = await change(bad, 'plus'); assert.equal(failed.body.paymentPending, true); assert.equal((await bad.act('status')).body.subscriptions[0].planId, 'supporter'); assert.equal((await stripe('GET', `invoiceitems?customer=${bad.customer}&pending=true&limit=10`)).data.length, 0); assert.equal(await billing.customerCredits(bad.env, bad.customer), 0);
 });
 

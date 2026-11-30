@@ -666,10 +666,7 @@ export function selection(input){
  if(!definition||!Number.isInteger(channelPacks)||channelPacks<0||channelPacks>5||!Number.isInteger(serverPacks)||serverPacks<0||serverPacks>5||!Number.isInteger(rulePacks)||rulePacks<0||rulePacks>5)fail('プランまたは追加オプション数が不正です。');
  return {plan:input.plan,packs:channelPacks,channelPacks,serverPacks,rulePacks,baseMonthly:definition.yen,monthly:definition.yen+200*(channelPacks+serverPacks+rulePacks),channels:definition.channels+3*channelPacks,servers:definition.servers+2*serverPacks,rules:definition.rules+3*rulePacks,complexConditions:definition.complexConditions,multiDestination:definition.multiDestination};
 }
-// 2026年11月の申込みだけ、1か月分の支払いで11月と12月を利用できる（次回の請求は12月26日）。
-export const NOVEMBER_OFFER=Object.freeze({from:Date.UTC(2026,9,31,15),until:Date.UTC(2026,10,30,15),anchor:Date.UTC(2026,11,25,15)/1000});
 export function billingSchedule(now=Date.now()){
- if(Number(now)>=NOVEMBER_OFFER.from&&Number(now)<NOVEMBER_OFFER.until)return {billingDay:26,anchor:NOVEMBER_OFFER.anchor,initialMonths:1,lateMonth:false,novemberOffer:true};
  const jst=new Date(Number(now)+9*60*60*1000);
  const day=jst.getUTCDate();
  let year=jst.getUTCFullYear(),month=jst.getUTCMonth();
@@ -1382,7 +1379,7 @@ export async function billingAction(request,env,db,uid,input={}){
  params[`line_items[${line}][price_data][currency]`]='jpy';
  params[`line_items[${line}][price_data][unit_amount]`]=String(initialTotal-creditApplied);
  if(creditApplied>0)params['metadata[dpi_credit_applied]']=String(creditApplied);
- params[`line_items[${line}][price_data][product_data][name]`]=`${PLAN_CATALOG[choice.plan].name} ${schedule.novemberOffer?'初回利用料（1か月分。11月・12月に利用できます）':schedule.lateMonth?'初回利用料（当月分・翌月分の2か月分）':'初回利用料（当月分）'}${creditApplied>0?`（総額${initialTotal.toLocaleString('ja-JP')}円のうち事前チャージの残高から${creditApplied.toLocaleString('ja-JP')}円を使用）`:''}`;
+ params[`line_items[${line}][price_data][product_data][name]`]=`${PLAN_CATALOG[choice.plan].name} ${schedule.lateMonth?'初回利用料（当月分・翌月分の2か月分）':'初回利用料（当月分）'}${creditApplied>0?`（総額${initialTotal.toLocaleString('ja-JP')}円のうち事前チャージの残高から${creditApplied.toLocaleString('ja-JP')}円を使用）`:''}`;
  params[`line_items[${line}][quantity]`]='1';
  await db.prepare('UPDATE supporter_billing SET checkout_key=?,checkout_params=? WHERE discord_user_id=? AND checkout_key IS NULL').bind(crypto.randomUUID(),JSON.stringify(params),uid).run();
  row=await db.prepare('SELECT * FROM supporter_billing WHERE discord_user_id=?').bind(uid).first();
