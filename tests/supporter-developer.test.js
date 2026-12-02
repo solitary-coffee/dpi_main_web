@@ -77,3 +77,14 @@ test('利用者画面と管理画面は開発者（無料）を表示し、課�
  assert.match(adminUi,/開発者・無料/);
  assert.match(adminUi,/開発者（無料）・全機能・上限なし/);
 });
+
+test('Ultra は開発者専用で、公開の購入カタログには出ず、ロールと画像の階層は Pro と同じ扱いになる',async()=>{
+ const {PLAN_CATALOG}=await import('../worker/supporter-billing.js');
+ const {desiredSupporterRoles}=await import('../worker/supporter-roles.js');
+ const {imageTier}=await import('../site/supporter/plan-features.js');
+ assert.equal(developerSubscriptionSummary().planId,'ultra');
+ assert.equal(PLAN_CATALOG?.ultra,undefined);
+ assert.equal(imageTier([developerSubscriptionSummary()]),'pro');
+ const config={member:'m',plans:{supporter:'b',plus:'p',pro:'pro',custom:'c'}};
+ assert.ok(desiredSupporterRoles(config,[developerSubscriptionSummary()]).has('pro'));
+});

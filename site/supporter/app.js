@@ -13,7 +13,7 @@ let areaCatalogueFailed=false;
 // earthquake-map centre municipalities (static JSON, loaded on first use): {prefectureCode: [[code,name],...]}
 let earthquakeCities=null;
 let earthquakeCitiesState='idle';
-let entitlements = {servers:1,channels:2,rules:5,complexConditions:false,multiDestination:false,...featureEntitlements([])};
+let entitlements = {servers:1,channels:2,rules:5,complexConditions:false,multiDestination:false,messageTemplate:false,...featureEntitlements([])};
 let hasConfigurableContract = false;
 let billingAvailable = false;
 let accountSuspended = false;
@@ -299,6 +299,7 @@ function normalizeRule(rule) {
   channelIds: Array.isArray(rule.channelIds)&&rule.channelIds.length?rule.channelIds:[rule.channelId].filter(Boolean),
   conditionLogic: rule.conditionLogic || 'and',
   conditions: Array.isArray(rule.conditions)?rule.conditions.slice(0,8).map(condition=>({kind:String(condition.kind||'region'),operator:String(condition.operator||'equals'),value:condition.value??'all'})):[],
+  template: typeof rule.template === 'object' && rule.template ? rule.template : null,
  };
 }
 
@@ -815,6 +816,36 @@ function render() {
   const actions = document.createElement('div');
   actions.className = 'rule-actions';
   actions.append(removeButton(rule));
+  if (entitlements.messageTemplate && ['earthquake', 'eew', 'weather'].includes(rule.type)) {
+   const customBtn = document.createElement('button');
+   customBtn.type = 'button';
+   customBtn.className = 'secondary-btn';
+   customBtn.textContent = '文面をカスタム';
+   customBtn.onclick = () => {
+    const w = window.open('/site/supporter/message-template.html', '_blank', 'width=800,height=800');
+    let timer;
+    const onMessage = (e) => {
+     if (e.origin !== window.origin || e.source !== w) return;
+     if (e.data?.type === 'READY') {
+      w.postMessage({type: 'INIT', ruleType: rule.type, template: rule.template}, window.origin);
+     } else if (e.data?.type === 'SAVE') {
+      rule.template = e.data.template;
+      window.removeEventListener('message', onMessage);
+      clearInterval(timer);
+      w.close();
+      render();
+      status('文面テンプレートを適用しました。保存ボタンを押して確定してください。');
+     } else if (e.data?.type === 'CANCEL') {
+      window.removeEventListener('message', onMessage);
+      clearInterval(timer);
+      w.close();
+     }
+    };
+    window.addEventListener('message', onMessage);
+    timer = setInterval(() => { if(w.closed){ clearInterval(timer); window.removeEventListener('message', onMessage); } }, 500);
+   };
+   actions.append(customBtn);
+  }
   if (entitlements.complexConditions) {
    const addType = document.createElement('button');
    addType.type = 'button';
