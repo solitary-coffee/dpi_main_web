@@ -34,7 +34,6 @@ const expectedMenu = [
     ['/site/info/index.html', '配信内容'],
     ['/site/about/index.html', 'コマンド'],
     ['/site/dever/index.html', '開発者紹介'],
-    ['/site/mail/index.html', 'メール配信'],
     ['/site/survey/', '利用者アンケート'],
     ['/site/reuse/', '二次利用申請'],
     ['/site/supporter/plans.html', '有料プラン'],
