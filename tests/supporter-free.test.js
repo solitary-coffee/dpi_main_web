@@ -66,11 +66,47 @@ test('無料版ページに注意文と有料画面リンクがある',async()=>
  assert.match(html,/href="\/site\/supporter\/">有料プランのダッシュボードはこちら/u);
 });
 
-test('有料画面の無料版リンクは既定で非表示、ログインした人に出る',async()=>{
+test('有料画面の無料版リンクは既定で非表示で、いまは開発者にだけ出る',async()=>{
  const [html,script]=await Promise.all([readFile(new URL('../site/supporter/index.html',import.meta.url),'utf8'),readFile(new URL('../site/supporter/app.js',import.meta.url),'utf8')]);
  assert.match(html,/id="free-dashboard-link" hidden><a href="\/site\/supporter\/free\/">無料版ダッシュボードはこちら/u);
- assert.match(script,/\$\('user'\)\.textContent = session\.user\.username;\s*\$\('free-dashboard-link'\)\.hidden=false;/u);   // ログインした人は誰でも開ける（閲覧のみ）
+ assert.match(script,/if\(developerMode\)\{\s*\$\('free-dashboard-link'\)\.hidden=false;/u);
 });
+
+test('無料版ダッシュボードは、一般ユーザーには見せない（開発者以外は404。FREE_DASHBOARD_PUBLIC=1 で公開）',async()=>{
+ const worker=await readFile(new URL('../worker/supporter.js',import.meta.url),'utf8');
+ assert.match(worker,/const developer=isSupporterDeveloper\(env,uid\);\s*if\(!developer&&String\(env\.FREE_DASHBOARD_PUBLIC\|\|''\)!=='1'\)return notFound\(\);/u);
+});
+
+test('サーバー単位の一覧は、管理権限のあるサーバーだけLambdaへ渡す',async t=>{
+ const originalFetch=globalThis.fetch;t.after(()=>{globalThis.fetch=originalFetch;});
+ const calls=[];
+ globalThis.fetch=async (url,init)=>{calls.push(JSON.parse(init.body));return Response.json({options:['地震情報'],channels:[{channelId:CHANNEL_ID,name:'通知',freeRule:{items:['地震情報'],time:'t',lockedUntil:null},paidRules:[]}]});};
+ const viewer={developer:true,hint:async()=>true,canEdit:async()=>true};
+ const ok=await handleSupporterFreeApi(request('/api/supporter/free/guild',{guildId:GUILD_ID}),env,session,UID,viewer);
+ assert.equal(ok.status,200);
+ const body=await ok.json();
+ assert.equal(body.channels[0].name,'通知');
+ assert.deepEqual(calls.map(call=>call.action),['list_guild']);
+ assert.equal(calls[0].actorId,UID);
+ const denied=await handleSupporterFreeApi(request('/api/supporter/free/guild',{guildId:'52345678901234567'}),env,session,UID,viewer);
+ assert.equal(denied.status,403);
+ assert.equal(calls.length,1);   // 権限の無いサーバーはLambdaへ届かない
+});
+
+test('無料版ページ：プルダウンで複数選択、登録済みの項目を最初から選択、有料の登録を表示、左メニューは単独のリンク',async()=>{
+ const [html,script,css]=await Promise.all(['index.html','app.js','free.css'].map(name=>readFile(new URL('../site/supporter/free/'+name,import.meta.url),'utf8')));
+ assert.match(html,/id="free-items-toggle"[^>]*aria-expanded="false"/u);
+ assert.match(html,/id="free-items-list" class="multi-list" role="group"/u);
+ assert.match(html,/id="guild-overview" hidden/u);
+ assert.match(html,/<li><a href="\/site\/supporter\/free\/" class="active" aria-current="page">無料版ダッシュボード<\/a><\/li>/u);
+ assert.match(html,/<li><a href="\/site\/supporter\/plans\.html">有料プラン<\/a><\/li>/u);   // 有料プランの配下ではなく、単独のリンク
+ assert.doesNotMatch(html,/site\/mail\/index\.html/u);   // メール配信は左メニューに置かない
+ assert.match(script,/input\.checked=selected\.has\(item\)/u);
+ assert.match(script,/conditionSummary/u);
+ assert.match(script,/無料版 登録済み/u);
+ assert.match(css,/\.main-content a\{color:#8ec9ff/u);
+});
+
 
 
 test('閲覧のみの人は一覧を見られるが、保存・削除は403で、Lambdaを呼ばない',async t=>{

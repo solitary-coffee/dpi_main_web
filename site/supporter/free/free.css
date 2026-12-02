@@ -1,0 +1,33 @@
+/* 無料版ダッシュボードの見た目。暗い背景で読める色と、並びの揃え */
+.main-content a{color:#8ec9ff;text-decoration:underline;text-underline-offset:2px}
+.main-content a:visited{color:#d6c4ff}
+.main-content a:hover,.main-content a:focus-visible{color:#ffe08a}
+.free-page .form-status{max-width:900px;margin:0 auto 18px}
+.free-page .form-status:not(:empty){display:block}
+.free-page .notice-box{max-width:900px;margin:0 auto 24px;padding:14px 18px;box-sizing:border-box}
+.free-page .notice-box h2{margin:0 0 8px;font-size:1.05rem}
+.free-page .notice-box p{margin:0 0 6px;line-height:1.6}
+.free-page .notice-box p:last-child{margin-bottom:0}
+.free-page label{display:block;margin:0 0 14px}
+.free-page label select{display:block;margin-top:6px;width:100%;max-width:520px}
+.free-page .links{margin:0 0 16px}
+.multi-select{position:relative;max-width:640px;margin:0 0 16px}
+.multi-select>button{width:100%;text-align:left;padding:10px 38px 10px 12px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--text);cursor:pointer;position:relative;font:inherit}
+.multi-select>button::after{content:"▾";position:absolute;right:12px;top:50%;transform:translateY(-50%)}
+.multi-select>button[disabled]{opacity:.55;cursor:not-allowed}
+.multi-select .multi-list{margin-top:6px;border:1px solid var(--line);border-radius:6px;background:var(--panel-soft);max-height:320px;overflow:auto;padding:6px 0}
+.multi-select .multi-list label{display:flex;flex-direction:row;justify-content:flex-start;gap:10px;align-items:center;margin:0;padding:8px 12px;cursor:pointer;text-align:left;width:auto}
+.multi-select .multi-list label:hover{background:rgba(255,255,255,.08)}
+.multi-select .multi-list input{margin:0;width:18px;height:18px;flex:0 0 18px;min-width:0}
+.multi-select .multi-list span{flex:1 1 auto;text-align:left;white-space:normal}
+.guild-list{display:grid;gap:12px}
+.guild-card{border:1px solid var(--line);border-radius:8px;background:var(--panel);padding:12px 14px}
+.guild-card h3{margin:0 0 6px;font-size:1rem}
+.guild-card .tags{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.guild-card .tag{padding:2px 8px;border-radius:999px;background:rgba(142,201,255,.18);border:1px solid rgba(142,201,255,.45);font-size:.85rem}
+.guild-card .paid{margin:6px 0 0;font-size:.9rem;color:var(--muted)}
+.guild-card button{margin-top:8px}
+.paid-rule{border-left:4px solid #8ec9ff;padding:6px 12px;margin:0 0 10px;background:rgba(255,255,255,.04)}
+.paid-rule strong{display:block}
+.paid-rule span{color:var(--muted);font-size:.9rem}
+.free-page [hidden]{display:none !important}
