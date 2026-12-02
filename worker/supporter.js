@@ -13,6 +13,7 @@ import { imageRulesEnabled, imageRulesV2Enabled, isImageRuleType, isImageRuleV2T
 import { supporterAdminPayments } from './supporter-admin-payments.js';
 import {customRequestsEnabled,handleSupporterCustomRequestApi,handleSupporterCustomRequestAdminApi} from './supporter-custom-request.js';
 import { developerLimits, developerSubscriptionSummary, isSupporterDeveloper } from './supporter-developer.js';
+import { handleSupporterFreeApi } from './supporter-free.js';
 
 const response = (data, status = 200) => Response.json(data, {status, headers: {'Cache-Control':'no-store'}});
 const refreshSupporterAccessSafely = (env, db, reason, discordUserId) => Promise.all([
@@ -1221,6 +1222,11 @@ export async function handleSupporterRequest(request, env, ctx) {
    if(request.method!=='GET'){assertSameOrigin(request);assertCsrf(request,session);}
    if(isSupporterDeveloper(env,uid)&&request.method!=='GET')return response({message:'開発者（無料）はカスタム契約操作の対象外です。'},403);
    return await handleSupporterCustomRequestApi(request,env,db,uid,{rateLimit:()=>assertSupporterRate(env,`custom-request:${uid}`)});
+  }
+  if(path==='/api/supporter/free'||path.startsWith('/api/supporter/free/')){
+   if(!isSupporterDeveloper(env,uid))return notFound();
+   if(request.method==='POST'){assertSameOrigin(request);assertCsrf(request,session);}
+   return await handleSupporterFreeApi(request,env,session,uid);
   }
   // 受付停止中でも、契約者の支払い方法の変更と解約（portal）は止めない。
   const pausedPortal = supporterIntakePaused(env) && path === '/api/supporter/billing/portal';

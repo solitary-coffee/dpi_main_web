@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+ <meta charset="UTF-8">
+ <meta name="viewport" content="width=device-width, initial-scale=1.0">
+ <meta name="robots" content="noindex,nofollow">
+ <meta name="description" content="DPI-Bot無料版の通知設定を管理します。">
+ <title>無料版ダッシュボード | DPI-Bot</title>
+ <link rel="icon" href="../../../img/dpi.png" type="image/png">
+ <link rel="stylesheet" href="/site/reuse/style.css">
+ <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+ <div class="page-container">
+  <nav class="sidebar" aria-label="サイトメニュー">
+   <div class="sidebar-header"><h2>メニュー</h2></div>
+   <ul>
+    <li><a href="/index.html">トップページ</a></li>
+    <li><a href="/site/status/index.html">お知らせ</a></li>
+    <li><a href="/site/info/index.html">配信内容</a></li>
+    <li><a href="/site/about/index.html">コマンド</a></li>
+    <li><a href="/site/dever/index.html">開発者紹介</a></li>
+    <li class="menu-spacer" aria-hidden="true"></li>
+    <li><a href="/site/mail/index.html">メール配信</a></li>
+    <li><a href="/site/survey/">利用者アンケート</a></li>
+    <li><a href="/site/reuse/">二次利用申請</a></li>
+    <li><a href="/site/supporter/plans.html" class="active" aria-current="page">有料プラン</a></li>
+    <li class="menu-spacer" aria-hidden="true"></li>
+    <li><a href="/site/invi/index.html">BOTを招待</a></li>
+    <li><a href="/terms/index.html">利用規約等</a></li>
+    <li><a href="/site/supp/index.html">お問い合わせ</a></li>
+   </ul>
+  </nav>
+  <main class="main-content">
+   <header><h1>無料版ダッシュボード</h1></header>
+   <p id="status" class="form-status" role="status" aria-live="polite"></p>
+   <section class="section">
+    <h2>通知先</h2>
+    <p><a href="/site/supporter/">有料プランのダッシュボードはこちら</a></p>
+    <label>サーバー<select id="guild"><option value="">サーバーを選択</option></select></label>
+    <label>チャンネル<select id="channel" disabled><option value="">チャンネルを選択</option></select></label>
+    <div class="button-row"><button id="reload" type="button" class="secondary-btn" disabled>再読み込み</button></div>
+   </section>
+   <section class="section notice-box" aria-labelledby="notice-title">
+    <h2 id="notice-title">編集時の注意</h2>
+    <p>同じ配信先をサイトとコマンドで短時間に続けて編集しないでください。競合した場合はコマンドの内容が優先され、サイトの編集は破棄されます。</p>
+    <p>編集・登録・削除の直後は最大5分間ロックされます（コマンドで編集した直後も同様）。反映には最大約1分かかります。</p>
+   </section>
+   <section class="section">
+    <h2>無料版の登録内容</h2>
+    <p id="lock-status" role="status" aria-live="polite"></p>
+    <fieldset id="free-items" class="check-grid" disabled><legend>配信項目</legend><p>サーバーとチャンネルを選択してください。</p></fieldset>
+    <div class="button-row">
+     <button id="save" type="button" class="primary-btn" disabled>新規登録</button>
+     <button id="remove" type="button" class="danger" disabled>削除</button>
+    </div>
+   </section>
+   <section class="section">
+    <h2>有料プランの登録（閲覧のみ）</h2>
+    <div id="paid-rules"><p>チャンネルを読み込むと表示されます。</p></div>
+   </section>
+  </main>
+ </div>
+ <script type="module" src="app.js"></script>
+</body>
+</html>

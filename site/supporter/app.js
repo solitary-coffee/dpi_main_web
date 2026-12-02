@@ -892,6 +892,7 @@ async function loadAccount() {
  const {account,billingEnabled,intakePaused,developer,developerSubscription} = await api('/api/supporter/account');
  developerMode=developer===true;
  if(developerMode){
+  $('free-dashboard-link').hidden=false;
   for(const button of document.querySelectorAll('[data-billing-action]'))button.hidden=true;
   topupButton.hidden=true;
   legalConsentLabel.hidden=true;
