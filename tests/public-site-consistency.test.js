@@ -107,6 +107,17 @@ test('トップページのクイックリンクはホバー時も暗色背景�
     assert.doesNotMatch(css, /\.link-card:hover\s*\{[^}]*background-color:\s*#fff;/su);
 });
 
+test('共通レイアウトは動的viewportを使い、復元時にメニューの覆いを閉じる', async () => {
+    const [css, menu] = await Promise.all([
+        readFile(path.join(root, 'site/reuse/style.css'), 'utf8'),
+        readFile(path.join(root, 'site-menu-a11y.js'), 'utf8'),
+    ]);
+    assert.match(css, /\.page-container\{height:auto;min-height:100vh;min-height:100dvh\}/u);
+    assert.match(css, /\.main-content\{height:auto;[^}]*overflow:visible\}/u);
+    assert.match(menu, /addEventListener\?\.\('pageshow', close\)/u);
+    assert.match(menu, /matchMedia\?\.\('\(max-width: 768px\)'\)/u);
+});
+
 
 
 test('トップページにはアンケートの案内と回答導線を目立つ位置に表示する', async () => {

@@ -37,7 +37,7 @@ async function callFreeRules(env, payload) {
   let data={};
   try { data=await upstream.json(); } catch { data={message:'無料版連携から正しい応答を受け取れませんでした。'}; }
   const status=[400,403,409,423].includes(upstream.status)?upstream.status:upstream.ok?200:502;
-  if(!upstream.ok&&status===502)data={message:'無料版連携を利用できません。'};
+  if(!upstream.ok&&status===502)data={message:'無料版連携を利用できません。',...(typeof data.code==='string'?{code:data.code}:{})};
   return response(data,status);
  } catch(error) {
   if(error?.name==='AbortError')return response({message:'無料版連携がタイムアウトしました。'},504);
