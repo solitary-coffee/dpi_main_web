@@ -45,7 +45,7 @@ async function callFreeRules(env, payload) {
  } finally { clearTimeout(timeout); }
 }
 
-export async function handleSupporterFreeApi(request, env, session, uid) {
+export async function handleSupporterFreeApi(request, env, session, uid, access = {}) {
  if(request.method!=='POST')return response({message:'Method not allowed'},405);
  const path=new URL(request.url).pathname;
  if(!['/api/supporter/free/list','/api/supporter/free/save','/api/supporter/free/remove'].includes(path))return response({message:'この操作は利用できません。'},404);
@@ -59,13 +59,17 @@ export async function handleSupporterFreeApi(request, env, session, uid) {
   if(!result.ok)return result;
   const data=await result.json();
   const channel=Array.isArray(data.channels)?data.channels.find(item=>String(item?.channelId || '')===channelId):null;
-  return response({options:Array.isArray(data.options)?data.options:[],channel:channel || {channelId,freeRule:null,paidRules:[]}});
+  const canEdit=typeof access.hint==='function'?await access.hint().catch(()=>false):false;   // 画面の表示用の目安。書き込みは保存のたびに契約を確認する
+  return response({options:Array.isArray(data.options)?data.options:[],canEdit,channel:channel || {channelId,freeRule:null,paidRules:[]}});
  }
+ // 編集（登録・変更・削除）は Basic 以上の有料プラン（開発者は常に可）。閲覧だけの人には出さない
+ const writable=typeof access.canEdit==='function'?await access.canEdit():false;
+ if(!writable)return response({message:'無料版の登録の編集は、Basic 以上の有料プランで利用できます（いまは閲覧のみです）。'},403);
  const expectedTime=input.expectedTime ?? null;
- if(path.endsWith('/remove'))return callFreeRules(env,{action:'delete',actorId:uid,guildId,channelId,expectedTime});
+ if(path.endsWith('/remove'))return callFreeRules(env,{action:'delete',actorId:uid,guildId,channelId,expectedTime,canWrite:true,developer:access.developer===true});
  if(!['register','update'].includes(input.mode))return response({message:'保存方法の指定が正しくありません。'},400);
  if(!Array.isArray(input.items)||input.items.some(item=>typeof item!=='string'||!item.trim()))return response({message:'配信項目の指定が正しくありません。'},400);
  const items=[...new Set(input.items.map(item=>item.trim()))];
  if(!items.length)return response({message:'配信項目を1つ以上選択してください。'},400);
- return callFreeRules(env,{action:input.mode,actorId:uid,guildId,channelId,items,expectedTime});
+ return callFreeRules(env,{action:input.mode,actorId:uid,guildId,channelId,items,expectedTime,canWrite:true,developer:access.developer===true});
 }

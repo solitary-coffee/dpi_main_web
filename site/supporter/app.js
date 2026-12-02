@@ -886,13 +886,13 @@ async function loadAccount() {
   return;
  }
  $('user').textContent = session.user.username;
+ $('free-dashboard-link').hidden=false;   // ログインした人は誰でも、無料版ダッシュボードを開ける（閲覧のみ。編集は Basic 以上）
  options = await api('/api/supporter/options');
  try{const data=await api('/api/supporter/areas');areaCatalogue={municipalities:data.municipalities||[],districts:data.districts||[]};areaCatalogueFailed=false;}
  catch(error){areaCatalogue={municipalities:[],districts:[]};areaCatalogueFailed=true;status(error.message);}
  const {account,billingEnabled,intakePaused,developer,developerSubscription} = await api('/api/supporter/account');
  developerMode=developer===true;
  if(developerMode){
-  $('free-dashboard-link').hidden=false;
   for(const button of document.querySelectorAll('[data-billing-action]'))button.hidden=true;
   topupButton.hidden=true;
   legalConsentLabel.hidden=true;

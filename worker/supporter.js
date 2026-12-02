@@ -1224,9 +1224,14 @@ export async function handleSupporterRequest(request, env, ctx) {
    return await handleSupporterCustomRequestApi(request,env,db,uid,{rateLimit:()=>assertSupporterRate(env,`custom-request:${uid}`)});
   }
   if(path==='/api/supporter/free'||path.startsWith('/api/supporter/free/')){
-   if(!isSupporterDeveloper(env,uid))return notFound();
    if(request.method==='POST'){assertSameOrigin(request);assertCsrf(request,session);}
-   return await handleSupporterFreeApi(request,env,session,uid);
+   // ログインした人は、自分が管理するチャンネルの無料版の登録を「閲覧」できる。編集は Basic 以上の有料プラン（開発者は常に可）
+   const developer=isSupporterDeveloper(env,uid);
+   return await handleSupporterFreeApi(request,env,session,uid,{
+    developer,
+    hint:async()=>developer||Boolean((await db.prepare('SELECT customer_id FROM supporter_billing WHERE discord_user_id=?').bind(uid).first())?.customer_id),
+    canEdit:async()=>{if(developer)return true;try{await supporterLimits(env,db,uid);return true;}catch{return false;}},
+   });
   }
   // 受付停止中でも、契約者の支払い方法の変更と解約（portal）は止めない。
   const pausedPortal = supporterIntakePaused(env) && path === '/api/supporter/billing/portal';

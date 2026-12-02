@@ -3,6 +3,7 @@ let currentChannel=null;
 let loading=false;
 let lockTimer=null;
 let responseLockedUntil=0;
+let canEdit=false;   // 編集できるのは Basic 以上の有料プラン（サーバーが一覧と一緒に返す目安。保存のたびにサーバーが契約を確認する）
 
 const $=id=>document.getElementById(id);
 
@@ -38,9 +39,10 @@ function updateLock(){
  const seconds=Math.max(0,Math.ceil(lockedUntil-Date.now()/1000));
  $('lock-status').textContent=seconds?`ロック中です。解除まで残り${seconds}秒です。`:'';
  const selected=Boolean($('guild').value&&$('channel').value);
- $('free-items').disabled=loading||!selected||seconds>0;
- $('save').disabled=loading||!selected||seconds>0||!selectedItems().length;
- $('remove').disabled=loading||!currentChannel?.freeRule||seconds>0;
+ $('view-only').hidden=canEdit||!currentChannel;
+ $('free-items').disabled=!canEdit||loading||!selected||seconds>0;
+ $('save').disabled=!canEdit||loading||!selected||seconds>0||!selectedItems().length;
+ $('remove').disabled=!canEdit||loading||!currentChannel?.freeRule||seconds>0;
  if(!seconds&&lockTimer){clearInterval(lockTimer);lockTimer=null;}
 }
 
@@ -82,6 +84,7 @@ async function loadChannel(){
  try{
   const data=await api('/api/supporter/free/list','POST',{guildId,channelId});
   currentChannel=data.channel || {channelId,freeRule:null,paidRules:[]};
+  canEdit=data.canEdit===true;
   responseLockedUntil=0;
   renderItems(Array.isArray(data.options)?data.options:[],currentChannel.freeRule);
   renderPaidRules(currentChannel.paidRules);
@@ -104,6 +107,7 @@ async function loadChannels(){
 }
 
 function operationError(error){
+ if(error.status===403)return error.message;   // 閲覧のみ（Basic 未満）などのサーバーの説明
  if(error.status===409)return '他で更新されました。再読み込みしてください';
  if(error.status===423&&error.lockedUntil){
   responseLockedUntil=Number(error.lockedUntil) || 0;startLockClock();
