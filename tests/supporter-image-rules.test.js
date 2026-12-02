@@ -31,7 +31,9 @@ test('plan features are defined once and attached to the plan catalogue',()=>{
  assert.deepEqual(enabled('plus'),['rainfallThreshold','prefectureScope','eewMap','eewMapRegion','weatherMap','warningTableNational','hiresRadar','hiresRadarRainbandOnly','tsunamiMapNational','tsunamiMap','earthquakeMap']);
  assert.equal(PLAN_FEATURES.supporter.imageDelivery,true);
  assert.equal(PLAN_FEATURES.supporter.hiresRadar,false);
- assert.deepEqual(enabled('pro'),FEATURE_NAMES);
+ assert.deepEqual(enabled('pro'),FEATURE_NAMES.filter(name=>name!=='messageTemplate'));
+ assert.equal(PLAN_FEATURES.pro.messageTemplate,false);
+ assert.equal(PLAN_FEATURES.ultra.messageTemplate,true);
  for(const name of ['imageDelivery','hiresRadarThreshold','tsunamiEnlarged','weatherMunicipality'])assert.equal(PLAN_FEATURES.custom[name],true,name);
  // Existing behaviour: custom geography is decided by the administrator's flags.
  assert.equal(planFeatures([custom()]).municipalityScope,false);
@@ -245,7 +247,7 @@ test('comparison table lists the image delivery rows with the plan split (custom
  const rows=[...released.matchAll(/<th scope="row">([^<]*)(?:<a[^>]*>※<\/a>)?<\/th>((?:<td>[^<]*<\/td>){4})/g)];
  assert.ok(rows.length>30);
  const cell=text=>text.match(/<td>([^<]*)<\/td>/g).map(value=>value.replace(/<\/?td>/g,''));
- assert.deepEqual(cell(rows.find(([,label])=>label==='月額（税込）')[2]),['300円','800円','1,280円','個別']);
+ assert.deepEqual(cell(rows.find(([,label])=>label==='月額（税込）')[2]),['300円','800円','1,280円','1,980円']);
  // カスタムは、Basic で使えるものは○（必ず含む）、それ以外は契約による。
  for(const [,label,values] of rows){
   if(['月額（税込）','サーバー','チャンネル','ルール'].includes(label)||label.startsWith('追加'))continue;
@@ -261,7 +263,7 @@ test('comparison table lists the image delivery rows with the plan split (custom
  assert.doesNotMatch(css,/\.comparison-table-grouped[^\n{}]*(?:thead th:last-child|tbody td:last-child)[^{}]*\{[^}]*display\s*:\s*none/);
  assert.match(css,/@media\(max-width:768px\)[\s\S]*\.comparison-table-grouped\{min-width:0;table-layout:fixed\}/);
  assert.match(css,/\.comparison-table-simple\{min-width:640px\}/);
- assert.equal(cell(rows.find(([,label])=>label.startsWith('追加'))[2])[3],'個別');
+ assert.equal(cell(rows.find(([,label])=>label.startsWith('追加'))[2])[3],'未定');
 });
 
 test('dashboard offers image types only when the server enables them',async()=>{

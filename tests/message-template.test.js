@@ -1,0 +1,66 @@
+import test from 'node:test';
+import assert from 'node:assert';
+import { validateTemplate, allowedVariables } from '../site/supporter/message-template.js';
+import { normalizeSupporterRules } from '../worker/supporter.js';
+
+test('Message Template validation', async t => {
+ await t.test('Valid text template', () => {
+  const tpl = { format: 'text', content: 'test {magnitude}' };
+  const res = validateTemplate(tpl, 'earthquake', { allowed: allowedVariables('earthquake') });
+  assert.strictEqual(res.format, 'text');
+ });
+ await t.test('Invalid variable', () => {
+  const tpl = { format: 'text', content: 'test {invalid_var}' };
+  assert.throws(() => validateTemplate(tpl, 'earthquake', { allowed: allowedVariables('earthquake') }));
+ });
+ await t.test('Invalid role ID', () => {
+  const tpl = { format: 'text', content: 'x', roleMentions: ['123'] };
+  assert.throws(() => validateTemplate(tpl, 'earthquake', { allowed: [] }));
+ });
+ await t.test('normalizeSupporterRules check permissions', () => {
+  const rules = [{name:'1', guildId:'11111111111111111', channelId:'22222222222222222', type:'earthquake', template:{format:'text', content:'a'}}];
+  const guilds = [{id:'11111111111111111'}];
+  assert.throws(() => normalizeSupporterRules(rules, guilds, {messageTemplate: false}), /Ultra/);
+  const normalized = normalizeSupporterRules(rules, guilds, {messageTemplate: true});
+  assert.strictEqual(normalized[0].template.format, 'text');
+ });
+});
+
+test('津波の変数は気象ルールと津波の一覧で使え、地震・EEW では使えない', async () => {
+ const {validateTemplate, allowedVariables} = await import('../site/supporter/message-template.js');
+ const tpl = {format: 'text', content: '{tsunami_grade} {tsunami_areas} {tsunami_max_height} {tsunami_arrival}'};
+ assert.equal(validateTemplate(tpl, 'weather', {allowed: allowedVariables('weather')}).format, 'text');
+ assert.throws(() => validateTemplate(tpl, 'eew', {allowed: allowedVariables('eew')}));
+ assert.ok(allowedVariables('tsunami').includes('tsunami_arrival'));
+ assert.equal(allowedVariables('weather').includes('tsunami'), false);
+});
+
+test('管理画面のカスタム契約の機能一覧は、Ultra の機能に「undefined以上」と出さない', async () => {
+ const fs = await import('node:fs/promises');
+ const app = await fs.readFile(new URL('../site/supporter-admin/app.js', import.meta.url), 'utf8');
+ assert.match(app, /PLAN_TAG=\{[^}]*ultra:'Ultra'/);
+});
+
+test('文面カスタム：ルール画面のチャンネル再取得の横にボタン、別タブで開く、反映後はそのまま保存、ルール画面では編集不可', async () => {
+ const fs = await import('node:fs/promises');
+ const [app, editor, page, css] = await Promise.all(['supporter/app.js', 'supporter/message-template-app.js', 'supporter/message-template.html', 'supporter/message-template.css']
+  .map(name => fs.readFile(new URL('../site/' + name, import.meta.url), 'utf8')));
+ // ボタンは「チャンネルを再取得」の直後に置く（古い、ルール下部のボタンは無い）
+ assert.match(app, /article\.append\(refresh\);\s*if \(entitlements\.messageTemplate && TEMPLATE_TYPES\.includes\(rule\.type\)\) \{\s*const custom = document\.createElement\('button'\)/u);
+ assert.doesNotMatch(app, /actions\.append\(customBtn\)/u);
+ // 別タブ（ウィンドウの大きさの指定なし）
+ assert.match(app, /window\.open\('\/site\/supporter\/message-template\.html', '_blank'\)/u);
+ // 反映してそのまま保存。ルール画面は要約だけ（入力欄なし）
+ assert.match(app, /rule\.template = next\.template \|\| null;[\s\S]*\$\('save'\)\.click\(\)/u);
+ assert.match(app, /function templateSummary\(template\)[\s\S]*ここでは編集できません/u);
+ assert.doesNotMatch(app.slice(app.indexOf('function templateSummary'), app.indexOf('function openTemplateEditor')), /createElement\('(input|textarea|select)'\)/u);
+ // 種類が変わると文面は解除（使える変数が変わる）
+ assert.match(app, /function onRuleTypeChanged\(rule\)[\s\S]*rule\.template = null;/u);
+ // 文面カスタムの画面：配信する情報をプルダウンで選ぶ、Discord風のプレビュー、保存は種類・詳細も返す
+ assert.match(page, /id="info-type"/u);
+ assert.match(page, /id="info-detail"/u);
+ assert.match(page, /id="pv-embed"/u);
+ assert.match(editor, /type: 'SAVE', template, ruleType: type, detail:/u);
+ assert.match(editor, /event\.origin !== window\.location\.origin \|\| event\.source !== window\.opener/u);
+ assert.match(css, /\.discord \.embed\{[^}]*border-left:4px solid/u);
+});

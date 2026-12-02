@@ -13,7 +13,7 @@ const $=id=>document.getElementById(id);
 const STATUS_LABELS={submitted:'受付済み',estimating:'見積もり中',answered:'回答あり',accepted:'申込み済み',consulting:'ご相談中',objected:'異議あり',withdrawn:'取り下げ',closed:'終了'};
 const WANT_LABELS={yes:'○',maybe:'△',no:'—'};
 const MARK_LABELS={yes:'○',partial:'△',no:'—'};
-const PLAN_LABELS={supporter:'Basic',plus:'Plus',pro:'Pro',custom:'準備中'};
+const PLAN_LABELS={supporter:'Basic',plus:'Plus',pro:'Pro',ultra:'Ultra',custom:'準備中'};
 
 async function api(path,method='GET',body){const response=await fetch(path,{method,credentials:'same-origin',cache:'no-store',headers:{Accept:'application/json','Content-Type':'application/json'},body:body?JSON.stringify(body):undefined});const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.message||`操作に失敗しました（HTTP ${response.status}）。`);return data;}
 function setStatus(message,type=''){const node=$('global-status');node.className=`status${message?` ${type||'info'}`:''}`;node.textContent=message||'';}

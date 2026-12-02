@@ -24,6 +24,7 @@ const excluded = new Set([
     'site/supporter-admin/stats.html',
     'site/supporter-admin/payments.html',
     'site/supporter-admin/custom-requests.html',
+    'site/supporter/free/index.html',
     'site/cdn-admin/index.html',
     'site/patlite-admin/index.html',
 ]);
@@ -33,7 +34,6 @@ const expectedMenu = [
     ['/site/info/index.html', '配信内容'],
     ['/site/about/index.html', 'コマンド'],
     ['/site/dever/index.html', '開発者紹介'],
-    ['/site/mail/index.html', 'メール配信'],
     ['/site/survey/', '利用者アンケート'],
     ['/site/reuse/', '二次利用申請'],
     ['/site/supporter/plans.html', '有料プラン'],
@@ -105,6 +105,17 @@ test('トップページのクイックリンクはホバー時も暗色背景�
     const css = await readFile(path.join(root, 'style.css'), 'utf8');
     assert.match(css, /\.link-card:hover\s*\{[^}]*background-color:\s*#3f454b;/su);
     assert.doesNotMatch(css, /\.link-card:hover\s*\{[^}]*background-color:\s*#fff;/su);
+});
+
+test('共通レイアウトは動的viewportを使い、復元時にメニューの覆いを閉じる', async () => {
+    const [css, menu] = await Promise.all([
+        readFile(path.join(root, 'site/reuse/style.css'), 'utf8'),
+        readFile(path.join(root, 'site-menu-a11y.js'), 'utf8'),
+    ]);
+    assert.match(css, /\.page-container\{height:auto;min-height:100vh;min-height:100dvh\}/u);
+    assert.match(css, /\.main-content\{height:auto;[^}]*overflow:visible\}/u);
+    assert.match(menu, /addEventListener\?\.\('pageshow', close\)/u);
+    assert.match(menu, /matchMedia\?\.\('\(max-width: 768px\)'\)/u);
 });
 
 

@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+ <meta charset="UTF-8">
+ <meta name="viewport" content="width=device-width, initial-scale=1.0">
+ <meta name="robots" content="noindex,nofollow">
+ <title>配信文面のカスタム | DPI-Bot</title>
+ <link rel="stylesheet" href="/site/reuse/style.css">
+ <link rel="stylesheet" href="message-template.css">
+ <script type="module" src="message-template-app.js"></script>
+</head>
+<body class="template-editor">
+ <main class="editor">
+  <header>
+   <h1>配信文面のカスタム</h1>
+   <p class="lead">配信する情報と、その文面（テキスト／embed）を設定します。保存すると、ルールの画面に反映して、そのまま保存します。</p>
+  </header>
+  <p id="editor-status" class="notice" role="status" hidden></p>
+  <div class="layout">
+   <form id="template-form" class="settings" autocomplete="off">
+    <section>
+     <h2>配信する情報</h2>
+     <label>情報の種類<select id="info-type"></select></label>
+     <label>詳細<select id="info-detail"></select></label>
+    </section>
+    <section>
+     <h2>形式・送信者</h2>
+     <label>形式<select id="input-format"><option value="text">テキスト</option><option value="embed">Embed</option></select></label>
+     <label>ユーザー名（任意）<input type="text" id="input-username" maxlength="80" placeholder="DPI-Bot"></label>
+     <label>アイコンURL（任意・https のみ）<input type="text" id="input-avatarUrl" maxlength="512" placeholder="https://"></label>
+    </section>
+    <section>
+     <h2>文面</h2>
+     <label>本文<textarea id="input-content" rows="5" maxlength="2000"></textarea></label>
+     <fieldset id="embed-fields">
+      <legend>Embed</legend>
+      <label>タイトル<input type="text" id="input-embed-title" maxlength="256"></label>
+      <label>説明<textarea id="input-embed-description" rows="5" maxlength="4096"></textarea></label>
+      <div class="color-row"><label>色<input type="color" id="input-embed-color" value="#2e86de"></label><span id="color-text" class="muted">#2E86DE</span></div>
+      <label>フッター<input type="text" id="input-embed-footer" maxlength="2048"></label>
+      <label>タイトルのリンク（任意・https のみ）<input type="text" id="input-embed-url" placeholder="https://"></label>
+     </fieldset>
+     <label>ロールメンション（ロール ID をカンマ区切り・最大10）<input type="text" id="input-roles" placeholder="123456789012345678, ..."></label>
+    </section>
+    <section>
+     <h2>変数（クリックで、いま選んでいる欄のカーソル位置に入ります）</h2>
+     <div id="variable-buttons" class="variables"></div>
+    </section>
+    <div class="actions">
+     <button type="button" id="btn-save" class="primary">保存して、ルールに反映</button>
+     <button type="button" id="btn-clear" class="secondary">文面のカスタムを解除</button>
+     <button type="button" id="btn-cancel" class="secondary">閉じる</button>
+    </div>
+   </form>
+   <aside class="preview-pane" aria-label="プレビュー">
+    <h2>プレビュー（サンプルの値）</h2>
+    <div class="discord">
+     <div class="msg">
+      <div class="avatar" id="pv-avatar" aria-hidden="true"></div>
+      <div class="body">
+       <div class="head"><span id="pv-user" class="user">DPI-Bot</span><span class="bot">BOT</span></div>
+       <div id="pv-content" class="content"></div>
+       <div id="pv-embed" class="embed" hidden>
+        <div id="pv-title" class="embed-title"></div>
+        <div id="pv-description" class="embed-desc"></div>
+        <div id="pv-footer" class="embed-footer"></div>
+       </div>
+      </div>
+     </div>
+    </div>
+    <p class="muted">実際の配信では、電文の値に置き換わります。値が無い変数は空になります。</p>
+   </aside>
+  </div>
+ </main>
+</body>
+</html>
