@@ -24,6 +24,7 @@ const excluded = new Set([
     'site/supporter-admin/stats.html',
     'site/supporter-admin/payments.html',
     'site/supporter-admin/custom-requests.html',
+    'site/supporter/free/index.html',
     'site/cdn-admin/index.html',
     'site/patlite-admin/index.html',
 ]);
