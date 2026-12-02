@@ -48,9 +48,19 @@ async function callFreeRules(env, payload) {
 export async function handleSupporterFreeApi(request, env, session, uid, access = {}) {
  if(request.method!=='POST')return response({message:'Method not allowed'},405);
  const path=new URL(request.url).pathname;
- if(!['/api/supporter/free/list','/api/supporter/free/save','/api/supporter/free/remove'].includes(path))return response({message:'この操作は利用できません。'},404);
+ if(!['/api/supporter/free/list','/api/supporter/free/guild','/api/supporter/free/save','/api/supporter/free/remove'].includes(path))return response({message:'この操作は利用できません。'},404);
  if(!String(env.AWS_FREE_RULES_URL || '').trim()||!String(env.AWS_FREE_RULES_TOKEN || '').trim())return response({message:'無料版連携が未設定です。'},503);
  const input=await readJson(request);
+ if(path.endsWith('/guild')){   // チャンネルを選ぶ前に、このサーバーの登録済みのチャンネルと配信項目の一覧を返す
+  const guildId=String(input?.guildId || '').trim();
+  if(!snowflake(guildId))return response({message:'サーバーの指定が正しくありません。'},400);
+  if(!sessionGuilds(session).some(guild=>String(guild?.id || '')===guildId))return response({message:'このサーバーを管理する権限がありません。'},403);
+  const result=await callFreeRules(env,{action:'list_guild',actorId:uid,guildId});
+  if(!result.ok)return result;
+  const data=await result.json();
+  const canEdit=typeof access.hint==='function'?await access.hint().catch(()=>false):false;
+  return response({options:Array.isArray(data.options)?data.options:[],canEdit,channels:Array.isArray(data.channels)?data.channels:[]});
+ }
  const allowed=await allowedInput(input,env,session);
  if(allowed.error)return allowed.error;
  const {guildId,channelId}=allowed;

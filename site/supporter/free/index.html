@@ -9,6 +9,7 @@
  <link rel="icon" href="../../../img/dpi.png" type="image/png">
  <link rel="stylesheet" href="/site/reuse/style.css">
  <link rel="stylesheet" href="../style.css">
+ <link rel="stylesheet" href="free.css">
 </head>
 <body>
  <div class="page-container">
@@ -23,33 +24,41 @@
     <li class="menu-spacer" aria-hidden="true"></li>
     <li><a href="/site/survey/">利用者アンケート</a></li>
     <li><a href="/site/reuse/">二次利用申請</a></li>
-    <li><a href="/site/supporter/plans.html" class="active" aria-current="page">有料プラン</a></li>
+    <li><a href="/site/supporter/plans.html">有料プラン</a></li>
+    <li><a href="/site/supporter/free/" class="active" aria-current="page">無料版ダッシュボード</a></li>
     <li class="menu-spacer" aria-hidden="true"></li>
     <li><a href="/site/invi/index.html">BOTを招待</a></li>
     <li><a href="/terms/index.html">利用規約等</a></li>
     <li><a href="/site/supp/index.html">お問い合わせ</a></li>
    </ul>
   </nav>
-  <main class="main-content">
+  <main class="main-content free-page">
    <header><h1>無料版ダッシュボード</h1></header>
    <p id="status" class="form-status" role="status" aria-live="polite"></p>
-   <p id="view-only" class="form-status info" role="status" hidden>いまは<strong>閲覧のみ</strong>です。無料版の登録の編集は、Basic 以上の有料プランで利用できます（<a href="/site/supporter/plans">プランを見る</a>）。</p>
-   <section class="section">
-    <h2>通知先</h2>
-    <p><a href="/site/supporter/">有料プランのダッシュボードはこちら</a></p>
-    <label>サーバー<select id="guild"><option value="">サーバーを選択</option></select></label>
-    <label>チャンネル<select id="channel" disabled><option value="">チャンネルを選択</option></select></label>
-    <div class="button-row"><button id="reload" type="button" class="secondary-btn" disabled>再読み込み</button></div>
-   </section>
    <section class="section notice-box" aria-labelledby="notice-title">
     <h2 id="notice-title">編集時の注意</h2>
     <p>同じ配信先をサイトとコマンドで短時間に続けて編集しないでください。競合した場合はコマンドの内容が優先され、サイトの編集は破棄されます。</p>
     <p>編集・登録・削除の直後は最大5分間ロックされます（コマンドで編集した直後も同様）。反映には最大約1分かかります。</p>
    </section>
    <section class="section">
+    <h2>通知先</h2>
+    <p class="links"><a href="/site/supporter/">有料プランのダッシュボードはこちら</a></p>
+    <label>サーバー<select id="guild"><option value="">サーバーを選択</option></select></label>
+    <label>チャンネル<select id="channel" disabled><option value="">チャンネルを選択</option></select></label>
+    <div class="button-row"><button id="reload" type="button" class="secondary-btn" disabled>再読み込み</button></div>
+   </section>
+   <section class="section" id="guild-overview" hidden>
+    <h2>このサーバーで登録済みのチャンネル</h2>
+    <div id="guild-list" class="guild-list"></div>
+   </section>
+   <section class="section">
     <h2>無料版の登録内容</h2>
+    <p id="view-only" class="form-status info" role="status" hidden>いまは<strong>閲覧のみ</strong>です。無料版の登録の編集は、Basic 以上の有料プランで利用できます（<a href="/site/supporter/plans.html">プランを見る</a>）。</p>
     <p id="lock-status" role="status" aria-live="polite"></p>
-    <fieldset id="free-items" class="check-grid" disabled><legend>配信項目</legend><p>サーバーとチャンネルを選択してください。</p></fieldset>
+    <div class="multi-select" id="free-items-wrap">
+     <button id="free-items-toggle" type="button" aria-expanded="false" aria-controls="free-items-list" disabled>配信項目を選択（複数選択できます）</button>
+     <div id="free-items-list" class="multi-list" role="group" aria-label="配信項目" hidden></div>
+    </div>
     <div class="button-row">
      <button id="save" type="button" class="primary-btn" disabled>新規登録</button>
      <button id="remove" type="button" class="danger" disabled>削除</button>
