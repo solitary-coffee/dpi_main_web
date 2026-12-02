@@ -4,14 +4,16 @@
  <meta charset="UTF-8">
  <meta name="viewport" content="width=device-width, initial-scale=1.0">
  <meta name="robots" content="noindex,nofollow">
- <meta name="description" content="DPI-Bot無料版の通知設定を管理します。">
- <title>無料版ダッシュボード | DPI-Bot</title>
+ <meta name="description" content="DPI-Botの通知先と無料版の配信項目、有料プランの登録内容を確認・管理します。">
+ <title>ダッシュボード | DPI-Bot</title>
  <link rel="icon" href="../../../img/dpi.png" type="image/png">
  <link rel="stylesheet" href="/site/reuse/style.css">
  <link rel="stylesheet" href="../style.css">
  <link rel="stylesheet" href="free.css">
 </head>
 <body>
+ <button id="menu-toggle-btn" type="button" aria-label="メニューを開く"><span></span><span></span><span></span></button>
+ <div class="overlay"></div>
  <div class="page-container">
   <nav class="sidebar" aria-label="サイトメニュー">
    <div class="sidebar-header"><h2>メニュー</h2></div>
@@ -25,7 +27,7 @@
     <li><a href="/site/survey/">利用者アンケート</a></li>
     <li><a href="/site/reuse/">二次利用申請</a></li>
     <li><a href="/site/supporter/plans.html">有料プラン</a></li>
-    <li><a href="/site/supporter/free/" class="active" aria-current="page">無料版ダッシュボード</a></li>
+    <li><a href="/site/supporter/free/" class="active" aria-current="page">ダッシュボード</a></li>
     <li class="menu-spacer" aria-hidden="true"></li>
     <li><a href="/site/invi/index.html">BOTを招待</a></li>
     <li><a href="/terms/index.html">利用規約等</a></li>
@@ -33,7 +35,7 @@
    </ul>
   </nav>
   <main class="main-content free-page">
-   <header><h1>無料版ダッシュボード</h1></header>
+   <header><h1>ダッシュボード</h1></header>
    <p id="status" class="form-status" role="status" aria-live="polite"></p>
    <section class="section notice-box" aria-labelledby="notice-title">
     <h2 id="notice-title">編集時の注意</h2>
@@ -47,12 +49,9 @@
     <label>チャンネル<select id="channel" disabled><option value="">チャンネルを選択</option></select></label>
     <div class="button-row"><button id="reload" type="button" class="secondary-btn" disabled>再読み込み</button></div>
    </section>
-   <section class="section" id="guild-overview" hidden>
-    <h2>このサーバーで登録済みのチャンネル</h2>
-    <div id="guild-list" class="guild-list"></div>
-   </section>
    <section class="section">
-    <h2>無料版の登録内容</h2>
+    <h2>登録内容（配信項目の編集）</h2>
+    <p id="bot-invite" class="form-status error" role="alert" hidden>このサーバーに DPI-Bot が入っていません。<a href="/site/invi/index.html">BOT を招待してください</a>。</p>
     <p id="view-only" class="form-status info" role="status" hidden>いまは<strong>閲覧のみ</strong>です。無料版の登録の編集は、Basic 以上の有料プランで利用できます（<a href="/site/supporter/plans.html">プランを見る</a>）。</p>
     <p id="lock-status" role="status" aria-live="polite"></p>
     <div class="multi-select" id="free-items-wrap">
@@ -68,8 +67,13 @@
     <h2>有料プランの登録（閲覧のみ）</h2>
     <div id="paid-rules"><p>チャンネルを読み込むと表示されます。</p></div>
    </section>
+   <section class="section" id="guild-overview" hidden>
+    <h2>このサーバーで登録済みのチャンネル</h2>
+    <div id="guild-list" class="guild-list"></div>
+   </section>
   </main>
  </div>
- <script type="module" src="app.js"></script>
+  <script src="../../../script.js"></script>
+  <script type="module" src="app.js"></script>
 </body>
 </html>

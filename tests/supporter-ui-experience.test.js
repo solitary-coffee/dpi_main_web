@@ -101,10 +101,15 @@ test('unauthed comparison assets return 404 without exposing content',async()=>{
  assert.equal(fetched,0,'Static comparison assets must not be read on unauthorized requests');
 });
 
-test('threshold options remain dropdowns, ON/OFF switches use checkboxes',async()=>{
+test('ルール画面の選択入力は単一・複数ともプルダウンで表示する',async()=>{
  const js=await read('site/supporter/app.js');
  assert.match(js,/field\(intensityRow, rule, 'intensityMode', '震度の通知条件', options\.thresholdModes\)/);
  assert.match(js,/if\(rule.intensityMode==='threshold'\)/);
  assert.match(js,/field\(magnitudeRow, rule, 'magnitudeMode', 'マグニチュードの通知条件', options\.thresholdModes\)/);
- assert.match(js,/finalCheck\.type='checkbox';finalCheck\.role='switch'/);
+ assert.match(js,/function multiSelectDropdown/);
+ assert.match(js,/通知チャンネル（複数選択可）/);
+ assert.match(js,/件選択中：/);
+ assert.match(js,/最終報',\[\['true','送信する'\]/);
+ assert.doesNotMatch(js,/finalCheck\.type='checkbox'/);
+ assert.doesNotMatch(js,/className='channel-check-list'/);
 });

@@ -1,4 +1,4 @@
-/* 無料版ダッシュボードの見た目。暗い背景で読める色と、並びの揃え */
+/* ダッシュボードの見た目。暗い背景で読める色と、並びの揃え */
 .main-content a{color:#8ec9ff;text-decoration:underline;text-underline-offset:2px}
 .main-content a:visited{color:#d6c4ff}
 .main-content a:hover,.main-content a:focus-visible{color:#ffe08a}

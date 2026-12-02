@@ -51,6 +51,28 @@ test('Lambdaの423応答はlockedUntilを保持する',async t=>{
  assert.deepEqual(await response.json(),{message:'ロック中です。',lockedUntil});
 });
 
+test('Lambdaのエラーcodeを画面まで保持する',async t=>{
+ const originalFetch=globalThis.fetch;t.after(()=>{globalThis.fetch=originalFetch;});
+ globalThis.fetch=async url=>String(url).includes('discord.com')?Response.json([{id:CHANNEL_ID,name:'通知',type:0}]):Response.json({message:'参加していません',code:'bot_not_in_guild'},{status:404});
+ const response=await handleSupporterFreeApi(request('/api/supporter/free/save',{guildId:GUILD_ID,channelId:CHANNEL_ID,items:['地震情報'],expectedTime:null,mode:'register'}),env,session,UID,WRITER);
+ assert.equal(response.status,502);
+ assert.deepEqual(await response.json(),{message:'無料版連携を利用できません。',code:'bot_not_in_guild'});
+});
+
+test('一覧取得とWebhook失敗でもLambdaのcodeを保持する',async t=>{
+ const originalFetch=globalThis.fetch;t.after(()=>{globalThis.fetch=originalFetch;});
+ const viewer={developer:true,hint:async()=>true,canEdit:async()=>true};
+ globalThis.fetch=async()=>Response.json({message:'参加していません',code:'bot_not_in_guild'},{status:400});
+ const guildResponse=await handleSupporterFreeApi(request('/api/supporter/free/guild',{guildId:GUILD_ID}),env,session,UID,viewer);
+ assert.equal(guildResponse.status,400);
+ assert.deepEqual(await guildResponse.json(),{message:'参加していません',code:'bot_not_in_guild'});
+
+ globalThis.fetch=async url=>String(url).includes('discord.com')?Response.json([{id:CHANNEL_ID,name:'通知',type:0}]):Response.json({message:'作成失敗',code:'webhook_failed'},{status:400});
+ const saveResponse=await handleSupporterFreeApi(request('/api/supporter/free/save',{guildId:GUILD_ID,channelId:CHANNEL_ID,items:['地震情報'],expectedTime:null,mode:'register'}),env,session,UID,WRITER);
+ assert.equal(saveResponse.status,400);
+ assert.deepEqual(await saveResponse.json(),{message:'作成失敗',code:'webhook_failed'});
+});
+
 test('Lambda設定がない場合は503を返す',async t=>{
  const originalFetch=globalThis.fetch;t.after(()=>{globalThis.fetch=originalFetch;});
  globalThis.fetch=async()=>assert.fail('外部通信は行わない');
@@ -68,11 +90,11 @@ test('無料版ページに注意文と有料画面リンクがある',async()=>
 
 test('有料画面の無料版リンクは既定で非表示で、いまは開発者にだけ出る',async()=>{
  const [html,script]=await Promise.all([readFile(new URL('../site/supporter/index.html',import.meta.url),'utf8'),readFile(new URL('../site/supporter/app.js',import.meta.url),'utf8')]);
- assert.match(html,/id="free-dashboard-link" hidden><a href="\/site\/supporter\/free\/">無料版ダッシュボードはこちら/u);
+ assert.match(html,/id="free-dashboard-link" hidden><a href="\/site\/supporter\/free\/">ダッシュボードはこちら/u);
  assert.match(script,/if\(developerMode\)\{\s*\$\('free-dashboard-link'\)\.hidden=false;/u);
 });
 
-test('無料版ダッシュボードは、一般ユーザーには見せない（開発者以外は404。FREE_DASHBOARD_PUBLIC=1 で公開）',async()=>{
+test('ダッシュボードは、一般ユーザーには見せない（開発者以外は404。FREE_DASHBOARD_PUBLIC=1 で公開）',async()=>{
  const worker=await readFile(new URL('../worker/supporter.js',import.meta.url),'utf8');
  assert.match(worker,/const developer=isSupporterDeveloper\(env,uid\);\s*if\(!developer&&String\(env\.FREE_DASHBOARD_PUBLIC\|\|''\)!=='1'\)return notFound\(\);/u);
 });
@@ -98,13 +120,22 @@ test('無料版ページ：プルダウンで複数選択、登録済みの項�
  assert.match(html,/id="free-items-toggle"[^>]*aria-expanded="false"/u);
  assert.match(html,/id="free-items-list" class="multi-list" role="group"/u);
  assert.match(html,/id="guild-overview" hidden/u);
- assert.match(html,/<li><a href="\/site\/supporter\/free\/" class="active" aria-current="page">無料版ダッシュボード<\/a><\/li>/u);
+ assert.match(html,/<title>ダッシュボード \| DPI-Bot<\/title>/u);
+ assert.match(html,/<li><a href="\/site\/supporter\/free\/" class="active" aria-current="page">ダッシュボード<\/a><\/li>/u);
  assert.match(html,/<li><a href="\/site\/supporter\/plans\.html">有料プラン<\/a><\/li>/u);   // 有料プランの配下ではなく、単独のリンク
  assert.doesNotMatch(html,/site\/mail\/index\.html/u);   // メール配信は左メニューに置かない
  assert.match(script,/input\.checked=selected\.has\(item\)/u);
  assert.match(script,/conditionSummary/u);
+ assert.match(script,/formatConditions/u);
+ assert.match(script,/震度5弱/u);
+ assert.match(script,/ほかにも条件があります/u);
+ assert.match(script,/bot_not_in_guild/u);
+ assert.match(script,/webhook_failed/u);
+ assert.match(html,/href="\/site\/invi\/index\.html">BOT を招待してください/u);
  assert.match(script,/無料版 登録済み/u);
  assert.match(css,/\.main-content a\{color:#8ec9ff/u);
+ assert.ok(html.indexOf('登録内容（配信項目の編集）')<html.indexOf('有料プランの登録（閲覧のみ）'));
+ assert.ok(html.indexOf('有料プランの登録（閲覧のみ）')<html.indexOf('このサーバーで登録済みのチャンネル'));
 });
 
 
@@ -144,5 +175,5 @@ test('編集できる人の保存には、Workerが canWrite を付けてLambda�
 test('無料版ページに、閲覧のみの案内がある',async()=>{
  const [html,script]=await Promise.all([readFile(new URL('../site/supporter/free/index.html',import.meta.url),'utf8'),readFile(new URL('../site/supporter/free/app.js',import.meta.url),'utf8')]);
  assert.match(html,/id="view-only"[^>]*hidden>いまは<strong>閲覧のみ<\/strong>です。無料版の登録の編集は、Basic 以上の有料プランで利用できます/u);
- assert.match(script,/\$\('save'\)\.disabled=!canEdit/u);
+ assert.match(script,/\$\('save'\)\.disabled=!botAvailable\|\|!canEdit/u);
 });
