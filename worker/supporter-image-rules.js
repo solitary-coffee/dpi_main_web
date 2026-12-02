@@ -358,6 +358,9 @@ export function normalizeImageRuleFields(rule, type, limits = {}, catalogue = nu
    forecastIntervalMinutes = radarMinutes(rule.forecastIntervalMinutes, HIRES_RADAR_LIMITS.forecastMax);
    if (forecastIntervalMinutes === null) reject('雨雲レーダー（高解像度版）の予想の配信頻度は10分〜12時間（10分単位）で指定してください。');
   }
+  // 定時配信の送り方（Pro）: edit は送ったメッセージを編集して更新。閾値の配信は編集では通知が鳴らないので常に新しく送る
+  const updateMode = radarCondition === 'scheduled' && clean(rule?.updateMode) === 'edit' ? 'edit' : 'new';
+  if (updateMode === 'edit' && !hasFeature(limits, 'hiresRadarForecast')) reject('雨雲レーダー（高解像度版）の「編集して更新」はPro以上のプランで利用できます。');
   let rainfallThresholdMmPerHour = null;
   if (radarCondition === 'rainfall-threshold') {
    const thresholdText = clean(rule?.rainfallThresholdMmPerHour);
@@ -365,7 +368,7 @@ export function normalizeImageRuleFields(rule, type, limits = {}, catalogue = nu
    if (!/^\d+$/.test(thresholdText) || !THRESHOLDS.has(rainfallThresholdMmPerHour)) reject('1時間降水量の閾値は10・20・30・50・80mm/hから選択してください。');
   }
   return {region, linearRainband: bool(rule?.linearRainband), rainbandOnly, radarCondition, rainfallThresholdMmPerHour, radarContents,
-   deliveryIntervalMinutes, deliveryIntervalHours: legacyHours(deliveryIntervalMinutes), forecastIntervalMinutes};
+   deliveryIntervalMinutes, deliveryIntervalHours: legacyHours(deliveryIntervalMinutes), forecastIntervalMinutes, ...(updateMode === 'edit' ? {updateMode} : {})};
  }
  if (type === 'tsunami-map') {
   const outputs = tsunamiOutputs(rule);
@@ -447,6 +450,8 @@ function imageRuleSnapshotFieldsOnly(rule, features, tier) {
    radarCondition: threshold ? 'rainfall-threshold' : 'scheduled',
    ...(threshold ? {rainfallThresholdMmPerHour: Number(rule?.rainfallThresholdMmPerHour)} : {}),
    radarContents, deliveryIntervalMinutes: minutes, deliveryIntervalHours: legacyHours(minutes),
+   // Pro でなくなった場合は、毎回新しく配信する
+   ...(!threshold && rule?.updateMode === 'edit' && hasFeature(features, 'hiresRadarForecast') ? {updateMode: 'edit'} : {}),
    ...(radarContents.includes('forecast') ? {forecastIntervalMinutes: radarMinutes(rule?.forecastIntervalMinutes, HIRES_RADAR_LIMITS.forecastMax) ?? 60} : {}),
   };
  }

@@ -352,6 +352,7 @@ function normalizeRule(rule) {
   radarContents: Array.isArray(rule.radarContents)&&rule.radarContents.length?RADAR_CONTENT_IDS.filter(id=>rule.radarContents.includes(id)):['current'],
   deliveryIntervalMinutes: Number(rule.deliveryIntervalMinutes)||(type==='hires-radar'?(Number(rule.deliveryIntervalHours)||1)*60:60),
   forecastIntervalMinutes: Number(rule.forecastIntervalMinutes)||60,
+  updateMode: rule.updateMode==='edit'?'edit':'new',
   channelIds: Array.isArray(rule.channelIds)&&rule.channelIds.length?rule.channelIds:[rule.channelId].filter(Boolean),
   conditionLogic: rule.conditionLogic || 'and',
   conditions: Array.isArray(rule.conditions)?rule.conditions.slice(0,8).map(condition=>({kind:String(condition.kind||'region'),operator:String(condition.operator||'equals'),value:condition.value??'all'})):[],
@@ -703,7 +704,11 @@ function radarContentFields(box,rule){
   radarMinutesField(box,'予想の配信頻度',Number(rule.forecastIntervalMinutes)||60,limits.forecastMax,value=>{rule.forecastIntervalMinutes=value;});
   helpNote(box,'予想は、実況から1時間先までを10分ごとに動かしたGIF画像です。現在の図とは別のメッセージで届きます。');
  }
- if(!entitlements.hiresRadarForecast)helpNote(box,'配信頻度の自由な指定（10分〜24時間）と、1時間先までの予想（GIF）はProで使えます。');
+ if(entitlements.hiresRadarForecast&&rule.radarCondition!=='rainfall-threshold'){
+  plainSelect(box,'送り方（Pro）',[['new','毎回新しく配信'],['edit','編集して更新']],rule.updateMode==='edit'?'edit':'new',value=>{rule.updateMode=value;});
+  helpNote(box,'「編集して更新」は、前に送ったメッセージの画像を差し替えます。2回目からは通知が鳴りません。メッセージが削除されたときは、新しく送り直します。');
+ }
+ if(!entitlements.hiresRadarForecast)helpNote(box,'配信頻度の自由な指定（10分〜24時間）と、1時間先までの予想（GIF）、編集して更新はProで使えます。');
 }
 
 // Per-type settings of the paid image rules. Options the plan does not include are not shown;
