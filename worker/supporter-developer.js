@@ -17,7 +17,7 @@ export function developerSubscriptionSummary() {
  return {
   developer: true,
   recognizedPlan: true,
-  planId: 'pro',
+  planId: 'ultra',
   plan: '開発者（無料）',
   status: 'active',
   unlimited: true,
@@ -40,6 +40,6 @@ export function developerLimits() {
   rules: Infinity,
   complexConditions: true,
   multiDestination: true,
-  ...PLAN_FEATURES.pro,
+  ...PLAN_FEATURES.ultra,
  };
 }

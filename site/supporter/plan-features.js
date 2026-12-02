@@ -6,7 +6,8 @@
 export const ACTIVE_PLAN_STATUSES = Object.freeze(['active', 'trialing', 'past_due', 'unpaid', 'paused']);
 // Custom contracts keep their features while past_due/unpaid, like the standard plans: delivery stops at
 // 0:00 JST on the 1st of the next month (supporter_dunning), not at the failed payment.
-const PLAN_RANK = Object.freeze({supporter: 0, plus: 1, pro: 2});
+const PLAN_RANK = Object.freeze({supporter: 0, plus: 1, pro: 2, ultra: 3});
+// ultra は開発者アカウント専用（購入・公開カタログには出さない）。追加画像の機能は定義され次第ここに加える。
 
 // Every grantable feature. `plan` = the cheapest standard plan that includes it
 // (supporter = Basic). `requires` = at least one of these must also be granted
@@ -107,11 +108,13 @@ export const PLAN_FEATURE_NAMES = Object.freeze({
  supporter: Object.freeze(upTo('supporter')),
  plus: Object.freeze(upTo('plus')),
  pro: Object.freeze(upTo('pro')),
+ ultra: Object.freeze(upTo('ultra')),
 });
 export const PLAN_FEATURES = Object.freeze({
  supporter: featureSet(PLAN_FEATURE_NAMES.supporter),
  plus: featureSet(PLAN_FEATURE_NAMES.plus),
  pro: featureSet(PLAN_FEATURE_NAMES.pro),
+ ultra: featureSet(PLAN_FEATURE_NAMES.ultra),
  // Fallback for a custom contract without per-contract flags (legacy columns all off).
  custom: featureSet(legacyCustomFeatureNames({})),
 });
@@ -189,12 +192,13 @@ export function imageTypeAllowed(features, type) {
 // account has no image delivery. Sent to the home server as `tier` (fallback for home servers
 // that do not read `features` yet; "supporter" only ever accompanies an eew-map rule or a national tsunami-map rule).
 export function imageTier(subscriptions = []) {
- const rank = {supporter: 1, plus: 2, pro: 3, custom: 4};
+ const rank = {supporter: 1, plus: 2, pro: 3, ultra: 3, custom: 4};
  let best = '';
  for (const item of Array.isArray(subscriptions) ? subscriptions : []) {
   const features = subscriptionFeatures(item);
   if (!features?.imageDelivery) continue;
-  const tier = isCustom(item) ? 'custom' : item.planId;
+  // ultra は自宅側が未対応の tier のため pro として送る（features で追加分を伝える）
+  const tier = isCustom(item) ? 'custom' : item.planId === 'ultra' ? 'pro' : item.planId;
   if (rank[tier] && (!best || rank[tier] > rank[best])) best = tier;
  }
  return best;
