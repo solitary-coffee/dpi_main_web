@@ -34,3 +34,9 @@ test('津波の変数は気象ルールと津波の一覧で使え、地震・EE
  assert.ok(allowedVariables('tsunami').includes('tsunami_arrival'));
  assert.equal(allowedVariables('weather').includes('tsunami'), false);
 });
+
+test('管理画面のカスタム契約の機能一覧は、Ultra の機能に「undefined以上」と出さない', async () => {
+ const fs = await import('node:fs/promises');
+ const app = await fs.readFile(new URL('../site/supporter-admin/app.js', import.meta.url), 'utf8');
+ assert.match(app, /PLAN_TAG=\{[^}]*ultra:'Ultra'/);
+});

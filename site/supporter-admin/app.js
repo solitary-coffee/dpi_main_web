@@ -70,7 +70,7 @@ function loadCustomRequestDraft(){
 }
 
 // Custom contract features: one checkbox per feature of plan-features.js, grouped by section.
-const PLAN_TAG={supporter:'Basic',plus:'Plus',pro:'Pro'};
+const PLAN_TAG={supporter:'Basic',plus:'Plus',pro:'Pro',ultra:'Ultra'};
 function featureBoxes(){return [...document.querySelectorAll('#custom-feature-groups input[data-feature]')];}
 function selectedFeatures(){return featureBoxes().filter(box=>box.checked).map(box=>box.dataset.feature).sort();}
 function renderCustomFeatureGroups(){
