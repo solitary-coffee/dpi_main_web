@@ -29,7 +29,12 @@ export function setupSiteMenu(doc = document) {
         syncState();
     };
 
-    syncState();
+    // BFCache復元や画面回転・ウィンドウ幅変更の後に、古い覆いだけが残るのを防ぐ。
+    const view = doc.defaultView || globalThis.window;
+    view?.addEventListener?.('pageshow', close);
+    view?.matchMedia?.('(max-width: 768px)')?.addEventListener?.('change', close);
+    close();
+
     button.addEventListener('click', syncState);
     overlay.addEventListener('click', syncState);
     if (button.tagName !== 'BUTTON') {

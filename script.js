@@ -7,6 +7,10 @@ document.addEventListener('DOMContentLoaded', function() {
     const overlay = document.querySelector('.overlay');
 
     if (menuToggleBtn && sidebar && overlay) {
+        const closeMenu = () => {
+            sidebar.classList.remove('open');
+            overlay.classList.remove('open');
+        };
         // ハンバーガーボタンをクリックした時
         menuToggleBtn.addEventListener('click', () => {
             sidebar.classList.toggle('open');
@@ -15,9 +19,11 @@ document.addEventListener('DOMContentLoaded', function() {
 
         // オーバーレイをクリックした時
         overlay.addEventListener('click', () => {
-            sidebar.classList.remove('open');
-            overlay.classList.remove('open');
+            closeMenu();
         });
+        // BFCacheからの復元やPC/スマホ表示の切替で、古いオーバーレイだけが残らないようにする
+        window.addEventListener('pageshow', closeMenu);
+        window.matchMedia('(max-width: 768px)').addEventListener('change', closeMenu);
     }
 
     // --- スライドショー機能（既存のコード） ---

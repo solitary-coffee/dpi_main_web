@@ -68,7 +68,7 @@ test('weather options exclude the unsupported flood advisory and keep customer U
  const {WEATHER_DETAILS}=await import('../worker/supporter.js');
  assert.equal(WEATHER_DETAILS.some(item=>item[0]==='flood-level'),false);
  const client=await readFile(new URL('../site/supporter/app.js',import.meta.url),'utf8');
- assert.match(client,/最終報を送信する/);
+ assert.match(client,/最終報',\[\['true','送信する'\]/);
  assert.match(client,/customPlanLocked/);
  const migration=await readFile(new URL('../migrations/0025_supporter_custom_plans.sql',import.meta.url),'utf8');
  assert.match(migration,/stripe_subscription_id/);

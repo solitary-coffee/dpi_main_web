@@ -172,23 +172,12 @@ function channelField(article, rule) {
  const choices = channels.map(channel => [channel.id, `${channel.announcement ? '📣' : '#'} ${channel.name}`]);
  let input;
  if(entitlements.multiDestination){
-  const wrapper=document.createElement('fieldset');wrapper.className='multi-channel-field';
-  const caption=document.createElement('legend');caption.textContent='通知チャンネル（複数選択可）';wrapper.append(caption);
   const available=new Set(choices.map(([value])=>value));
   const selected=new Set((rule.channelIds||[rule.channelId].filter(Boolean)).filter(value=>available.has(value)));
   rule.channelIds=[...selected];rule.channelId=rule.channelIds[0]||'';
-  const list=document.createElement('div');list.className='channel-check-list';
-  for(const [value,text] of choices){
-   const label=document.createElement('label');label.className='channel-check-option';
-   const checkbox=document.createElement('input');checkbox.type='checkbox';checkbox.value=value;checkbox.checked=selected.has(value);
-   checkbox.onchange=()=>{
-    if(checkbox.checked)selected.add(value);else selected.delete(value);
-    rule.channelIds=[...selected];rule.channelId=rule.channelIds[0]||'';
-   };
-   const name=document.createElement('span');name.textContent=text;label.append(checkbox,name);list.append(label);
-  }
-  if(!choices.length){const empty=document.createElement('p');empty.className='channel-empty';empty.textContent='利用可能なチャンネルがありません';list.append(empty);}
-  wrapper.append(list);article.append(wrapper);
+  multiSelectDropdown(article,'通知チャンネル（複数選択可）',choices,[...selected],next=>{
+   rule.channelIds=next;rule.channelId=next[0]||'';
+  });
  } else {
   input = field(article, rule, 'channelId', '通知チャンネル', choices);
   input.onchange=()=>{rule.channelId=input.value;rule.channelIds=input.value?[input.value]:[];};
@@ -426,13 +415,11 @@ function geoScopeFields(container,rule){
   const note=document.createElement('p');note.className='geo-upgrade';note.textContent='気象庁の市区町村データを取得できませんでした。地域一覧を再読み込みしてください。';container.append(note);
  }
  if(rule.municipality!=='all'){
-  const label=document.createElement('label');label.className='geo-strict-option';
-  const checkbox=document.createElement('input');checkbox.type='checkbox';checkbox.checked=rule.strictMunicipality===true;checkbox.disabled=!entitlements.strictMunicipality;
-  checkbox.onchange=()=>{rule.strictMunicipality=checkbox.checked;};
-  const description=document.createElement('span');description.textContent=entitlements.strictMunicipality
+  const description=entitlements.strictMunicipality
    ?'指定した市区町村の情報のみ表示・配信する（従来の広域本文と切替）'
    :'指定した市区町村の情報のみ表示・配信する（Pro版にアップグレード）';
-  label.append(checkbox,description);container.append(label);
+  const input=plainSelect(container,description,[['false','広域本文を表示・配信する'],['true','指定した市区町村のみ表示・配信する']],String(rule.strictMunicipality===true),value=>{rule.strictMunicipality=value==='true';});
+  input.disabled=!entitlements.strictMunicipality;
  }
 }
 
@@ -450,29 +437,39 @@ function upgradeNote(container,text){
 }
 
 function checkboxField(container,rule,key,text,disabled=false){
- const label=document.createElement('label');label.className='geo-strict-option';
- const checkbox=document.createElement('input');checkbox.type='checkbox';checkbox.checked=rule[key]===true;checkbox.disabled=disabled;
- checkbox.onchange=()=>{rule[key]=checkbox.checked;};
- const description=document.createElement('span');description.textContent=text;
- label.append(checkbox,description);container.append(label);
- return checkbox;
+ const input=plainSelect(container,text,[['false','しない'],['true','する']],String(rule[key]===true),value=>{rule[key]=value==='true';});
+ input.disabled=disabled;
+ return input;
 }
 
 function checkboxGroup(container,legendText,choices,selected,onChange,limit=Infinity){
- const wrapper=document.createElement('fieldset');wrapper.className='multi-channel-field';
- const legend=document.createElement('legend');legend.textContent=legendText;wrapper.append(legend);
- const list=document.createElement('div');list.className='channel-check-list';
+ return multiSelectDropdown(container,legendText,choices,selected,onChange,limit);
+}
+
+function multiSelectDropdown(container,labelText,choices,selected,onChange,limit=Infinity){
+ const wrapper=document.createElement('div');wrapper.className='rule-multi-select';
+ const caption=document.createElement('span');caption.className='rule-multi-label';caption.textContent=labelText;
+ const button=document.createElement('button');button.type='button';button.className='rule-multi-toggle';button.setAttribute('aria-expanded','false');
+ const list=document.createElement('div');list.className='rule-multi-list';list.hidden=true;
+ const selectedValues=new Set(Array.isArray(selected)?selected:[]);
+ const updateLabel=()=>{
+  const names=choices.filter(([value])=>selectedValues.has(value)).map(([,text])=>text);
+  button.textContent=names.length?`${names.length}件選択中：${names.join('、')}`:'選択してください（複数選択できます）';
+ };
  for(const [value,text] of choices){
-  const label=document.createElement('label');label.className='channel-check-option';
-  const checkbox=document.createElement('input');checkbox.type='checkbox';checkbox.value=value;checkbox.checked=selected.includes(value);
+  const label=document.createElement('label');
+  const checkbox=document.createElement('input');checkbox.type='checkbox';checkbox.value=value;checkbox.checked=selectedValues.has(value);
   checkbox.onchange=()=>{
-   const next=nextCheckboxSelection(selected,value,checkbox.checked);
+   const next=nextCheckboxSelection([...selectedValues],value,checkbox.checked);
    if(next.length>limit){checkbox.checked=false;status(`選択できるのは${limit}件までです。`);return;}
-   selected=next;onChange(next);
+   selectedValues.clear();for(const item of next)selectedValues.add(item);
+   updateLabel();onChange(next);
   };
   const name=document.createElement('span');name.textContent=text;label.append(checkbox,name);list.append(label);
  }
- wrapper.append(list);container.append(wrapper);
+ if(!choices.length){const empty=document.createElement('p');empty.className='channel-empty';empty.textContent='利用可能な選択肢がありません';list.append(empty);button.disabled=true;}
+ button.onclick=()=>{list.hidden=!list.hidden;button.setAttribute('aria-expanded',String(!list.hidden));};
+ updateLabel();wrapper.append(caption,button,list);container.append(wrapper);
  return wrapper;
 }
 
@@ -838,14 +835,8 @@ function render() {
   if(rule.type!=='rain-radar')field(article, rule, 'detail', '詳細', detailOptions(rule.type));
   if(entitlements.complexConditions)field(article, rule, 'conditionLogic', '条件の組み合わせ', [['and','すべて満たす（AND）'],['or','いずれかを満たす（OR）']]);
   if (rule.type === 'eew'){
-   const finalLabel=document.createElement('label');finalLabel.className='eew-final-report-option';
-   const finalCheck=document.createElement('input');finalCheck.type='checkbox';finalCheck.role='switch';finalCheck.checked=rule.sendFinalReport!==false;
-   const finalStatus=document.createElement('span');finalStatus.className='eew-final-status';finalStatus.textContent=finalCheck.checked?'ON':'OFF';
-   finalCheck.addEventListener('change',()=>{rule.sendFinalReport=finalCheck.checked;finalStatus.textContent=finalCheck.checked?'ON':'OFF';});
-   finalLabel.append(finalCheck,document.createTextNode(' 最終報を送信する'),finalStatus);
-   const finalHelp=document.createElement('small');finalHelp.textContent='OFF：予想最大震度が変わらない最終報を省略します。';
-   finalLabel.append(finalHelp);
-   article.append(finalLabel);
+   const finalSelect=field(article,{sendFinalReport:String(rule.sendFinalReport!==false)},'sendFinalReport','最終報',[['true','送信する'],['false','予想最大震度が変わらない最終報は省略する']]);
+   finalSelect.onchange=()=>{rule.sendFinalReport=finalSelect.value==='true';};
    if(rule.detail==='warning')field(article, rule, 'eewWarningAreaMode', '警報地方の条件', options.eewWarningAreaModes);
   }
   const conditionFields=document.createElement('div');conditionFields.className='rule-condition-fields';
