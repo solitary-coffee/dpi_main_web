@@ -35,7 +35,7 @@ const RULE_PACK_OPTIONS=[[0,'ルール追加なし'],[1,'＋3ルール / 月額�
 const $ = id => document.getElementById(id);
 const status = text => { $('status').textContent = text; };
 const INTENSITIES = [['1','1'],['2','2'],['3','3'],['4','4'],['5-','5弱'],['5+','5強'],['6-','6弱'],['6+','6強'],['7','7']];
-const TYPES = [['earthquake','地震情報'],['eew','緊急地震速報'],['weather','気象情報'],['rain-radar','雨雲レーダー（簡略版）']];
+const TYPES = [['earthquake','地震情報'],['eew','緊急地震速報'],['tsunami','津波情報'],['weather','気象情報'],['rain-radar','雨雲レーダー（簡略版）']];
 // Paid image rules; offered only when /api/supporter/options reports imageRulesEnabled.
 const IMAGE_TYPES = [['hires-radar','雨雲レーダー（高解像度版）'],['tsunami-map','津波警報・注意報・津波観測（地図・表）'],['weather-map','気象警報・注意報の地図'],['earthquake-map','地震情報（図）'],['eew-map','緊急地震速報（警報）の図'],['warning-table','気象警報・注意報の表'],['warning-timeseries','気象警報・注意報の時系列予想']];
 // warning-table: which feature allows each table (plan-features.js).
@@ -217,7 +217,7 @@ function channelField(article, rule) {
  }
 }
 
-const TEMPLATE_TYPES = ['earthquake', 'eew', 'weather'];
+const TEMPLATE_TYPES = ['earthquake', 'eew', 'tsunami', 'weather'];
 
 // ルール画面では、文面カスタムの中身は編集できない（要約を表示するだけ）。編集は別タブの画面で行う
 function templateSummary(template) {
@@ -240,7 +240,7 @@ function templateSummary(template) {
 function openTemplateEditor(rule) {
  const tab = window.open('/site/supporter/message-template.html', '_blank');
  if (!tab) return status('別タブを開けませんでした。ブラウザのポップアップのブロックを解除してください。');
- const labels = {earthquake: '地震情報', eew: '緊急地震速報', weather: '気象情報'};
+ const labels = {earthquake: '地震情報', eew: '緊急地震速報', tsunami: '津波情報', weather: '気象情報'};
  const onMessage = async (event) => {
   if (event.origin !== window.origin || event.source !== tab) return;
   if (event.data?.type === 'READY') {
@@ -269,6 +269,7 @@ function openTemplateEditor(rule) {
 function detailOptions(type) {
  if (type === 'earthquake') return options.earthquakeDetails;
  if (type === 'eew') return options.eewDetails;
+ if (type === 'tsunami') return options.tsunamiDetails;
  if (type === 'rain-radar') return [];
  return options.weatherDetails;
 }
@@ -276,7 +277,9 @@ function detailOptions(type) {
 function conditionKinds(rule){
  const common=[['region','対象地方'],['detail','詳細種別']];
  if(rule.type==='rain-radar')return [['region','対象地方'],['radarCondition','雨雲レーダー（簡略版）の配信条件'],['rainfallThreshold','1時間降水量の下限']];
- return rule.type==='weather'?[...common,['weatherLevel','警戒レベル'],['warningLevel','警報・注意報']]:[...common,['intensity','震度の下限'],['magnitude','マグニチュードの下限']];
+ if(rule.type==='weather')return [...common,['weatherLevel','警戒レベル'],['warningLevel','警報・注意報']];
+ if(rule.type==='tsunami')return common;
+ return [...common,['intensity','震度の下限'],['magnitude','マグニチュードの下限']];
 }
 function conditionValues(rule,kind){
  if(kind==='region')return options.regions;
@@ -521,7 +524,7 @@ function earthquakeMapFields(box,rule){
  const regionLabels=new Map((options.regions||[]).map(([id,text])=>[id,text]));
  const grid=document.createElement('div');grid.className='rule-condition-fields';
  for(const region of options.earthquakeMapRegions||[]){
-  plainSelect(grid,regionLabels.get(region)||region,[['','指定しない'],...intensities],rule.regionMinIntensity?.[region]||'',value=>{
+  plainSelect(grid,regionLabels.get(region)||region,[['','指定しない'],['none','配信しない'],...intensities],rule.regionMinIntensity?.[region]||'',value=>{
    const next={...rule.regionMinIntensity};
    if(value)next[region]=value;else delete next[region];
    rule.regionMinIntensity=next;
@@ -865,7 +868,7 @@ function render() {
   } else if (rule.type === 'weather') {
    if (WEATHER_ALERT_DETAILS.has(rule.detail)) field(conditionFields, rule, 'weatherLevel', '警戒レベル', options.weatherLevels);
    if (WEATHER_WARNING_DETAILS.has(rule.detail)) field(conditionFields, rule, 'warningLevel', '警報・注意報', options.warningLevels);
-  } else {
+  } else if (rule.type === 'earthquake' || rule.type === 'eew') {
    const intensityRow=document.createElement('div');intensityRow.className='intensity-condition-row';
    field(intensityRow, rule, 'intensityMode', '震度の通知条件', options.thresholdModes);
    if(rule.intensityMode==='threshold')field(intensityRow, rule, 'intensity', '震度の閾値', INTENSITIES);

@@ -221,7 +221,7 @@ function normalizeEarthquakeMapFields(rule, limits, catalogue) {
  const regionMinIntensity = {};
  for (const [region, value] of Object.entries(rawRegions)) {
   if (!EQ_REGION_SET.has(region)) reject('地震情報（図）の地方別の震度しきい値を確認してください。');
-  const threshold = earthquakeIntensity(value, '地震情報（図）の地方別の震度しきい値を確認してください。');
+  const threshold = clean(value) === 'none' ? 'none' : earthquakeIntensity(value, '地震情報（図）の地方別の震度しきい値を確認してください。');
   if (threshold) regionMinIntensity[region] = threshold;
  }
  const ordered = Object.fromEntries(EARTHQUAKE_MAP_REGION_IDS.filter(id => id in regionMinIntensity).map(id => [id, regionMinIntensity[id]]));
@@ -508,7 +508,7 @@ function earthquakeMapSnapshotFields(rule, features, tier) {
  for (const [region, value] of Object.entries(rawRegions)) {
   const threshold = clean(value);
   if (!threshold || threshold === 'all') continue;
-  if (!EQ_REGION_SET.has(region) || !EQ_INTENSITY_SET.has(threshold)) return null;
+  if (!EQ_REGION_SET.has(region) || (threshold !== 'none' && !EQ_INTENSITY_SET.has(threshold))) return null;
   regionMinIntensity[region] = threshold;
  }
  const regions = EARTHQUAKE_MAP_REGION_IDS.filter(id => id in regionMinIntensity);

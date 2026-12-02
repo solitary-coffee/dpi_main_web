@@ -57,6 +57,11 @@ test('有効な契約のルールだけを個人情報なしでスナップシ�
     assert.doesNotMatch(JSON.stringify(snapshot), /cus_active/u);
 });
 
+test('津波情報ルールをスナップショットに保持する', async () => {
+    const snapshot=await buildSupporterSnapshot(database([account({type:'tsunami'})]),{},async()=>new Map([['cus_active',[{status:'active',recognizedPlan:true,planId:'plus'}]]]),1_800_000_000_123);
+    assert.equal(snapshot.rules[0].type,'tsunami');
+});
+
 test('AWS公開APIへBearer認証付きでスナップショットを送る', async t => {
     const originalFetch = globalThis.fetch;
     t.after(() => { globalThis.fetch = originalFetch; });

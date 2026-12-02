@@ -5,7 +5,7 @@ import { planFeatures, hasFeature, imageTier } from '../site/supporter/plan-feat
 import { IMAGE_RULE_TYPES, isImageRuleType, isImageRuleV2Type, deliveredImageType, imageRulesEnabled, imageRulesV2Enabled, imageRuleSnapshotFields } from './supporter-image-rules.js';
 import { developerSubscriptionSummary, isSupporterDeveloper, supporterDeveloperIds } from './supporter-developer.js';
 export const ACTIVE_SUBSCRIPTION_STATUSES = new Set(['active', 'trialing', 'past_due', 'unpaid', 'paused']);
-const ALLOWED_RULE_TYPES = new Set(['earthquake', 'eew', 'weather', 'rain-radar', ...IMAGE_RULE_TYPES]);
+const ALLOWED_RULE_TYPES = new Set(['earthquake', 'eew', 'tsunami', 'weather', 'rain-radar', ...IMAGE_RULE_TYPES]);
 const SNAPSHOT_TTL_SECONDS = 30 * 60 * 60;
 const MAX_RULES = 10_000;
 const MAX_RESPONSE_BYTES = 128 * 1024;

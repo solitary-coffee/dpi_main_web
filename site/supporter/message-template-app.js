@@ -5,7 +5,7 @@ import { TEMPLATE_VARIABLES, validateTemplate, allowedVariables } from './messag
 // 子 → 親: READY / SAVE {template|null, ruleType, detail} / CANCEL（同じオリジンだけ）
 
 const $ = id => document.getElementById(id);
-let typeOptions = [['earthquake', '地震情報'], ['eew', '緊急地震速報'], ['weather', '気象情報']];
+let typeOptions = [['earthquake', '地震情報'], ['eew', '緊急地震速報'], ['tsunami', '津波情報'], ['weather', '気象情報']];
 let detailOptions = {};
 let activeField = null;
 let ready = false;
@@ -29,7 +29,8 @@ function fillSelect(select, values, current) {
 
 function currentVariables() {
  const type = $('info-type').value;
- return TEMPLATE_VARIABLES[type] || [];
+ const detail = $('info-detail').value || 'all';
+ return TEMPLATE_VARIABLES[type]?.[detail] || [];
 }
 
 function renderVariables() {
@@ -158,6 +159,7 @@ window.addEventListener('message', event => {
 });
 
 $('info-type').addEventListener('change', () => refreshDetails('all'));
+$('info-detail').addEventListener('change', () => { renderVariables(); updatePreview(); });
 $('template-form').addEventListener('input', updatePreview);
 $('template-form').addEventListener('focusin', event => {
  if (event.target.matches('input[type=text],textarea')) activeField = event.target;
@@ -167,7 +169,8 @@ $('btn-save').addEventListener('click', () => {
  if (!ready) return notice('ルールの画面から開き直してください。', 'error');
  const type = $('info-type').value;
  try {
-  const template = validateTemplate(buildTemplate(), type, { allowed: allowedVariables(type) });
+  const detail = $('info-detail').value || 'all';
+  const template = validateTemplate(buildTemplate(), type, { allowed: allowedVariables(type, detail) });
   if (postToParent({ type: 'SAVE', template, ruleType: type, detail: $('info-detail').value || 'all' })) notice('保存しました。ルールの画面に反映しています…', 'ok');
  } catch (error) {
   notice(error.message, 'error');

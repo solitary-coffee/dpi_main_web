@@ -1,0 +1,154 @@
+{
+  "version": 1,
+  "types": {
+    "earthquake": {
+      "label": "地震情報",
+      "commonVariables": [
+        {"name": "headline", "desc": "見出し文", "sample": "各地の震度をお知らせします。", "source": "Report/Head/Headline/Text"},
+        {"name": "report_time", "desc": "発表時刻", "sample": "2026-12-02T12:34:00+09:00", "source": "Report/Head/ReportDateTime"},
+        {"name": "event_id", "desc": "地震識別番号", "sample": "20261202123456", "source": "Report/Head/EventID"},
+        {"name": "info_type", "desc": "発表・訂正・取消の区分", "sample": "発表", "source": "Report/Head/InfoType"}
+      ],
+      "details": {
+        "all": {"label": "すべての地震情報", "telegrams": ["VXSE51", "VXSE52", "VXSE53", "VXSE61", "VXSE62"], "variables": []},
+        "intensity-flash": {"label": "震度速報", "telegrams": ["VXSE51"], "variables": [
+          {"name": "max_int", "desc": "観測された最大震度", "sample": "6弱", "source": "Report/Body/Intensity/Observation/MaxInt"},
+          {"name": "max_int_areas", "desc": "最大震度を観測した地域", "sample": "静岡県中部、静岡県西部", "source": "Report/Body/Intensity/Observation/Pref/Area/Name + MaxInt"}
+        ]},
+        "hypocenter": {"label": "震源に関する情報", "telegrams": ["VXSE52"], "variables": [
+          {"name": "origin_time", "desc": "地震発生時刻", "sample": "2026-12-02T12:30:00+09:00", "source": "Report/Body/Earthquake/OriginTime"},
+          {"name": "epicenter", "desc": "震央地名", "sample": "駿河湾", "source": "Report/Body/Earthquake/Hypocenter/Area/Name"},
+          {"name": "depth", "desc": "震源の深さ", "sample": "40km", "source": "Report/Body/Earthquake/Hypocenter/Area/jmx_eb:Coordinate/@description"},
+          {"name": "magnitude", "desc": "マグニチュード", "sample": "5.8", "source": "Report/Body/Earthquake/jmx_eb:Magnitude"},
+          {"name": "tsunami_comment", "desc": "津波に関する付加文", "sample": "この地震による津波の心配はありません。", "source": "Report/Body/Comments/ForecastComment/Text"},
+          {"name": "comment", "desc": "電文の付加文", "sample": "この地震による津波の心配はありません。", "source": "Report/Body/Comments/*/Text"}
+        ]},
+        "hypocenter-intensity": {"label": "震源・震度に関する情報", "telegrams": ["VXSE53"], "variables": [
+          {"name": "origin_time", "desc": "地震発生時刻", "sample": "2026-12-02T12:30:00+09:00", "source": "Report/Body/Earthquake/OriginTime"},
+          {"name": "epicenter", "desc": "震央地名", "sample": "駿河湾", "source": "Report/Body/Earthquake/Hypocenter/Area/Name"},
+          {"name": "depth", "desc": "震源の深さ", "sample": "40km", "source": "Report/Body/Earthquake/Hypocenter/Area/jmx_eb:Coordinate/@description"},
+          {"name": "magnitude", "desc": "マグニチュード", "sample": "5.8", "source": "Report/Body/Earthquake/jmx_eb:Magnitude"},
+          {"name": "max_int", "desc": "観測された最大震度", "sample": "5弱", "source": "Report/Body/Intensity/Observation/MaxInt"},
+          {"name": "max_int_areas", "desc": "最大震度を観測した地域・市町村", "sample": "静岡県伊豆、西伊豆町", "source": "Report/Body/Intensity/Observation/Pref/Area|City/Name + MaxInt"},
+          {"name": "tsunami_comment", "desc": "津波に関する付加文", "sample": "この地震による津波の心配はありません。", "source": "Report/Body/Comments/ForecastComment/Text"},
+          {"name": "comment", "desc": "電文の付加文", "sample": "揺れの強かった地域では余震に注意してください。", "source": "Report/Body/Comments/*/Text"}
+        ]},
+        "long-period": {"label": "長周期地震動に関する観測情報", "telegrams": ["VXSE62"], "variables": [
+          {"name": "origin_time", "desc": "地震発生時刻", "sample": "2026-12-02T12:30:00+09:00", "source": "Report/Body/Earthquake/OriginTime"},
+          {"name": "epicenter", "desc": "震央地名", "sample": "能登半島沖", "source": "Report/Body/Earthquake/Hypocenter/Area/Name"},
+          {"name": "depth", "desc": "震源の深さ", "sample": "10km", "source": "Report/Body/Earthquake/Hypocenter/Area/jmx_eb:Coordinate/@description"},
+          {"name": "magnitude", "desc": "マグニチュード", "sample": "7.6", "source": "Report/Body/Earthquake/jmx_eb:Magnitude"},
+          {"name": "max_int", "desc": "観測された最大震度", "sample": "7", "source": "Report/Body/Intensity/Observation/MaxInt"}
+        ]},
+        "distant-earthquake": {"label": "遠地地震に関する情報", "telegrams": ["VXSE53"], "variables": [
+          {"name": "origin_time", "desc": "地震発生時刻", "sample": "2026-12-02T03:30:00+09:00", "source": "Report/Body/Earthquake/OriginTime"},
+          {"name": "epicenter", "desc": "震央地名", "sample": "南米西部", "source": "Report/Body/Earthquake/Hypocenter/Area/Name"},
+          {"name": "depth", "desc": "震源の深さ", "sample": "10km", "source": "Report/Body/Earthquake/Hypocenter/Area/jmx_eb:Coordinate/@description"},
+          {"name": "magnitude", "desc": "マグニチュード", "sample": "7.5", "source": "Report/Body/Earthquake/jmx_eb:Magnitude"},
+          {"name": "tsunami_comment", "desc": "津波に関する付加文", "sample": "日本への津波の有無について調査中です。", "source": "Report/Body/Comments/ForecastComment/Text"},
+          {"name": "comment", "desc": "電文の付加文", "sample": "太平洋広域に津波発生の可能性があります。", "source": "Report/Body/Comments/*/Text"}
+        ]},
+        "hypocenter-update": {"label": "顕著な地震の震源要素更新", "telegrams": ["VXSE61"], "variables": [
+          {"name": "origin_time", "desc": "地震発生時刻", "sample": "2026-12-02T12:30:00+09:00", "source": "Report/Body/Earthquake/OriginTime"},
+          {"name": "epicenter", "desc": "更新後の震央地名", "sample": "能登半島沖", "source": "Report/Body/Earthquake/Hypocenter/Area/Name"},
+          {"name": "depth", "desc": "更新後の震源の深さ", "sample": "10km", "source": "Report/Body/Earthquake/Hypocenter/Area/jmx_eb:Coordinate/@description"},
+          {"name": "magnitude", "desc": "更新後のマグニチュード", "sample": "7.6", "source": "Report/Body/Earthquake/jmx_eb:Magnitude"},
+          {"name": "comment", "desc": "更新内容の付加文", "sample": "震源要素を更新しました。", "source": "Report/Body/Comments/*/Text"}
+        ]}
+      }
+    },
+    "eew": {
+      "label": "緊急地震速報",
+      "commonVariables": [
+        {"name": "headline", "desc": "見出し文", "sample": "四国、九州、中国で強い揺れ", "source": "Report/Head/Headline/Text"},
+        {"name": "report_time", "desc": "発表時刻", "sample": "2026-12-02T12:34:00+09:00", "source": "Report/Head/ReportDateTime"},
+        {"name": "event_id", "desc": "地震識別番号", "sample": "20261202123456", "source": "Report/Head/EventID"},
+        {"name": "info_type", "desc": "発表・訂正・取消の区分", "sample": "発表", "source": "Report/Head/InfoType"},
+        {"name": "eew_serial", "desc": "緊急地震速報の報数", "sample": "1", "source": "Report/Head/Serial"}
+      ],
+      "details": {
+        "all": {"label": "すべての緊急地震速報", "telegrams": ["VXSE43", "VXSE44", "VXSE45"], "variables": []},
+        "warning": {"label": "緊急地震速報（警報）", "telegrams": ["VXSE43"], "variables": [
+          {"name": "forecast_intensity", "desc": "予想最大震度", "sample": "5弱", "source": "Report/Body/Intensity/Forecast/ForecastInt/From|To"},
+          {"name": "forecast_areas", "desc": "警報対象地域", "sample": "愛媛県南予、高知県西部", "source": "Report/Head/Headline/Information/Item/Areas/Area/Name"}
+        ]},
+        "forecast": {"label": "緊急地震速報（予報）", "telegrams": ["VXSE44", "VXSE45"], "variables": [
+          {"name": "origin_time", "desc": "地震発生時刻", "sample": "2026-12-02T12:34:10+09:00", "source": "Report/Body/Earthquake/OriginTime"},
+          {"name": "epicenter", "desc": "震央地名", "sample": "豊後水道", "source": "Report/Body/Earthquake/Hypocenter/Area/Name"},
+          {"name": "depth", "desc": "震源の深さ", "sample": "40km", "source": "Report/Body/Earthquake/Hypocenter/Area/jmx_eb:Coordinate/@description"},
+          {"name": "magnitude", "desc": "マグニチュード", "sample": "4.2", "source": "Report/Body/Earthquake/jmx_eb:Magnitude"},
+          {"name": "forecast_intensity", "desc": "予想最大震度", "sample": "3", "source": "Report/Body/Intensity/Forecast/ForecastInt/From|To"},
+          {"name": "forecast_areas", "desc": "予想対象地域", "sample": "愛媛県南予、高知県西部", "source": "Report/Body/Intensity/Forecast/Pref/Area/Name"}
+        ]}
+      }
+    },
+    "tsunami": {
+      "label": "津波情報",
+      "commonVariables": [
+        {"name": "headline", "desc": "見出し文", "sample": "津波警報を発表しました。", "source": "Report/Head/Headline/Text"},
+        {"name": "report_time", "desc": "発表時刻", "sample": "2026-12-02T12:34:00+09:00", "source": "Report/Head/ReportDateTime"},
+        {"name": "event_id", "desc": "津波事象の識別番号", "sample": "20261202123456", "source": "Report/Head/EventID"},
+        {"name": "info_type", "desc": "発表・訂正・取消の区分", "sample": "発表", "source": "Report/Head/InfoType"}
+      ],
+      "details": {
+        "all": {"label": "すべての津波情報", "telegrams": ["VTSE41", "VTSE51", "VTSE52"], "variables": []},
+        "warning-advisory-forecast": {"label": "津波警報・注意報・予報", "telegrams": ["VTSE41"], "variables": [
+          {"name": "tsunami_grade", "desc": "津波警報等の種類", "sample": "大津波警報、津波警報", "source": "Report/Body/Tsunami/Forecast/Item/Category/Kind/Name"},
+          {"name": "tsunami_areas", "desc": "津波予報区", "sample": "岩手県、宮城県", "source": "Report/Body/Tsunami/Forecast/Item/Area/Name"},
+          {"name": "tsunami_max_height", "desc": "予想される最大波の高さ", "sample": "3m", "source": "Report/Body/Tsunami/Forecast/Item/MaxHeight/jmx_eb:TsunamiHeight"},
+          {"name": "tsunami_arrival", "desc": "津波到達予想時刻・状況", "sample": "2026-12-02T13:10:00+09:00", "source": "Report/Body/Tsunami/Forecast/Item/FirstHeight/ArrivalTime|Condition"}
+        ]},
+        "tide-arrival": {"label": "各地の満潮時刻・津波到達予想", "telegrams": ["VTSE51"], "variables": [
+          {"name": "tsunami_areas", "desc": "津波予報区", "sample": "茨城県、千葉県九十九里・外房", "source": "Report/Body/Tsunami/Forecast/Item/Area/Name"},
+          {"name": "tsunami_stations", "desc": "検潮所名", "sample": "大洗、銚子", "source": "Report/Body/Tsunami/Forecast/Item/Station/Name"},
+          {"name": "tsunami_high_tide", "desc": "各地の満潮時刻", "sample": "2026-12-02T16:28:00+09:00", "source": "Report/Body/Tsunami/Forecast/Item/Station/HighTideDateTime"},
+          {"name": "tsunami_arrival", "desc": "各地の津波到達予想時刻・状況", "sample": "2026-12-02T13:10:00+09:00", "source": "Report/Body/Tsunami/Forecast/Item/Station/FirstHeight/ArrivalTime|Condition"}
+        ]},
+        "offshore-observation": {"label": "沖合の津波観測に関する情報", "telegrams": ["VTSE52"], "variables": [
+          {"name": "tsunami_stations", "desc": "沖合観測点名", "sample": "静岡御前崎沖、三重尾鷲沖", "source": "Report/Body/Tsunami/Observation/Item/Station/Name"},
+          {"name": "tsunami_observation_time", "desc": "沖合での第一波・最大波の観測時刻", "sample": "2026-12-02T12:40:00+09:00", "source": "Report/Body/Tsunami/Observation/Item/Station/FirstHeight/ArrivalTime|MaxHeight/DateTime"},
+          {"name": "tsunami_observation_height", "desc": "沖合で観測した最大波の高さ", "sample": "0.4m", "source": "Report/Body/Tsunami/Observation/Item/Station/MaxHeight/jmx_eb:TsunamiHeight"},
+          {"name": "tsunami_conditions", "desc": "観測・推定の状況", "sample": "重要", "source": "Report/Body/Tsunami/Observation|Estimation/Item/**/Condition"},
+          {"name": "tsunami_areas", "desc": "沖合観測から推定した沿岸地域", "sample": "静岡県、三重県南部", "source": "Report/Body/Tsunami/Estimation/Item/Area/Name"}
+        ]},
+        "observation": {"label": "津波観測", "telegrams": ["VTSE51"], "variables": [
+          {"name": "tsunami_stations", "desc": "津波観測点名", "sample": "大船渡、石巻市鮎川", "source": "Report/Body/Tsunami/Observation/Item/Station/Name"},
+          {"name": "tsunami_observation_time", "desc": "第一波・最大波の観測時刻", "sample": "2026-12-02T12:40:00+09:00", "source": "Report/Body/Tsunami/Observation/Item/Station/FirstHeight/ArrivalTime|MaxHeight/DateTime"},
+          {"name": "tsunami_observation_height", "desc": "観測した最大波の高さ", "sample": "1.2m", "source": "Report/Body/Tsunami/Observation/Item/Station/MaxHeight/jmx_eb:TsunamiHeight"},
+          {"name": "tsunami_conditions", "desc": "津波観測の状況", "sample": "上昇中", "source": "Report/Body/Tsunami/Observation/Item/Station/FirstHeight|MaxHeight/Condition"}
+        ]}
+      }
+    },
+    "weather": {
+      "label": "気象情報",
+      "commonVariables": [
+        {"name": "headline", "desc": "見出し文", "sample": "大雨警報を発表しました。", "source": "Report/Head/Headline/Text"},
+        {"name": "report_time", "desc": "発表時刻", "sample": "2026-12-02T12:34:00+09:00", "source": "Report/Head/ReportDateTime"},
+        {"name": "event_id", "desc": "電文の識別番号", "sample": "20261202123456", "source": "Report/Head/EventID"},
+        {"name": "info_type", "desc": "発表・訂正・取消の区分", "sample": "発表", "source": "Report/Head/InfoType"}
+      ],
+      "details": {
+        "all": {"label": "すべての気象情報", "telegrams": ["VPWW50", "VPWW53", "VPWW55", "VPWW56", "VPWW57", "VPWW58", "VPWW59", "VPWW60", "VPWW61", "VPBS50", "VPHW50", "VPHW51", "VPFT50", "VPZI50", "VPCI50", "VPAW51", "VPNO50", "VMCJ53", "VMCJ54", "VMCJ55", "VPZJ51", "VPCJ51", "VPFJ51", "VPOA50", "VXKO50-VXKO89", "VPTW40-VPTW65"], "variables": []},
+        "heavy-rain-level": {"label": "大雨", "telegrams": ["VPWW50", "VPWW53", "VPWW55", "VPWW56", "VPWW57", "VPWW58", "VPWW59", "VPWW60", "VPWW61"], "variables": [{"name": "warning_names", "desc": "警報・注意報名", "sample": "大雨警報", "source": "Report/Body/Warning/Item/Kind/Name"}, {"name": "areas", "desc": "対象地域・市町村", "sample": "札幌市", "source": "Report/Body/Warning/Item/Area/Name"}, {"name": "status", "desc": "発表状況", "sample": "発表", "source": "Report/Body/Warning/Item/Kind/Status"}]},
+        "landslide-level": {"label": "土砂災害", "telegrams": ["VPWW50", "VPWW53", "VPWW55", "VPWW56", "VPWW57", "VPWW58", "VPWW59", "VPWW60", "VPWW61"], "variables": [{"name": "warning_names", "desc": "警報・注意報名", "sample": "大雨警報（土砂災害）", "source": "Report/Body/Warning/Item/Kind/Name"}, {"name": "areas", "desc": "対象地域・市町村", "sample": "札幌市", "source": "Report/Body/Warning/Item/Area/Name"}, {"name": "status", "desc": "発表状況", "sample": "継続", "source": "Report/Body/Warning/Item/Kind/Status"}]},
+        "storm-surge-level": {"label": "高潮", "telegrams": ["VPWW50", "VPWW53", "VPWW55", "VPWW56", "VPWW57", "VPWW58", "VPWW59", "VPWW60", "VPWW61"], "variables": [{"name": "warning_names", "desc": "警報・注意報名", "sample": "高潮警報", "source": "Report/Body/Warning/Item/Kind/Name"}, {"name": "areas", "desc": "対象地域・市町村", "sample": "横浜市", "source": "Report/Body/Warning/Item/Area/Name"}, {"name": "status", "desc": "発表状況", "sample": "発表", "source": "Report/Body/Warning/Item/Kind/Status"}]},
+        "storm-blizzard-warning": {"label": "暴風・暴風雪", "telegrams": ["VPWW50", "VPWW53", "VPWW55", "VPWW56", "VPWW57", "VPWW58", "VPWW59", "VPWW60", "VPWW61"], "variables": [{"name": "warning_names", "desc": "警報・注意報名", "sample": "暴風雪警報", "source": "Report/Body/Warning/Item/Kind/Name"}, {"name": "areas", "desc": "対象地域・市町村", "sample": "稚内市", "source": "Report/Body/Warning/Item/Area/Name"}, {"name": "status", "desc": "発表状況", "sample": "発表", "source": "Report/Body/Warning/Item/Kind/Status"}]},
+        "wave-warning": {"label": "波浪", "telegrams": ["VPWW50", "VPWW53", "VPWW55", "VPWW56", "VPWW57", "VPWW58", "VPWW59", "VPWW60", "VPWW61"], "variables": [{"name": "warning_names", "desc": "警報・注意報名", "sample": "波浪警報", "source": "Report/Body/Warning/Item/Kind/Name"}, {"name": "areas", "desc": "対象地域・市町村", "sample": "根室市", "source": "Report/Body/Warning/Item/Area/Name"}, {"name": "status", "desc": "発表状況", "sample": "発表", "source": "Report/Body/Warning/Item/Kind/Status"}]},
+        "heavy-snow-warning": {"label": "大雪", "telegrams": ["VPWW50", "VPWW53", "VPWW55", "VPWW56", "VPWW57", "VPWW58", "VPWW59", "VPWW60", "VPWW61"], "variables": [{"name": "warning_names", "desc": "警報・注意報名", "sample": "大雪警報", "source": "Report/Body/Warning/Item/Kind/Name"}, {"name": "areas", "desc": "対象地域・市町村", "sample": "札幌市", "source": "Report/Body/Warning/Item/Area/Name"}, {"name": "status", "desc": "発表状況", "sample": "発表", "source": "Report/Body/Warning/Item/Kind/Status"}]},
+        "other-advisory": {"label": "その他の注意報", "telegrams": ["VPWW50", "VPWW53", "VPWW55", "VPWW56", "VPWW57", "VPWW58", "VPWW59", "VPWW60", "VPWW61"], "variables": [{"name": "warning_names", "desc": "注意報名", "sample": "雷注意報", "source": "Report/Body/Warning/Item/Kind/Name"}, {"name": "areas", "desc": "対象地域・市町村", "sample": "奈良市", "source": "Report/Body/Warning/Item/Area/Name"}, {"name": "status", "desc": "発表状況", "sample": "継続", "source": "Report/Body/Warning/Item/Kind/Status"}]},
+        "linear-rainband": {"label": "線状降水帯", "telegrams": ["VPBS50"], "variables": [{"name": "areas", "desc": "対象地域", "sample": "鹿児島県", "source": "Report/Body/**/Area/Name"}]},
+        "tornado": {"label": "竜巻注意情報", "telegrams": ["VPHW50", "VPHW51"], "variables": [{"name": "areas", "desc": "対象地域", "sample": "石狩地方", "source": "Report/Body/**/Area/Name"}]},
+        "heatstroke": {"label": "熱中症警戒アラート", "telegrams": ["VPFT50"], "variables": [{"name": "areas", "desc": "対象地域", "sample": "東京都", "source": "Report/Body/**/Area/Name"}]},
+        "early-weather": {"label": "早期・天候情報", "telegrams": ["VPZI50", "VPCI50", "VPAW51"], "variables": [{"name": "areas", "desc": "対象地域", "sample": "北海道地方", "source": "Report/Body/**/Area/Name"}]},
+        "weather-disaster": {"label": "気象特別警報報知", "telegrams": ["VPNO50"], "variables": [{"name": "areas", "desc": "対象地域", "sample": "沖縄本島地方", "source": "Report/Body/**/Area/Name"}]},
+        "tide-commentary": {"label": "気象解説情報（潮位）", "telegrams": ["VMCJ53", "VMCJ54", "VMCJ55"], "variables": [{"name": "areas", "desc": "対象地域", "sample": "関東地方", "source": "Report/Body/**/Area/Name"}]},
+        "general-weather": {"label": "気象解説情報", "telegrams": ["VPZJ51", "VPCJ51", "VPFJ51"], "variables": [{"name": "areas", "desc": "対象地域", "sample": "関東甲信地方", "source": "Report/Body/**/Area/Name"}]},
+        "record-short-rain": {"label": "記録的短時間大雨情報", "telegrams": ["VPOA50"], "variables": [{"name": "areas", "desc": "対象地域", "sample": "東京都", "source": "Report/Body/**/Area/Name"}]},
+        "designated-river": {"label": "指定河川洪水予報", "telegrams": ["VXKO50-VXKO89"], "variables": [{"name": "areas", "desc": "対象河川・地域", "sample": "○○川流域", "source": "Report/Body/**/Area/Name"}]},
+        "significant-snow": {"label": "顕著な大雪", "telegrams": ["VPBS50"], "variables": [{"name": "areas", "desc": "対象地域", "sample": "上川地方", "source": "Report/Body/**/Area/Name"}]},
+        "typhoon": {"label": "台風情報", "telegrams": ["VPTW40-VPTW65", "VPZJ51"], "variables": [{"name": "areas", "desc": "対象地域", "sample": "日本の南", "source": "Report/Body/**/Area/Name"}]},
+        "weather-commentary": {"label": "気象解説", "telegrams": ["VPZJ51", "VPCJ51", "VPFJ51"], "variables": [{"name": "areas", "desc": "対象地域", "sample": "全国", "source": "Report/Body/**/Area/Name"}]}
+      }
+    }
+  }
+}

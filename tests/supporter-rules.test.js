@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { normalizeSupporterRules, SUPPORTER_REGIONS, WEATHER_LEVELS, WEATHER_DETAILS, EARTHQUAKE_DETAILS, EEW_DETAILS, EEW_WARNING_AREA_MODES, THRESHOLD_MODES, RAIN_RADAR_CONDITIONS, RAIN_RADAR_INTERVALS } from '../worker/supporter.js';
+import { normalizeSupporterRules, SUPPORTER_REGIONS, WEATHER_LEVELS, WEATHER_DETAILS, EARTHQUAKE_DETAILS, EEW_DETAILS, TSUNAMI_DETAILS, EEW_WARNING_AREA_MODES, THRESHOLD_MODES, RAIN_RADAR_CONDITIONS, RAIN_RADAR_INTERVALS } from '../worker/supporter.js';
 import { reconcileRulesForLimits } from '../worker/supporter-billing.js';
 
 const guilds = [{id:'12345678901234567',name:'DPI Test'}];
@@ -17,6 +17,7 @@ test('地方区分、警戒レベル、詳細情報種別を提供する', () =>
  assert.ok(EARTHQUAKE_DETAILS.some(([id])=>id==='intensity-flash'));
  assert.ok(EEW_DETAILS.some(([id])=>id==='forecast'));
  assert.ok(EEW_DETAILS.some(([id])=>id==='warning'));
+ assert.deepEqual(TSUNAMI_DETAILS.map(([id])=>id),['all','warning-advisory-forecast','tide-arrival','offshore-observation','observation']);
  assert.ok(!EEW_DETAILS.some(([id])=>id==='intensity-change'));
  assert.deepEqual(EEW_WARNING_AREA_MODES.map(([id])=>id),['all','target-only']);
  assert.deepEqual(THRESHOLD_MODES.map(([id])=>id),['all','increase','threshold']);
