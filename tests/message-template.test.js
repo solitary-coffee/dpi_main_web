@@ -6,7 +6,7 @@ import { normalizeSupporterRules } from '../worker/supporter.js';
 test('Message Template validation', async t => {
  await t.test('Valid text template', () => {
   const tpl = { format: 'text', content: 'test {magnitude}' };
-  const res = validateTemplate(tpl, 'earthquake', { allowed: allowedVariables('earthquake') });
+  const res = validateTemplate(tpl, 'earthquake', { allowed: allowedVariables('earthquake', 'hypocenter') });
   assert.strictEqual(res.format, 'text');
  });
  await t.test('Invalid variable', () => {
@@ -26,13 +26,35 @@ test('Message Template validation', async t => {
  });
 });
 
-test('津波の変数は気象ルールと津波の一覧で使え、地震・EEW では使えない', async () => {
- const {validateTemplate, allowedVariables} = await import('../site/supporter/message-template.js');
- const tpl = {format: 'text', content: '{tsunami_grade} {tsunami_areas} {tsunami_max_height} {tsunami_arrival}'};
- assert.equal(validateTemplate(tpl, 'weather', {allowed: allowedVariables('weather')}).format, 'text');
- assert.throws(() => validateTemplate(tpl, 'eew', {allowed: allowedVariables('eew')}));
- assert.ok(allowedVariables('tsunami').includes('tsunami_arrival'));
- assert.equal(allowedVariables('weather').includes('tsunami'), false);
+test('契約の種別・詳細ごとに変数を制限する', () => {
+ const warning='{epicenter} {depth} {magnitude}';
+ for(const name of ['epicenter','depth','magnitude'])assert.equal(allowedVariables('eew','warning').includes(name),false);
+ assert.throws(()=>validateTemplate({format:'text',content:warning},'eew',{allowed:allowedVariables('eew','warning')}),/\{epicenter\}.*\{depth\}.*\{magnitude\}/u);
+ assert.equal(validateTemplate({format:'text',content:warning},'eew',{allowed:allowedVariables('eew','forecast')}).format,'text');
+
+ assert.ok(allowedVariables('tsunami','warning-advisory-forecast').includes('tsunami_grade'));
+ assert.equal(allowedVariables('tsunami','tide-arrival').includes('tsunami_grade'),false);
+ assert.ok(allowedVariables('tsunami','tide-arrival').includes('tsunami_high_tide'));
+ assert.ok(allowedVariables('tsunami','offshore-observation').includes('tsunami_observation_height'));
+ assert.equal(allowedVariables('tsunami','observation').includes('tsunami_areas'),false);
+});
+
+test('未知・詳細で使用不可の変数を全欄から列挙し、サーバー側も400で拒否する', () => {
+ const template={format:'embed',content:'{unknown_body}',embed:{title:'{epicenter}',description:'{depth}',footer:'{magnitude}'}};
+ let error;
+ try{validateTemplate(template,'eew',{allowed:allowedVariables('eew','warning')});}catch(caught){error=caught;}
+ assert.ok(error);
+ for(const name of ['unknown_body','epicenter','depth','magnitude'])assert.match(error.message,new RegExp(`\\{${name}\\}`));
+ const rule={name:'警報',guildId:'11111111111111111',channelId:'22222222222222222',type:'eew',detail:'warning',template};
+ let serverError;
+ try{normalizeSupporterRules([rule],[{id:rule.guildId}],{messageTemplate:true});}catch(caught){serverError=caught;}
+ assert.ok(serverError);
+ assert.equal(serverError.status,400);
+ assert.match(serverError.message,/\{unknown_body\}/u);
+ const forecast={...rule,detail:'forecast',template:{format:'text',content:'{epicenter} {depth} {magnitude}'}};
+ assert.equal(normalizeSupporterRules([forecast],[{id:rule.guildId}],{messageTemplate:true})[0].template.format,'text');
+ const tsunami={...rule,type:'tsunami',detail:'tide-arrival',template:{format:'text',content:'{tsunami_high_tide}'}};
+ assert.equal(normalizeSupporterRules([tsunami],[{id:rule.guildId}],{messageTemplate:true})[0].detail,'tide-arrival');
 });
 
 test('管理画面のカスタム契約の機能一覧は、Ultra の機能に「undefined以上」と出さない', async () => {
@@ -61,6 +83,8 @@ test('文面カスタム：ルール画面のチャンネル再取得の横に�
  assert.match(page, /id="info-detail"/u);
  assert.match(page, /id="pv-embed"/u);
  assert.match(editor, /type: 'SAVE', template, ruleType: type, detail:/u);
+ assert.match(app, /TEMPLATE_TYPES = \['earthquake', 'eew', 'tsunami', 'weather'\]/u);
+ assert.match(editor, /allowedVariables\(type, detail\)/u);
  assert.match(editor, /event\.origin !== window\.location\.origin \|\| event\.source !== window\.opener/u);
  assert.match(css, /\.discord \.embed\{[^}]*border-left:4px solid/u);
 });

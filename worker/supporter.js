@@ -363,6 +363,13 @@ export const EEW_DETAILS = Object.freeze([
  ['forecast', '緊急地震速報（地震動予報）'],
  ['warning', '緊急地震速報（警報）'],
 ]);
+export const TSUNAMI_DETAILS = Object.freeze([
+ ['all', 'すべての津波情報'],
+ ['warning-advisory-forecast', '津波警報・注意報・予報'],
+ ['tide-arrival', '各地の満潮時刻・津波到達予想'],
+ ['offshore-observation', '沖合の津波観測に関する情報'],
+ ['observation', '津波観測に関する情報'],
+]);
 export const EEW_WARNING_AREA_MODES = Object.freeze([
  ['all', '警報地方を問わない'],
  ['target-only', '対象警報地方のみ'],
@@ -424,12 +431,13 @@ const RAIN_RADAR_INTERVAL_IDS = new Set(RAIN_RADAR_INTERVALS.map(([id]) => id));
 const DETAILS = {
  earthquake: new Set(EARTHQUAKE_DETAILS.map(([id]) => id)),
  eew: new Set(EEW_DETAILS.map(([id]) => id)),
+ tsunami: new Set(TSUNAMI_DETAILS.map(([id]) => id)),
  weather: new Set(WEATHER_DETAILS.map(([id]) => id)),
  'rain-radar': new Set(['all']),
 };
 const WEATHER_ALERT_DETAILS = new Set(['heavy-rain-level','landslide-level','storm-surge-level']);
 const WEATHER_WARNING_DETAILS = new Set(['storm-blizzard-warning','wave-warning','heavy-snow-warning','other-advisory']);
-const SUPPORTER_TYPE_LABELS = Object.freeze({earthquake:'地震情報',eew:'緊急地震速報',weather:'気象情報','rain-radar':'雨雲レーダー（簡略版）',...Object.fromEntries(IMAGE_RULE_TYPE_OPTIONS)});
+const SUPPORTER_TYPE_LABELS = Object.freeze({earthquake:'地震情報',eew:'緊急地震速報',tsunami:'津波情報',weather:'気象情報','rain-radar':'雨雲レーダー（簡略版）',...Object.fromEntries(IMAGE_RULE_TYPE_OPTIONS)});
 const INTENSITY_LABELS = Object.freeze({'1':'震度1','2':'震度2','3':'震度3','4':'震度4','5-':'震度5弱','5+':'震度5強','6-':'震度6弱','6+':'震度6強','7':'震度7'});
 
 function optionLabel(options, value, fallback = '未設定') {
@@ -439,7 +447,7 @@ function optionLabel(options, value, fallback = '未設定') {
 function adminConditionLabel(condition, type) {
  const kind=clean(condition?.kind);const value=condition?.value;
  if(kind==='region')return `対象地方：${optionLabel(SUPPORTER_REGIONS,clean(value))}`;
- if(kind==='detail')return `詳細種別：${optionLabel(type==='earthquake'?EARTHQUAKE_DETAILS:type==='eew'?EEW_DETAILS:WEATHER_DETAILS,clean(value))}`;
+ if(kind==='detail')return `詳細種別：${optionLabel(type==='earthquake'?EARTHQUAKE_DETAILS:type==='eew'?EEW_DETAILS:type==='tsunami'?TSUNAMI_DETAILS:WEATHER_DETAILS,clean(value))}`;
  if(kind==='intensity')return `震度：${INTENSITY_LABELS[clean(value)]||clean(value)}以上`;
  if(kind==='magnitude')return `マグニチュード：M${Number(value)}以上`;
  if(kind==='weatherLevel')return `警戒レベル：${optionLabel(WEATHER_LEVELS,clean(value))}`;
@@ -493,7 +501,7 @@ function imageRuleAdminDetails(rule, type) {
    {label:'送る情報の種類',value:kinds||'すべて（震度速報・震源・各地の震度・長周期地震動）'},
    {label:'震度のしきい値（全国）',value:clean(rule?.minIntensity)?`${optionLabel(EARTHQUAKE_MAP_INTENSITIES,clean(rule.minIntensity))}（Pro）`:'指定なし'},
    {label:'長周期地震動階級のしきい値',value:clean(rule?.minLgInt)?`長周期地震動階級${clean(rule.minLgInt)}以上（Pro）`:'指定なし'},
-   {label:'地方別の震度しきい値',value:regional.length?regional.map(([region,value])=>`${optionLabel(SUPPORTER_REGIONS,region)}：${optionLabel(EARTHQUAKE_MAP_INTENSITIES,clean(value))}`).join('、')+'（Pro）':'指定なし'},
+   {label:'地方別の震度しきい値',value:regional.length?regional.map(([region,value])=>`${optionLabel(SUPPORTER_REGIONS,region)}：${clean(value)==='none'?'配信しない':optionLabel(EARTHQUAKE_MAP_INTENSITIES,clean(value))}`).join('、')+'（Pro）':'指定なし'},
    {label:'地図の中心にする市区町村',value:clean(rule?.centerMunicipality)?`${clean(rule.centerMunicipality)}（Pro）`:'指定なし（自動）'},
   ];
  }
@@ -533,7 +541,7 @@ export function supporterAdminDetails(row, channelsByGuild = {}) {
     if(!['earthquake-map','eew-map','warning-table','warning-timeseries'].includes(type))details.push({label:'対象地方',value:optionLabel(SUPPORTER_REGIONS,clean(rule?.region)||'all')});
     details.push(...imageRuleAdminDetails(rule,type));
    }else details.push(
-    {label:'詳細種別',value:type==='rain-radar'?'雨雲レーダー（簡略版）':optionLabel(type==='earthquake'?EARTHQUAKE_DETAILS:type==='eew'?EEW_DETAILS:WEATHER_DETAILS,clean(rule?.detail)||'all')},
+     {label:'詳細種別',value:type==='rain-radar'?'雨雲レーダー（簡略版）':optionLabel(type==='earthquake'?EARTHQUAKE_DETAILS:type==='eew'?EEW_DETAILS:type==='tsunami'?TSUNAMI_DETAILS:WEATHER_DETAILS,clean(rule?.detail)||'all')},
     {label:'対象地方',value:optionLabel(SUPPORTER_REGIONS,clean(rule?.region)||'all')},
     {label:'条件の組み合わせ',value:clean(rule?.conditionLogic)==='or'?'いずれかを満たす（OR）':'すべて満たす（AND）'},
     ...(type==='eew'?[{label:'最終報を送信',value:rule?.sendFinalReport===false?'震度が変化した場合のみ':'送信する（初期値）'}]:[]),
@@ -550,7 +558,7 @@ export function supporterAdminDetails(row, channelsByGuild = {}) {
    }else if(type==='weather'){
     if(clean(rule?.weatherLevel))details.push({label:'警戒レベル',value:optionLabel(WEATHER_LEVELS,clean(rule.weatherLevel))});
     if(clean(rule?.warningLevel))details.push({label:'警報・注意報',value:optionLabel(WARNING_LEVELS,clean(rule.warningLevel))});
-   }else{
+    }else if(type==='earthquake'||type==='eew'){
     details.push({label:'震度条件',value:thresholdLabel(clean(rule?.intensityMode)||'all',rule?.intensity,'intensity')});
     details.push({label:'マグニチュード条件',value:thresholdLabel(clean(rule?.magnitudeMode)||'all',rule?.magnitudeMin,'magnitude')});
     if(type==='eew'&&clean(rule?.detail)==='warning')details.push({label:'警報地方条件',value:optionLabel(EEW_WARNING_AREA_MODES,clean(rule?.eewWarningAreaMode)||'all')});
@@ -660,7 +668,7 @@ export function normalizeSupporterRules(input, guilds, limits = {servers:1,chann
   if(type==='eew'&&(geographic.district!=='all'||geographic.municipality!=='all'))
    throw Object.assign(new Error('緊急地震速報には市区町村単位の確定した警報対象コードが含まれないため、地方・都道府県単位で設定してください。'),{status:400});
   if (!name || name.length > 80 || !guilds.some(g=>g.id===guildId) || !channelIds.length || channelIds.some(id=>!/^\d{17,20}$/.test(id))
-      || !['earthquake','eew','weather','rain-radar'].includes(type) || !REGION_IDS.has(region)) {
+       || !['earthquake','eew','tsunami','weather','rain-radar'].includes(type) || !REGION_IDS.has(region)) {
    throw Object.assign(new Error('入力内容とサーバー管理権限を確認してください。'),{status:400});
   }
   if(!['and','or'].includes(conditionLogic))throw Object.assign(new Error('条件の組み合わせ方法を確認してください。'),{status:400});
@@ -684,11 +692,11 @@ export function normalizeSupporterRules(input, guilds, limits = {servers:1,chann
   let template = null;
   if (rule?.template) {
    if (!limits.messageTemplate) throw Object.assign(new Error('配信文面のカスタムはUltraプランで利用できます。'),{status:403});
-   template = validateTemplate(rule.template, type, {allowed: allowedVariables(type)});
+    template = validateTemplate(rule.template, type, {allowed: allowedVariables(type, detail)});
   }
-  if (type === 'weather') {
-   const weatherLevel = WEATHER_ALERT_DETAILS.has(detail) ? (clean(rule?.weatherLevel) || 'all') : '';
-   const warningLevel = WEATHER_WARNING_DETAILS.has(detail) ? (clean(rule?.warningLevel) || 'all') : '';
+   if (type === 'weather' || type === 'tsunami') {
+    const weatherLevel = type === 'weather' && WEATHER_ALERT_DETAILS.has(detail) ? (clean(rule?.weatherLevel) || 'all') : '';
+    const warningLevel = type === 'weather' && WEATHER_WARNING_DETAILS.has(detail) ? (clean(rule?.warningLevel) || 'all') : '';
    if (weatherLevel && !WEATHER_LEVEL_IDS.has(weatherLevel)) throw Object.assign(new Error('気象情報の警戒レベルを確認してください。'),{status:400});
    if (warningLevel && !WARNING_LEVEL_IDS.has(warningLevel)) throw Object.assign(new Error('警報・注意報の条件を確認してください。'),{status:400});
    return {name,...(groupId?{groupId}:{}),guildId,channelId,channelIds,type,detail,region,...geographic,conditionLogic,conditions,...(template?{template}:{}),intensityMode:'',intensity:'',magnitudeMode:'',magnitudeMin:null,weatherLevel,warningLevel,eewWarningAreaMode:'',radarCondition:'',rainfallThresholdMmPerHour:null,deliveryIntervalHours:null};
@@ -731,7 +739,7 @@ export function withoutFloodLevelRules(input){
 }
 
 export function supporterOptions(env) {
- const base={regions:SUPPORTER_REGIONS,prefectures:PREFECTURES,weatherLevels:WEATHER_LEVELS,warningLevels:WARNING_LEVELS,earthquakeDetails:EARTHQUAKE_DETAILS,eewDetails:EEW_DETAILS,eewWarningAreaModes:EEW_WARNING_AREA_MODES,weatherDetails:WEATHER_DETAILS,thresholdModes:THRESHOLD_MODES,rainRadarConditions:RAIN_RADAR_CONDITIONS,rainRadarIntervals:RAIN_RADAR_INTERVALS};
+ const base={regions:SUPPORTER_REGIONS,prefectures:PREFECTURES,weatherLevels:WEATHER_LEVELS,warningLevels:WARNING_LEVELS,earthquakeDetails:EARTHQUAKE_DETAILS,eewDetails:EEW_DETAILS,tsunamiDetails:TSUNAMI_DETAILS,eewWarningAreaModes:EEW_WARNING_AREA_MODES,weatherDetails:WEATHER_DETAILS,thresholdModes:THRESHOLD_MODES,rainRadarConditions:RAIN_RADAR_CONDITIONS,rainRadarIntervals:RAIN_RADAR_INTERVALS};
  // Image rule types are only offered once SUPPORTER_IMAGE_RULES_ENABLED === "1".
  return imageRulesEnabled(env)?{...base,imageRulesEnabled:true,...imageRuleOptions(imageRulesV2Enabled(env))}:{...base,imageRulesEnabled:false};
 }

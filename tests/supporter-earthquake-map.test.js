@@ -53,9 +53,9 @@ test('Plus saves earthquake-map kinds only; region is fixed to all',()=>{
 
 test('Pro and custom save thresholds and the centre municipality with strict validation',()=>{
  for(const limits of [limitsFor(active('pro')),limitsFor(custom())]){
-  const [rule]=normalizeSupporterRules([quake({products:['VXSE52'],minIntensity:'5-',regionMinIntensity:{okinawa:'3',tohoku:'6+',kinki:''},centerMunicipality:'1310100'})],guilds,limits,catalogue,ENABLED);
-  assert.deepEqual([rule.products,rule.minIntensity,rule.regionMinIntensity,rule.centerMunicipality],[['VXSE52'],'5-',{tohoku:'6+',okinawa:'3'},'1310100']);
-  assert.deepEqual(Object.keys(rule.regionMinIntensity),['tohoku','okinawa']);
+  const [rule]=normalizeSupporterRules([quake({products:['VXSE52'],minIntensity:'5-',regionMinIntensity:{okinawa:'3',tohoku:'6+',kinki:'none'},centerMunicipality:'1310100'})],guilds,limits,catalogue,ENABLED);
+  assert.deepEqual([rule.products,rule.minIntensity,rule.regionMinIntensity,rule.centerMunicipality],[['VXSE52'],'5-',{tohoku:'6+',kinki:'none',okinawa:'3'},'1310100']);
+  assert.deepEqual(Object.keys(rule.regionMinIntensity),['tohoku','kinki','okinawa']);
  }
  const limits=limitsFor(active('pro'));
  const bad=[
@@ -78,7 +78,7 @@ function snapshotDatabase(rules){
 const stored=extra=>({...quake(),region:'all',conditionLogic:'and',conditions:[],products:['VXSE51','VXSE52','VXSE53'],minIntensity:null,regionMinIntensity:{},centerMunicipality:null,...extra});
 const savedRules=[
  stored({name:'全部'}),
- stored({name:'しきい値',products:['VXSE53'],minIntensity:'4',regionMinIntensity:{'kanto-koshin':'3'},centerMunicipality:'1310100'}),
+ stored({name:'しきい値',products:['VXSE53'],minIntensity:'4',regionMinIntensity:{'kanto-koshin':'3',tohoku:'none'},centerMunicipality:'1310100'}),
  stored({name:'中心のみ',centerMunicipality:'2710000'}),
 ];
 const build=plan=>buildSupporterSnapshot(snapshotDatabase(savedRules),{SUPPORTER_IMAGE_RULES_ENABLED:'1'},async()=>new Map([['cus_1',[plan]]]),1_800_000_000_000);
@@ -90,10 +90,18 @@ test('snapshot v4 sends Pro-only earthquake keys only for Pro/custom and only wh
  assert.deepEqual(Object.keys(all).sort(),['channelId','channelIds','features','guildId','id','name','products','region','tier','type']);
  assert.deepEqual(all.features,[...PLAN_FEATURE_NAMES.pro].sort());
  assert.deepEqual([all.type,all.region,all.tier,all.products],['earthquake-map','all','pro',['VXSE51','VXSE52','VXSE53']]);
- assert.deepEqual([threshold.products,threshold.minIntensity,threshold.regionMinIntensity,threshold.centerMunicipality],[['VXSE53'],'4',{'kanto-koshin':'3'},'1310100']);
+ assert.deepEqual([threshold.products,threshold.minIntensity,threshold.regionMinIntensity,threshold.centerMunicipality],[['VXSE53'],'4',{tohoku:'none','kanto-koshin':'3'},'1310100']);
  assert.equal(centre.centerMunicipality,'2710000');
  assert.equal('minIntensity' in centre,false);
  assert.equal((await build(custom())).rules[1].tier,'custom');
+});
+
+test('地方別の震度しきい値は配信しないを none で保存し画面にも表示する',async()=>{
+ const app=await read('site/supporter/app.js');
+ assert.match(app,/\[\['','指定しない'\],\['none','配信しない'\],\.\.\.intensities\]/u);
+ const limits=limitsFor(active('pro'));
+ const [rule]=normalizeSupporterRules([quake({regionMinIntensity:{hokkaido:'none'}})],guilds,limits,catalogue,ENABLED);
+ assert.deepEqual(rule.regionMinIntensity,{hokkaido:'none'});
 });
 
 test('downgrade to Plus suspends threshold rules and drops the centre, never sending Pro keys',async()=>{
@@ -147,7 +155,7 @@ test('admin details describe earthquake-map settings',()=>{
  assert.equal(all['送る情報の種類'],'震度速報、震源に関する情報、震源・震度に関する情報（各地の震度）');
  assert.equal(all['震度のしきい値（全国）'],'指定なし');
  assert.equal(threshold['震度のしきい値（全国）'],'震度4以上（Pro）');
- assert.equal(threshold['地方別の震度しきい値'],'関東甲信地方：震度3以上（Pro）');
+ assert.equal(threshold['地方別の震度しきい値'],'関東甲信地方：震度3以上、東北地方：配信しない（Pro）');
  assert.equal(threshold['地図の中心にする市区町村'],'1310100（Pro）');
 });
 
