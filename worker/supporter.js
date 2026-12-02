@@ -6,6 +6,7 @@ import { customChangeQuote,currentCustomChange,customChangePublic,stageCustomCha
 import { refreshSupporterSnapshotSafely } from './supporter-snapshot.js';
 import { reconcileSupporterRolesSafely } from './supporter-roles.js';
 import { PREFECTURES, loadSupporterAreaCatalogue, geographicEntitlements, normalizeGeographicRule } from './supporter-geo.js';
+import { allowedVariables, validateTemplate } from '../site/supporter/message-template.js';
 import { planFeatures } from '../site/supporter/plan-features.js';
 import { billingMode, recoverCheckoutState, releaseDisputeHolds } from './supporter-billing.js';
 import { basicCredentialsValid, reviewAccessConfigured, reviewChallenge, reviewCookie, reviewCookieValid } from './supporter-review.js';
@@ -638,6 +639,7 @@ export function normalizeSupporterRules(input, guilds, limits = {servers:1,chann
   if (isImageRuleType(type)) {
    // Image rules are gated by SUPPORTER_IMAGE_RULES_ENABLED (default off); eew-map and
    // warning-table / warning-timeseries also by SUPPORTER_IMAGE_RULES_V2_ENABLED (default off).
+   if(rule?.template)throw Object.assign(new Error('画像配信ルールでは配信文面のカスタムは利用できません。'),{status:400});
    if (!imageRules || (isImageRuleV2Type(type) && !imageRulesV2)) {
     const kept = storedImageRuleMatch(rule, storedImageRules);
     if (kept && guilds.some(g=>g.id===kept.guildId)) return kept;
@@ -668,6 +670,7 @@ export function normalizeSupporterRules(input, guilds, limits = {servers:1,chann
   if (!DETAILS[type].has(detail)) throw Object.assign(new Error('情報の詳細種別を確認してください。'),{status:400});
   const conditions=normalizeAdditionalConditions(rule?.conditions,type,limits.complexConditions===true);
   if (type === 'rain-radar') {
+   if(rule?.template)throw Object.assign(new Error('雨雲レーダーでは配信文面のカスタムは利用できません。'),{status:400});
    const radarCondition=clean(rule?.radarCondition)||'all';
    const deliveryIntervalHours=clean(rule?.deliveryIntervalHours)||'1';
    if(!RAIN_RADAR_CONDITION_IDS.has(radarCondition))throw Object.assign(new Error('雨雲レーダーの配信条件を確認してください。'),{status:400});
@@ -677,12 +680,17 @@ export function normalizeSupporterRules(input, guilds, limits = {servers:1,chann
    if(radarCondition==='rainfall-threshold'&&rainfallThresholdMmPerHour===null)throw Object.assign(new Error('1時間降水量の閾値を入力してください。'),{status:400});
    return {name,...(groupId?{groupId}:{}),guildId,channelId,channelIds,type,detail:'all',region,...geographic,conditionLogic,conditions,intensityMode:'',intensity:'',magnitudeMode:'',magnitudeMin:null,weatherLevel:'',warningLevel:'',eewWarningAreaMode:'',radarCondition,rainfallThresholdMmPerHour,deliveryIntervalHours:Number(deliveryIntervalHours)};
   }
+  let template = null;
+  if (rule?.template) {
+   if (!limits.messageTemplate) throw Object.assign(new Error('配信文面のカスタムはUltraプランで利用できます。'),{status:403});
+   template = validateTemplate(rule.template, type, {allowed: allowedVariables(type)});
+  }
   if (type === 'weather') {
    const weatherLevel = WEATHER_ALERT_DETAILS.has(detail) ? (clean(rule?.weatherLevel) || 'all') : '';
    const warningLevel = WEATHER_WARNING_DETAILS.has(detail) ? (clean(rule?.warningLevel) || 'all') : '';
    if (weatherLevel && !WEATHER_LEVEL_IDS.has(weatherLevel)) throw Object.assign(new Error('気象情報の警戒レベルを確認してください。'),{status:400});
    if (warningLevel && !WARNING_LEVEL_IDS.has(warningLevel)) throw Object.assign(new Error('警報・注意報の条件を確認してください。'),{status:400});
-   return {name,...(groupId?{groupId}:{}),guildId,channelId,channelIds,type,detail,region,...geographic,conditionLogic,conditions,intensityMode:'',intensity:'',magnitudeMode:'',magnitudeMin:null,weatherLevel,warningLevel,eewWarningAreaMode:'',radarCondition:'',rainfallThresholdMmPerHour:null,deliveryIntervalHours:null};
+   return {name,...(groupId?{groupId}:{}),guildId,channelId,channelIds,type,detail,region,...geographic,conditionLogic,conditions,...(template?{template}:{}),intensityMode:'',intensity:'',magnitudeMode:'',magnitudeMin:null,weatherLevel,warningLevel,eewWarningAreaMode:'',radarCondition:'',rainfallThresholdMmPerHour:null,deliveryIntervalHours:null};
   }
   const intensityMode = thresholdMode(rule,'intensityMode','intensityChange',rule?.intensity);
   const magnitudeMode = thresholdMode(rule,'magnitudeMode','magnitudeChange',rule?.magnitudeMin);
@@ -692,7 +700,7 @@ export function normalizeSupporterRules(input, guilds, limits = {servers:1,chann
   if (magnitudeMode === 'threshold' && magnitudeMin === null) throw Object.assign(new Error('閾値以上で通知するマグニチュードを入力してください。'),{status:400});
   const eewWarningAreaMode = type === 'eew' && detail === 'warning' ? (clean(rule?.eewWarningAreaMode) || 'all') : '';
   if (eewWarningAreaMode && !EEW_WARNING_AREA_MODE_IDS.has(eewWarningAreaMode)) throw Object.assign(new Error('緊急地震速報（警報）の対象地方条件を確認してください。'),{status:400});
-  return {name,...(groupId?{groupId}:{}),guildId,channelId,channelIds,type,detail,region,...geographic,conditionLogic,conditions,intensityMode,intensity,magnitudeMode,magnitudeMin,weatherLevel:'',warningLevel:'',eewWarningAreaMode,sendFinalReport:type==='eew'?rule?.sendFinalReport!==false:true,radarCondition:'',rainfallThresholdMmPerHour:null,deliveryIntervalHours:null};
+  return {name,...(groupId?{groupId}:{}),guildId,channelId,channelIds,type,detail,region,...geographic,conditionLogic,conditions,...(template?{template}:{}),intensityMode,intensity,magnitudeMode,magnitudeMin,weatherLevel:'',warningLevel:'',eewWarningAreaMode,sendFinalReport:type==='eew'?rule?.sendFinalReport!==false:true,radarCondition:'',rainfallThresholdMmPerHour:null,deliveryIntervalHours:null};
  });
  if (!limits.complexConditions) {
   const groups = new Map();
@@ -728,7 +736,7 @@ export function supporterOptions(env) {
 }
 
 export async function supporterLimits(env, db, uid) {
- const fallback = {servers:1,channels:2,rules:5,complexConditions:false,multiDestination:false,rainfallThreshold:false};
+ const fallback = {servers:1,channels:2,rules:5,complexConditions:false,multiDestination:false,rainfallThreshold:false,messageTemplate:false};
  if (isSupporterDeveloper(env,uid)) return {...developerLimits(),...geographicEntitlements([developerSubscriptionSummary()])};
  if (!billingReady(env)) throw Object.assign(new Error('決済設定を確認できないため、通知設定を保存できません。'),{status:503});
  const account=await db.prepare('SELECT account_status,status_reason,status_updated_at FROM supporter_accounts WHERE discord_user_id=?').bind(uid).first();

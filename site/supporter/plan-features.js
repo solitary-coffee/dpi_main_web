@@ -14,6 +14,7 @@ const PLAN_RANK = Object.freeze({supporter: 0, plus: 1, pro: 2, ultra: 3});
 // (a custom contract that breaks this is rejected by the admin API).
 // `section` groups the admin checkboxes; labels are shown to administrators as is.
 export const FEATURE_SECTIONS = Object.freeze([
+ ['message-template', '配信文面のカスタム'],
  ['text', '文字の通知ルール'],
  ['eew-map', '緊急地震速報（警報）の図'],
  ['weather-map', '気象警報・注意報の地図'],
@@ -24,6 +25,7 @@ export const FEATURE_SECTIONS = Object.freeze([
  ['earthquake-map', '地震情報（図）'],
 ]);
 export const FEATURE_DEFINITIONS = Object.freeze([
+ {name: 'messageTemplate', section: 'message-template', plan: 'ultra', label: '配信文面のカスタム（テキスト・embed・変数・ロールメンション）'},
  // --- text rules (earthquake / eew / weather / rain-radar) ---
  {name: 'rainfallThreshold', section: 'text', plan: 'plus', label: '雨雲レーダー（簡略版）：1時間降水量のしきい値'},
  {name: 'prefectureScope', section: 'text', plan: 'plus', label: '都道府県単位の指定'},
@@ -81,7 +83,7 @@ export function sortFeatureNames(names) {
 // Feature names of a legacy custom contract (saved before per-contract feature flags existed):
 // every image feature (custom used to match Pro) plus the rainfall threshold, and the text
 // features its old columns allowed. migrations/0032 writes exactly this list into features_json.
-const AFTER_LEGACY = new Set(['tsunamiMapNational', 'hiresRadarRainbandOnly', 'hiresRadarInterval', 'hiresRadarForecast']);
+const AFTER_LEGACY = new Set(['messageTemplate', 'tsunamiMapNational', 'hiresRadarRainbandOnly', 'hiresRadarInterval', 'hiresRadarForecast']);
 export function legacyCustomFeatureNames(flags = {}) {
  const branching = flags.municipalityBranching === true;
  // 後から増えた機能（AFTER_LEGACY）は含めない（従来のカスタム契約の一覧 = migrations/0032 は変えない）

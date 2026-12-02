@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+ <meta charset="UTF-8">
+ <title>配信文面のカスタム</title>
+ <script type="module" src="./message-template-app.js"></script>
+</head>
+<body>
+ <h1>配信文面のカスタム</h1>
+ <form id="template-form">
+  <div>
+   <label>形式: <select id="input-format"><option value="text">テキスト</option><option value="embed">Embed</option></select></label>
+  </div>
+  <div><label>ユーザー名: <input type="text" id="input-username" maxlength="80"></label></div>
+  <div><label>アイコンURL: <input type="text" id="input-avatarUrl" maxlength="512"></label></div>
+  <div><label>本文: <textarea id="input-content" maxlength="2000"></textarea></label></div>
+  <fieldset id="embed-fields">
+   <legend>Embed</legend>
+   <div><label>タイトル: <input type="text" id="input-embed-title" maxlength="256"></label></div>
+   <div><label>説明: <textarea id="input-embed-description" maxlength="4096"></textarea></label></div>
+   <div><label>色: <input type="color" id="input-embed-color"></label></div>
+   <div><label>フッター: <input type="text" id="input-embed-footer" maxlength="2048"></label></div>
+   <div><label>URL: <input type="text" id="input-embed-url"></label></div>
+  </fieldset>
+  <div><label>ロールメンションID（カンマ区切り）: <input type="text" id="input-roles"></label></div>
+  <div id="variable-buttons"></div>
+  <div>
+   <button type="button" id="btn-save">保存</button>
+   <button type="button" id="btn-cancel">キャンセル</button>
+  </div>
+ </form>
+ <div id="preview" style="border:1px solid #ccc; padding:10px; margin-top:10px; white-space:pre-wrap;"></div>
+</body>
+</html>
