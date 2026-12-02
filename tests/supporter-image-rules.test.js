@@ -31,7 +31,9 @@ test('plan features are defined once and attached to the plan catalogue',()=>{
  assert.deepEqual(enabled('plus'),['rainfallThreshold','prefectureScope','eewMap','eewMapRegion','weatherMap','warningTableNational','hiresRadar','hiresRadarRainbandOnly','tsunamiMapNational','tsunamiMap','earthquakeMap']);
  assert.equal(PLAN_FEATURES.supporter.imageDelivery,true);
  assert.equal(PLAN_FEATURES.supporter.hiresRadar,false);
- assert.deepEqual(enabled('pro'),FEATURE_NAMES);
+ assert.deepEqual(enabled('pro'),FEATURE_NAMES.filter(name=>name!=='messageTemplate'));
+ assert.equal(PLAN_FEATURES.pro.messageTemplate,false);
+ assert.equal(PLAN_FEATURES.ultra.messageTemplate,true);
  for(const name of ['imageDelivery','hiresRadarThreshold','tsunamiEnlarged','weatherMunicipality'])assert.equal(PLAN_FEATURES.custom[name],true,name);
  // Existing behaviour: custom geography is decided by the administrator's flags.
  assert.equal(planFeatures([custom()]).municipalityScope,false);

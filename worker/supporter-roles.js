@@ -5,7 +5,7 @@ import { developerSubscriptionSummary, isSupporterDeveloper } from './supporter-
 const clean = value => String(value ?? '').trim();
 const snowflake = value => /^\d{17,20}$/.test(clean(value));
 const ROLE_KEYS = ['SUPPORTER_ROLE_MEMBER', 'SUPPORTER_ROLE_BASIC', 'SUPPORTER_ROLE_PLUS', 'SUPPORTER_ROLE_PRO', 'SUPPORTER_ROLE_CUSTOM'];
-const rank = {supporter: 1, plus: 2, pro: 3};
+const rank = {supporter: 1, plus: 2, pro: 3, ultra: 3};
 
 export function supporterRoleConfig(env) {
  const roles = ROLE_KEYS.map(key => clean(env?.[key]));
@@ -18,7 +18,7 @@ export function desiredSupporterRoles(config, subscriptions) {
  if (!active.length) return new Set();
  const desired = new Set([config.member]);
  const plan = active.map(item => item?.planId).filter(id => rank[id]).sort((a, b) => rank[b] - rank[a])[0];
- if (plan) desired.add(config.plans[plan]);
+ if (plan) desired.add(config.plans[plan === 'ultra' ? 'pro' : plan]);
  if (active.some(item => item?.managedCustom === true || item?.planId === 'custom')) desired.add(config.plans.custom);
  return desired;
 }
