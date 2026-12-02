@@ -129,6 +129,12 @@ function selectOptions(input, values, current, placeholder) {
  input.value = current ?? '';
 }
 
+// 情報種別を変えた時の初期化（ルールの種別の選択と、文面カスタムの画面の両方から使う）
+function onRuleTypeChanged(rule) {
+  rule.detail = 'all';rule.conditions=[];rule.radarCondition=rule.type==='hires-radar'?'scheduled':'all';rule.rainfallThresholdMmPerHour=rule.type==='hires-radar'?'10':'';rule.products=defaultProducts(rule.type);if(isImageType(rule.type)){rule.conditionLogic='and';rule.region='all';rule.regions=[];rule.tables=defaultWarningTables();rule.radarContents=['current'];rule.deliveryIntervalMinutes=60;rule.forecastIntervalMinutes=60;rule.deliverOn='changed';rule.showAllAreas=false;rule.tsunamiOutputs=entitlements.tsunamiMap?[...TSUNAMI_OUTPUT_IDS]:['map'];}
+  rule.template = null;   // 種類が変わると、使える変数が変わるので、文面カスタムは解除する
+}
+
 function field(article, rule, key, label, values, attributes = {}) {
  const wrapper = document.createElement('label');
  const caption = document.createElement('span');
@@ -148,7 +154,7 @@ function field(article, rule, key, label, values, attributes = {}) {
    try { await loadChannels(rule.guildId, true); if(!different)status(''); } catch (error) { status(error.message); }
    render();
   } else if (key === 'type' || key === 'detail' || key === 'intensityMode' || key === 'magnitudeMode' || key === 'conditionLogic' || key === 'radarCondition' || key === 'region' || key === 'prefecture' || key === 'district' || key === 'municipality') {
-   if (key === 'type') {rule.detail = 'all';rule.conditions=[];rule.radarCondition=rule.type==='hires-radar'?'scheduled':'all';rule.rainfallThresholdMmPerHour=rule.type==='hires-radar'?'10':'';rule.products=defaultProducts(rule.type);if(isImageType(rule.type)){rule.conditionLogic='and';rule.region='all';rule.regions=[];rule.tables=defaultWarningTables();rule.radarContents=['current'];rule.deliveryIntervalMinutes=60;rule.forecastIntervalMinutes=60;rule.deliverOn='changed';rule.showAllAreas=false;rule.tsunamiOutputs=entitlements.tsunamiMap?[...TSUNAMI_OUTPUT_IDS]:['map'];}}
+   if (key === 'type') onRuleTypeChanged(rule);
    if (key === 'region') {rule.prefecture='all';rule.district='all';rule.municipality='all';rule.strictMunicipality=false;rule.municipalities=[];}
    if (key === 'prefecture') {rule.district='all';rule.municipality='all';rule.strictMunicipality=false;rule.municipalities=[];}
    if (key === 'district') {rule.municipality='all';rule.strictMunicipality=false;}
@@ -200,6 +206,64 @@ function channelField(article, rule) {
   status('チャンネル一覧を更新しました。');
  });
  article.append(refresh);
+ if (entitlements.messageTemplate && TEMPLATE_TYPES.includes(rule.type)) {
+  const custom = document.createElement('button');
+  custom.type = 'button';
+  custom.className = 'secondary template-open';
+  custom.textContent = rule.template ? '文面のカスタムを編集（別タブ）' : '文面をカスタム（別タブ）';
+  custom.onclick = () => openTemplateEditor(rule);
+  article.append(custom);
+  if (rule.template) article.append(templateSummary(rule.template));
+ }
+}
+
+const TEMPLATE_TYPES = ['earthquake', 'eew', 'weather'];
+
+// ルール画面では、文面カスタムの中身は編集できない（要約を表示するだけ）。編集は別タブの画面で行う
+function templateSummary(template) {
+ const box = document.createElement('div');
+ box.className = 'template-summary';
+ const title = document.createElement('strong');
+ title.textContent = '文面のカスタム：設定済み（ここでは編集できません）';
+ const lines = [`形式：${template.format === 'embed' ? 'Embed' : 'テキスト'}`];
+ if (template.username) lines.push(`ユーザー名：${template.username}`);
+ if (template.format === 'embed' && template.embed?.title) lines.push(`タイトル：${template.embed.title}`);
+ if (template.content) lines.push(`本文：${template.content.length > 60 ? template.content.slice(0, 60) + '…' : template.content}`);
+ if (Array.isArray(template.roleMentions) && template.roleMentions.length) lines.push(`ロールメンション：${template.roleMentions.length}件`);
+ const detail = document.createElement('p');
+ detail.textContent = lines.join('　／　');
+ box.append(title, detail);
+ return box;
+}
+
+// 文面カスタムを別タブで開く。保存されると、種類・詳細・文面をこのルールに反映して、そのまま保存する
+function openTemplateEditor(rule) {
+ const tab = window.open('/site/supporter/message-template.html', '_blank');
+ if (!tab) return status('別タブを開けませんでした。ブラウザのポップアップのブロックを解除してください。');
+ const labels = {earthquake: '地震情報', eew: '緊急地震速報', weather: '気象情報'};
+ const onMessage = async (event) => {
+  if (event.origin !== window.origin || event.source !== tab) return;
+  if (event.data?.type === 'READY') {
+   tab.postMessage({
+    type: 'INIT', ruleType: rule.type, detail: rule.detail, template: rule.template || null,
+    typeOptions: TEMPLATE_TYPES.map(type => [type, labels[type]]),
+    detailOptions: Object.fromEntries(TEMPLATE_TYPES.map(type => [type, detailOptions(type) || []])),
+   }, window.origin);
+  } else if (event.data?.type === 'SAVE') {
+   window.removeEventListener('message', onMessage);
+   const next = event.data;
+   if (TEMPLATE_TYPES.includes(next.ruleType) && next.ruleType !== rule.type) { rule.type = next.ruleType; onRuleTypeChanged(rule); }
+   if (typeof next.detail === 'string') rule.detail = next.detail;
+   rule.template = next.template || null;
+   tab.close();
+   render();
+   status(next.template ? '文面のカスタムを反映しました。保存しています…' : '文面のカスタムを解除しました。保存しています…');
+   $('save').click();   // 反映したまま、そのままルールを保存する
+  } else if (event.data?.type === 'CANCEL') {
+   window.removeEventListener('message', onMessage);
+  }
+ };
+ window.addEventListener('message', onMessage);
 }
 
 function detailOptions(type) {
@@ -816,36 +880,6 @@ function render() {
   const actions = document.createElement('div');
   actions.className = 'rule-actions';
   actions.append(removeButton(rule));
-  if (entitlements.messageTemplate && ['earthquake', 'eew', 'weather'].includes(rule.type)) {
-   const customBtn = document.createElement('button');
-   customBtn.type = 'button';
-   customBtn.className = 'secondary-btn';
-   customBtn.textContent = '文面をカスタム';
-   customBtn.onclick = () => {
-    const w = window.open('/site/supporter/message-template.html', '_blank', 'width=800,height=800');
-    let timer;
-    const onMessage = (e) => {
-     if (e.origin !== window.origin || e.source !== w) return;
-     if (e.data?.type === 'READY') {
-      w.postMessage({type: 'INIT', ruleType: rule.type, template: rule.template}, window.origin);
-     } else if (e.data?.type === 'SAVE') {
-      rule.template = e.data.template;
-      window.removeEventListener('message', onMessage);
-      clearInterval(timer);
-      w.close();
-      render();
-      status('文面テンプレートを適用しました。保存ボタンを押して確定してください。');
-     } else if (e.data?.type === 'CANCEL') {
-      window.removeEventListener('message', onMessage);
-      clearInterval(timer);
-      w.close();
-     }
-    };
-    window.addEventListener('message', onMessage);
-    timer = setInterval(() => { if(w.closed){ clearInterval(timer); window.removeEventListener('message', onMessage); } }, 500);
-   };
-   actions.append(customBtn);
-  }
   if (entitlements.complexConditions) {
    const addType = document.createElement('button');
    addType.type = 'button';
