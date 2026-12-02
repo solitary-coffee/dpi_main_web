@@ -14,12 +14,18 @@ const COMMON_VARS = [
  {name:'prefectures',desc:'対象都道府県',sample:'東京都'},
  {name:'tsunami',desc:'津波の有無',sample:'津波の心配なし'}
 ];
+const TSUNAMI_VARS = [
+ {name:'tsunami_grade',desc:'津波の種別',sample:'津波注意報'},
+ {name:'tsunami_areas',desc:'対象の津波予報区',sample:'東京湾内湾'},
+ {name:'tsunami_max_height',desc:'予想される津波の高さ',sample:'1m'},
+ {name:'tsunami_arrival',desc:'到達予想時刻',sample:'第1波到達を確認'},
+];
 export const TEMPLATE_VARIABLES = {
  common: COMMON_VARS.filter(v=>v.name!=='tsunami'),
  earthquake: [...COMMON_VARS, {name:'magnitude',desc:'マグニチュード',sample:'7.0'},{name:'MaxInt',desc:'最大震度',sample:'5強'},{name:'epicenter',desc:'震央地名',sample:'東京湾'},{name:'depth',desc:'深さ',sample:'50km'},{name:'origin_time',desc:'発生時刻',sample:'2023/01/01 11:59'},{name:'comment',desc:'付加情報',sample:'津波の心配はありません'},{name:'max_int_areas',desc:'最大震度の地域',sample:'東京都２３区'},{name:'prev_magnitude',desc:'前回マグニチュード',sample:'6.8'},{name:'prev_MaxInt',desc:'前回最大震度',sample:'5弱'}],
  eew: [...COMMON_VARS.filter(v=>v.name!=='tsunami'), {name:'magnitude',desc:'マグニチュード',sample:'7.0'},{name:'MaxInt',desc:'最大震度',sample:'5強'},{name:'epicenter',desc:'震央地名',sample:'東京湾'},{name:'depth',desc:'深さ',sample:'50km'},{name:'origin_time',desc:'発生時刻',sample:'2023/01/01 11:59'},{name:'eew_serial',desc:'報数',sample:'第1報'},{name:'eew_areas',desc:'警報対象地域',sample:'関東'},{name:'is_warning',desc:'警報かどうか',sample:'警報'}],
- weather: [...COMMON_VARS, {name:'warning_names',desc:'警報等の名前',sample:'大雨警報'},{name:'areas',desc:'対象地域',sample:'東京都'},{name:'cities',desc:'対象市区町村',sample:'千代田区'},{name:'kind',desc:'種類',sample:'警報'},{name:'status',desc:'状態',sample:'発表'}],
- tsunami: []
+ weather: [...COMMON_VARS.filter(v=>v.name!=='tsunami'), {name:'warning_names',desc:'警報等の名前',sample:'大雨警報'},{name:'areas',desc:'対象地域',sample:'東京都'},{name:'cities',desc:'対象市区町村',sample:'千代田区'},{name:'kind',desc:'種類',sample:'警報'},{name:'status',desc:'状態',sample:'発表'},...TSUNAMI_VARS],
+ tsunami: [...COMMON_VARS.filter(v=>v.name!=='tsunami'), ...TSUNAMI_VARS]
 };
 export function allowedVariables(type) {
  return TEMPLATE_VARIABLES[type]?.map(v=>v.name) || [];

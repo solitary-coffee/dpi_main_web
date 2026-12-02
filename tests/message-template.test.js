@@ -25,3 +25,12 @@ test('Message Template validation', async t => {
   assert.strictEqual(normalized[0].template.format, 'text');
  });
 });
+
+test('津波の変数は気象ルールと津波の一覧で使え、地震・EEW では使えない', async () => {
+ const {validateTemplate, allowedVariables} = await import('../site/supporter/message-template.js');
+ const tpl = {format: 'text', content: '{tsunami_grade} {tsunami_areas} {tsunami_max_height} {tsunami_arrival}'};
+ assert.equal(validateTemplate(tpl, 'weather', {allowed: allowedVariables('weather')}).format, 'text');
+ assert.throws(() => validateTemplate(tpl, 'eew', {allowed: allowedVariables('eew')}));
+ assert.ok(allowedVariables('tsunami').includes('tsunami_arrival'));
+ assert.equal(allowedVariables('weather').includes('tsunami'), false);
+});
