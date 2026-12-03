@@ -210,7 +210,7 @@ class World {
    'automatic_payment_methods[enabled]': 'true', 'automatic_payment_methods[allow_redirects]': 'never'});
   assert.equal(intent.status, 'succeeded');
   const session = {id: `cs_test_e2e${randomUUID().replaceAll('-', '')}`, object: 'checkout.session', mode: 'payment', status: 'complete', payment_status: 'paid', livemode: false, customer: this.customer, client_reference_id: this.uid,
-   payment_intent: intent.id, amount_total: amount, currency: 'jpy', created: now(), metadata: {dpi_user: this.uid, dpi_legal_consent_version: 'e2e', ...metadata}};
+   payment_intent: intent.id, amount_total: amount, currency: 'jpy', created: now(), metadata: {dpi_user: this.uid, dpi_legal_consent_version: 'e2e', ...(metadata.dpi_checkout_kind === 'initial_subscription' ? {dpi_initial_total: String(amount), dpi_credit_applied: '0'} : {}), ...metadata}};
   await this.deliver({id: `evt_e2e${randomUUID().replaceAll('-', '')}`, type: 'checkout.session.completed', livemode: false, created: now(), data: {object: session}});
   return {session, intent};
  }
@@ -726,7 +726,7 @@ test('事例: メールの失敗', async () => {
  world.env.NOTICE_EMAIL = {send: async () => { if (fail) throw new Error('e2e mail outage'); sent += 1; }};
  const amount = billing.selection({plan: 'supporter'}).monthly * billing.billingSchedule(Date.now()).initialMonths;
  const intent = await stripe('POST', 'payment_intents', {amount: String(amount), currency: 'jpy', customer: world.customer, payment_method: 'pm_card_visa', confirm: 'true', setup_future_usage: 'off_session', 'automatic_payment_methods[enabled]': 'true', 'automatic_payment_methods[allow_redirects]': 'never'});
- const session = {id: `cs_test_e2e${randomUUID().replaceAll('-', '')}`, mode: 'payment', status: 'complete', payment_status: 'paid', customer: world.customer, client_reference_id: world.uid, payment_intent: intent.id, amount_total: amount, currency: 'jpy', created: now(), metadata: {dpi_checkout_kind: 'initial_subscription', dpi_user: world.uid, dpi_plan: 'supporter', dpi_channel_packs: '0', dpi_server_packs: '0', dpi_rule_packs: '0', dpi_billing_anchor: String(billing.billingSchedule(Date.now()).anchor), dpi_legal_consent_version: 'e2e'}};
+ const session = {id: `cs_test_e2e${randomUUID().replaceAll('-', '')}`, mode: 'payment', status: 'complete', payment_status: 'paid', customer: world.customer, client_reference_id: world.uid, payment_intent: intent.id, amount_total: amount, currency: 'jpy', created: now(), metadata: {dpi_checkout_kind: 'initial_subscription', dpi_initial_total: String(amount), dpi_credit_applied: '0', dpi_user: world.uid, dpi_plan: 'supporter', dpi_channel_packs: '0', dpi_server_packs: '0', dpi_rule_packs: '0', dpi_billing_anchor: String(billing.billingSchedule(Date.now()).anchor), dpi_legal_consent_version: 'e2e'}};
  const response = await world.deliverResponse({id: `evt_e2e${randomUUID()}`, type: 'checkout.session.completed', livemode: false, created: now(), data: {object: session}});
  assert.equal(response.status, 200, '修正中仕様: メール例外でも Webhook は 200');
  assert.equal(await world.rules(), 1); assert.equal(world.raw.prepare('SELECT COUNT(*) AS n FROM supporter_stripe_events').get().n, 1);
@@ -859,7 +859,7 @@ test('事例: アカウント', async () => {
 test('事例: 顧客の取り違え', async () => {
  const world = await World.create({clock: false}), other = (await stripe('POST', 'customers', {name: 'other', 'metadata[dpi_user]': '999999999999999999'})).id; plainCustomers.push(other);
  const intent = await stripe('POST', 'payment_intents', {amount: '300', currency: 'jpy', customer: other, payment_method: 'pm_card_visa', confirm: 'true', setup_future_usage: 'off_session', 'automatic_payment_methods[enabled]': 'true', 'automatic_payment_methods[allow_redirects]': 'never'});
- const session = {id: `cs_test_e2e${randomUUID().replaceAll('-', '')}`, mode: 'payment', status: 'complete', payment_status: 'paid', customer: other, client_reference_id: world.uid, payment_intent: intent.id, amount_total: 300, currency: 'jpy', created: now(), metadata: {dpi_checkout_kind: 'initial_subscription', dpi_user: world.uid, dpi_plan: 'supporter', dpi_channel_packs: '0', dpi_server_packs: '0', dpi_rule_packs: '0', dpi_billing_anchor: String(billing.billingSchedule(Date.now()).anchor), dpi_legal_consent_version: 'e2e'}};
+ const session = {id: `cs_test_e2e${randomUUID().replaceAll('-', '')}`, mode: 'payment', status: 'complete', payment_status: 'paid', customer: other, client_reference_id: world.uid, payment_intent: intent.id, amount_total: 300, currency: 'jpy', created: now(), metadata: {dpi_checkout_kind: 'initial_subscription', dpi_initial_total: String(300), dpi_credit_applied: '0', dpi_user: world.uid, dpi_plan: 'supporter', dpi_channel_packs: '0', dpi_server_packs: '0', dpi_rule_packs: '0', dpi_billing_anchor: String(billing.billingSchedule(Date.now()).anchor), dpi_legal_consent_version: 'e2e'}};
  await assert.rejects(() => world.deliverResponse({id: `evt_e2e${randomUUID()}`, type: 'checkout.session.completed', livemode: false, created: now(), data: {object: session}}), /利用者を確認できません/);
  assert.equal((await stripe('GET', `subscriptions?customer=${other}&status=all&limit=10`)).data.length, 0, '他人の customer に契約を作ってはならない');
  const state = await financialState(world); assert.equal(state.subscriptions, 0); assert.equal(state.invoices.length, 0); assert.equal(state.credits, 0);
@@ -1132,9 +1132,9 @@ test('変更: 最初の更新の前でも、支払い済みの分を差し引く
  };
  const card = await World.create({start: jst(2026, 11, 10, 9)}); await card.subscribe('supporter'); await card.advance(jst(2026, 11, 12, 9));
  const first = await change(card, 'plus'); assert.equal(first.status, 200, JSON.stringify(first.body));
- const ratio = first.preview.planProrationBreakdown.newPlanCharge / 800; assert.ok(ratio > 0.8 && ratio < 1);
+ const ratio = first.preview.planProrationBreakdown.newPlanCharge / 800; assert.ok(ratio > 0.40 && ratio < 0.50, `12月10日の申込み→12日の変更は、26日までの残り14日÷31日（11月の特典の削除後は初回が1か月分）。実際: ${ratio}`);
  assert.equal(first.preview.planProrationBreakdown.unusedPlanCredit, Math.round(first.preview.planProrationBreakdown.newPlanCharge * 300 / 800)); assert.equal(first.invoice.amount_paid, first.preview.planProration); assert.ok(first.invoice.amount_paid < 500);
- const second = await change(card, 'pro'); assert.equal(second.status, 200); assert.equal(second.preview.planProrationBreakdown.prepaidCredit, undefined, '二重に差し引いた'); assert.ok(second.invoice.amount_paid > 350 && second.invoice.amount_paid < 480, String(second.invoice.amount_paid));
+ const second = await change(card, 'pro'); assert.equal(second.status, 200); assert.equal(second.preview.planProrationBreakdown.prepaidCredit, undefined, '二重に差し引いた'); assert.ok(second.invoice.amount_paid > 200 && second.invoice.amount_paid < 240, String(second.invoice.amount_paid));
  await card.advance(renewal(jst(2026, 11, 26))); await card.settle(); assert.equal((await stripe('GET', `invoices?customer=${card.customer}&limit=1`)).data[0].amount_paid, 1280);
  const world = await World.create({start: jst(2026, 11, 10, 9)}), only = creditOnly(world); await only.grant(900); assert.equal((await only.signup('supporter')).status, 200); await world.settle();
  const paid = await change(world, 'plus'); assert.equal(paid.status, 200, JSON.stringify(paid.body)); assert.equal(await only.credits(), 600 - paid.preview.planProration);
