@@ -64,7 +64,8 @@ export function expandSupporterRule(rule) {
     if(regions.length>1&&['prefecture','district','municipality'].some(key=>rule[key]&&rule[key]!=='all'))return [];
     return details.flatMap(detail=>regions.map(region=>{
         const expanded={...rule,detail,region};
-        delete expanded.details;delete expanded.regions;
+        if(rule.templates?.[detail])expanded.template=rule.templates[detail];else delete expanded.template;
+        delete expanded.details;delete expanded.regions;delete expanded.templates;
         if(rule.type==='weather'){
             if(!WEATHER_ALERT_DETAILS.has(detail))expanded.weatherLevel='';
             if(!WEATHER_WARNING_DETAILS.has(detail))expanded.warningLevel='';

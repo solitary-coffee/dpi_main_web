@@ -135,7 +135,7 @@ function selectOptions(input, values, current, placeholder) {
 // 情報種別を変えた時の初期化（ルールの種別の選択と、文面カスタムの画面の両方から使う）
 function onRuleTypeChanged(rule) {
   const radar=['hires-radar','thunder-radar'].includes(rule.type);rule.detail = 'all';rule.details=['all'];rule.conditions=[];rule.radarCondition=radar?'scheduled':'all';rule.rainfallThresholdMmPerHour=rule.type==='hires-radar'?'10':'';rule.thresholdLevel=rule.type==='thunder-radar'?'1':'';rule.products=defaultProducts(rule.type);if(isImageType(rule.type)){rule.conditionLogic='and';rule.region='all';rule.regions=[];rule.tables=defaultWarningTables();rule.radarContents=['current'];rule.deliveryIntervalMinutes=60;rule.forecastIntervalMinutes=60;rule.deliverOn='changed';rule.showAllAreas=false;rule.tsunamiOutputs=entitlements.tsunamiMap?[...TSUNAMI_OUTPUT_IDS]:['map'];}else{rule.region='all';rule.regions=['all'];}
-  rule.template = null;   // 種類が変わると、使える変数が変わるので、文面カスタムは解除する
+  rule.templates = {};   // 種類が変わると、使える変数が変わるので、文面カスタムは解除する
 }
 
 function field(article, rule, key, label, values, attributes = {}) {
@@ -214,7 +214,7 @@ function templateButton(rule) {
   const custom = document.createElement('button');
   custom.type = 'button';
   custom.className = 'secondary template-open';
-  custom.textContent = rule.template ? '文面のカスタムを編集（別タブ）' : '文面をカスタム（別タブ）';
+  custom.textContent = Object.keys(rule.templates||{}).length ? '文面のカスタムを編集（別タブ）' : '文面をカスタム（別タブ）';
   custom.onclick = () => openTemplateEditor(rule);
   return custom;
  }
@@ -224,12 +224,13 @@ function templateButton(rule) {
 const TEMPLATE_TYPES = ['earthquake', 'eew', 'tsunami', 'weather'];
 
 // ルール画面では、文面カスタムの中身は編集できない（要約を表示するだけ）。編集は別タブの画面で行う
-function templateSummary(template) {
+function templateSummary(templates) {
  const box = document.createElement('div');
  box.className = 'template-summary';
  const title = document.createElement('strong');
  title.textContent = '文面のカスタム：設定済み（ここでは編集できません）';
- const lines = [`形式：${template.format === 'embed' ? 'Embed' : 'テキスト'}`];
+ const entries=Object.entries(templates||{});const template=entries[0]?.[1]||{};
+ const lines = [`詳細ごとの設定：${entries.length}件`, `形式：${template.format === 'embed' ? 'Embed' : 'テキスト'}`];
  if (template.username) lines.push(`ユーザー名：${template.username}`);
  if (template.format === 'embed' && template.embed?.title) lines.push(`タイトル：${template.embed.title}`);
  if (template.content) lines.push(`本文：${template.content.length > 60 ? template.content.slice(0, 60) + '…' : template.content}`);
@@ -249,7 +250,7 @@ function openTemplateEditor(rule) {
   if (event.origin !== window.origin || event.source !== tab) return;
   if (event.data?.type === 'READY') {
    tab.postMessage({
-    type: 'INIT', ruleType: rule.type, detail: rule.detail, template: rule.template || null,
+    type: 'INIT', ruleType: rule.type, detail: rule.detail, templates: rule.templates || {},
     typeOptions: TEMPLATE_TYPES.map(type => [type, labels[type]]),
     detailOptions: Object.fromEntries(TEMPLATE_TYPES.map(type => [type, detailOptions(type) || []])),
    }, window.origin);
@@ -257,11 +258,11 @@ function openTemplateEditor(rule) {
    window.removeEventListener('message', onMessage);
    const next = event.data;
    if (TEMPLATE_TYPES.includes(next.ruleType) && next.ruleType !== rule.type) { rule.type = next.ruleType; onRuleTypeChanged(rule); }
-   if (typeof next.detail === 'string') { rule.detail = next.detail; rule.details = [next.detail]; }
-   rule.template = next.template || null;
+   if(typeof next.detail==='string'&&!rule.details?.includes(next.detail)){rule.detail=next.detail;rule.details=[next.detail];}
+   rule.templates = next.templates && typeof next.templates==='object' ? next.templates : {};
    tab.close();
    render();
-   status(next.template ? '文面のカスタムを反映しました。保存しています…' : '文面のカスタムを解除しました。保存しています…');
+   status(Object.keys(rule.templates).length ? '文面のカスタムを反映しました。保存しています…' : '文面のカスタムを解除しました。保存しています…');
    $('save').click();   // 反映したまま、そのままルールを保存する
   } else if (event.data?.type === 'CANCEL') {
    window.removeEventListener('message', onMessage);
@@ -378,7 +379,7 @@ function normalizeRule(rule) {
   channelIds: Array.isArray(rule.channelIds)&&rule.channelIds.length?rule.channelIds:[rule.channelId].filter(Boolean),
   conditionLogic: rule.conditionLogic || 'and',
   conditions: Array.isArray(rule.conditions)?rule.conditions.slice(0,8).map(condition=>({kind:String(condition.kind||'region'),operator:String(condition.operator||'equals'),value:condition.value??'all'})):[],
-  template: typeof rule.template === 'object' && rule.template ? rule.template : null,
+  templates: rule.templates&&typeof rule.templates==='object'&&!Array.isArray(rule.templates)?{...rule.templates}:(rule.template&&oldDetail!=='all'?{[oldDetail]:rule.template}:{}),
  };
 }
 
@@ -962,7 +963,7 @@ function render() {
   }
   article.append(conditionFields);
   if(entitlements.complexConditions)additionalConditionsField(article,rule);
-  if(rule.template)article.append(templateSummary(rule.template));
+  if(Object.keys(rule.templates||{}).length)article.append(templateSummary(rule.templates));
   article.append(ruleSummary(rule));
   const actions = document.createElement('div');
   actions.className = 'rule-actions';

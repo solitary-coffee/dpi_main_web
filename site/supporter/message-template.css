@@ -19,8 +19,16 @@
 .color-row input[type=color]{display:block;width:60px;height:36px;margin-top:6px;padding:0;border:1px solid var(--line);background:none}
 .muted{color:var(--muted);font-size:.9rem}
 .variables{display:flex;flex-wrap:wrap;gap:6px}
+.variable-group{display:flex;flex-wrap:wrap;gap:6px;width:100%;align-items:center;margin-bottom:6px}
+.variable-group strong{min-width:3em;color:var(--muted);font-size:.85rem}
 .variables button{padding:4px 9px;border-radius:999px;border:1px solid rgba(142,201,255,.55);background:rgba(142,201,255,.12);color:var(--text);cursor:pointer;font:inherit;font-size:.85rem}
 .variables button:hover{background:rgba(142,201,255,.28)}
+.tool-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
+.tool-row select{width:auto;max-width:100%;margin:0}
+.tool-row button,.markdown-tools button{padding:5px 10px;border:1px solid var(--line);border-radius:5px;background:var(--panel-soft);color:var(--text);cursor:pointer}
+.markdown-tools{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.settings details{border-top:1px solid var(--line);margin-top:14px;padding-top:10px}
+.settings summary{cursor:pointer;font-weight:700}
 .actions{display:flex;flex-wrap:wrap;gap:10px}
 .actions button{padding:10px 18px;border-radius:6px;border:1px solid var(--line);cursor:pointer;font:inherit;font-weight:700}
 .actions .primary{background:var(--blue);border-color:var(--blue);color:#fff}
@@ -28,6 +36,8 @@
 .actions button:disabled{opacity:.5;cursor:not-allowed}
 .preview-pane{position:sticky;top:16px}
 .preview-pane h2{margin:0 0 10px;font-size:1.05rem}
+.preview-pane .split-heading{margin-top:18px}
+.split-preview{border:1px solid var(--line);border-radius:6px;padding:10px 12px;background:var(--panel);font-weight:700}
 .discord{background:#313338;border-radius:8px;padding:16px;color:#dbdee1;font-family:"Noto Sans JP","Hiragino Sans",sans-serif}
 .discord .msg{display:flex;gap:12px}
 .discord .avatar{flex:0 0 40px;height:40px;border-radius:50%;background:#5865f2 center/cover no-repeat}

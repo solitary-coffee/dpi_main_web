@@ -653,7 +653,7 @@ export function normalizeSupporterRules(input, guilds, limits = {servers:1,chann
    if (type === 'thunder-radar' && !thunderRadar) throw Object.assign(new Error('雷レーダーは現在準備中のため保存できません。'),{status:400});
    if (type === 'earthquake-map' && Array.isArray(rule?.products) && rule.products.includes('EIM') && !estimatedIntensity) throw Object.assign(new Error('推計震度分布は現在準備中のため保存できません。'),{status:400});
    if (['upcoming-rain','himawari','weather-distribution','amedas','volcano','typhoon','record-heavy-rain'].includes(type) && !extraImages) throw Object.assign(new Error('この画像配信は現在準備中のため保存できません。'),{status:400});
-   if(rule?.template)throw Object.assign(new Error('画像配信ルールでは配信文面のカスタムは利用できません。'),{status:400});
+   if(rule?.template||rule?.templates)throw Object.assign(new Error('画像配信ルールでは配信文面のカスタムは利用できません。'),{status:400});
    if (!imageRules || (isImageRuleV2Type(type) && !imageRulesV2)) {
     const kept = storedImageRuleMatch(rule, storedImageRules);
     if (kept && guilds.some(g=>g.id===kept.guildId)) return kept;
@@ -695,7 +695,7 @@ export function normalizeSupporterRules(input, guilds, limits = {servers:1,chann
   const detail=details[0];
   const conditions=normalizeAdditionalConditions(rule?.conditions,type,limits.complexConditions===true);
   if (type === 'rain-radar') {
-   if(rule?.template)throw Object.assign(new Error('雨雲レーダーでは配信文面のカスタムは利用できません。'),{status:400});
+   if(rule?.template||rule?.templates)throw Object.assign(new Error('雨雲レーダーでは配信文面のカスタムは利用できません。'),{status:400});
    const radarCondition=clean(rule?.radarCondition)||'all';
    const deliveryIntervalHours=clean(rule?.deliveryIntervalHours)||'1';
    if(!RAIN_RADAR_CONDITION_IDS.has(radarCondition))throw Object.assign(new Error('雨雲レーダーの配信条件を確認してください。'),{status:400});
@@ -705,18 +705,22 @@ export function normalizeSupporterRules(input, guilds, limits = {servers:1,chann
    if(radarCondition==='rainfall-threshold'&&rainfallThresholdMmPerHour===null)throw Object.assign(new Error('1時間降水量の閾値を入力してください。'),{status:400});
    return {name,...(groupId?{groupId}:{}),guildId,channelId,channelIds,type,detail:'all',details:['all'],region,regions,...geographic,conditionLogic,conditions,intensityMode:'',intensity:'',magnitudeMode:'',magnitudeMin:null,weatherLevel:'',warningLevel:'',eewWarningAreaMode:'',radarCondition,rainfallThresholdMmPerHour,deliveryIntervalHours:Number(deliveryIntervalHours)};
   }
-  let template = null;
-  if (rule?.template) {
+  const requestedTemplates=rule?.templates&&typeof rule.templates==='object'&&!Array.isArray(rule.templates)?rule.templates:(rule?.template?{[detail]:rule.template}:{});
+  const templates={};
+  if(Object.keys(requestedTemplates).length){
    if (!limits.messageTemplate) throw Object.assign(new Error('配信文面のカスタムはUltraプランで利用できます。'),{status:403});
-    const allowed=details.map(value=>allowedVariables(type,value)).reduce((shared,current)=>shared.filter(value=>current.includes(value)));
-    template = validateTemplate(rule.template, type, {allowed});
+   for(const[templateDetail,value]of Object.entries(requestedTemplates)){
+    if(templateDetail==='all')throw Object.assign(new Error('「すべての情報」には文面を設定できません。具体的な詳細を選択してください。'),{status:400});
+    if(!details.includes(templateDetail))throw Object.assign(new Error('ルールで選択していない詳細の文面は保存できません。'),{status:400});
+    templates[templateDetail]=validateTemplate(value,type,{detail:templateDetail});
+   }
   }
    if (type === 'weather' || type === 'tsunami') {
     const weatherLevel = type === 'weather' && details.some(value=>WEATHER_ALERT_DETAILS.has(value)) ? (clean(rule?.weatherLevel) || 'all') : '';
     const warningLevel = type === 'weather' && details.some(value=>WEATHER_WARNING_DETAILS.has(value)) ? (clean(rule?.warningLevel) || 'all') : '';
    if (weatherLevel && !WEATHER_LEVEL_IDS.has(weatherLevel)) throw Object.assign(new Error('気象情報の警戒レベルを確認してください。'),{status:400});
    if (warningLevel && !WARNING_LEVEL_IDS.has(warningLevel)) throw Object.assign(new Error('警報・注意報の条件を確認してください。'),{status:400});
-   return {name,...(groupId?{groupId}:{}),guildId,channelId,channelIds,type,detail,details,region,regions,...geographic,conditionLogic,conditions,...(template?{template}:{}),intensityMode:'',intensity:'',magnitudeMode:'',magnitudeMin:null,weatherLevel,warningLevel,eewWarningAreaMode:'',radarCondition:'',rainfallThresholdMmPerHour:null,deliveryIntervalHours:null};
+   return {name,...(groupId?{groupId}:{}),guildId,channelId,channelIds,type,detail,details,region,regions,...geographic,conditionLogic,conditions,...(Object.keys(templates).length?{templates}:{}),intensityMode:'',intensity:'',magnitudeMode:'',magnitudeMin:null,weatherLevel,warningLevel,eewWarningAreaMode:'',radarCondition:'',rainfallThresholdMmPerHour:null,deliveryIntervalHours:null};
   }
   const intensityMode = thresholdMode(rule,'intensityMode','intensityChange',rule?.intensity);
   const magnitudeMode = thresholdMode(rule,'magnitudeMode','magnitudeChange',rule?.magnitudeMin);
@@ -726,7 +730,7 @@ export function normalizeSupporterRules(input, guilds, limits = {servers:1,chann
   if (magnitudeMode === 'threshold' && magnitudeMin === null) throw Object.assign(new Error('閾値以上で通知するマグニチュードを入力してください。'),{status:400});
   const eewWarningAreaMode = type === 'eew' && details.includes('warning') ? (clean(rule?.eewWarningAreaMode) || 'all') : '';
   if (eewWarningAreaMode && !EEW_WARNING_AREA_MODE_IDS.has(eewWarningAreaMode)) throw Object.assign(new Error('緊急地震速報（警報）の対象地方条件を確認してください。'),{status:400});
-  return {name,...(groupId?{groupId}:{}),guildId,channelId,channelIds,type,detail,details,region,regions,...geographic,conditionLogic,conditions,...(template?{template}:{}),intensityMode,intensity,magnitudeMode,magnitudeMin,weatherLevel:'',warningLevel:'',eewWarningAreaMode,sendFinalReport:type==='eew'?rule?.sendFinalReport!==false:true,radarCondition:'',rainfallThresholdMmPerHour:null,deliveryIntervalHours:null};
+  return {name,...(groupId?{groupId}:{}),guildId,channelId,channelIds,type,detail,details,region,regions,...geographic,conditionLogic,conditions,...(Object.keys(templates).length?{templates}:{}),intensityMode,intensity,magnitudeMode,magnitudeMin,weatherLevel:'',warningLevel:'',eewWarningAreaMode,sendFinalReport:type==='eew'?rule?.sendFinalReport!==false:true,radarCondition:'',rainfallThresholdMmPerHour:null,deliveryIntervalHours:null};
  });
  if (!limits.complexConditions) {
   const groups = new Map();
