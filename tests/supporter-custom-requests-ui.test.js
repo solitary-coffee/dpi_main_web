@@ -50,9 +50,10 @@ test('利用者向けの印刷は選択した申請1件のA4書類を生成す�
 test('カスタム申請リンクは公開APIが明示的に有効な場合だけ表示する',async()=>{
  const [page,dashboard,gate,app]=await Promise.all([read('../site/supporter/plans.html'),read('../site/supporter/index.html'),read('../site/supporter/plans-previews.js'),read('../site/supporter/app.js')]);
  for(const html of [page,dashboard])assert.match(html,/href="\/site\/supporter\/custom\/" data-feature-gate="customRequests" hidden/);
- assert.match(gate,/flags\?\.customRequests\?\.enabled !== true\) return;/);
+ assert.match(gate,/\['customRequests', flags\.customRequests\?\.enabled\]/);
+ assert.match(gate,/if \(enabled === true\) for/);
  assert.match(app,/flags\.customRequests\?\.enabled===true/);
- assert.match(gate,/data-feature-gate="customRequests"/);
+ assert.match(gate,/\[data-feature-gate="\$\{name\}"\]/);
 });
 
 

@@ -25,13 +25,15 @@ const PRO_FIELDS=['minIntensity','regionMinIntensity','centerMunicipality'];
 
 test('earthquake-map ids match what the home server parser accepts',()=>{
  // dpi_code Di/supporter_image_rules.py: EARTHQUAKE_PRODUCTS / EARTHQUAKE_INTENSITIES / REGION_IDS.
- assert.deepEqual(EARTHQUAKE_MAP_PRODUCTS.map(([id])=>id),['VXSE51','VXSE52','VXSE53','VXSE62']);
+ // EIM（推計震度分布）は受信側が受け付けるまで、準備中の切り替え（availability.estimatedIntensity）で閉じる。
+ // 受信側（EARTHQUAKE_PRODUCTS）に EIM を足すまでは、切り替えを開けないこと。
+ assert.deepEqual(EARTHQUAKE_MAP_PRODUCTS.map(([id])=>id).filter(id=>id!=='EIM'),['VXSE51','VXSE52','VXSE53','VXSE62']);
  assert.deepEqual(EARTHQUAKE_MAP_LG_CLASSES.map(([id])=>id),['1','2','3','4']);
  assert.deepEqual(EARTHQUAKE_MAP_INTENSITIES.map(([id])=>id),['1','2','3','4','5-','5+','6-','6+','7']);
  assert.deepEqual([...EARTHQUAKE_MAP_REGION_IDS],['hokkaido','tohoku','kanto-koshin','hokuriku','tokai','kinki','chugoku','shikoku','kyushu-north','kyushu-south-amami','okinawa']);
  const options=supporterOptions({SUPPORTER_IMAGE_RULES_ENABLED:'1'});
  assert.deepEqual(options.imageRuleTypes.at(-1),['earthquake-map','地震情報（図）']);
- assert.equal(options.earthquakeMapProducts,EARTHQUAKE_MAP_PRODUCTS);
+ assert.deepEqual(options.earthquakeMapProducts,EARTHQUAKE_MAP_PRODUCTS.filter(([id])=>id!=='EIM'));   // 推計震度は準備中の切り替えが閉じている間は出さない
  assert.equal(options.earthquakeMapIntensities,EARTHQUAKE_MAP_INTENSITIES);
  assert.equal(options.earthquakeMunicipalitiesPath,EARTHQUAKE_MUNICIPALITIES_PATH);
  assert.equal(supporterOptions({}).earthquakeMapProducts,undefined);

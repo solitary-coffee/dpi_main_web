@@ -6,22 +6,30 @@
 import { PREFECTURES } from './supporter-geo.js';
 import { hasFeature, imageTypeAllowed, featureList } from '../site/supporter/plan-features.js';
 
-export const IMAGE_RULE_TYPES = Object.freeze(['hires-radar', 'tsunami-map', 'weather-map', 'earthquake-map', 'eew-map', 'warning-table', 'warning-timeseries']);
+export const IMAGE_RULE_TYPES = Object.freeze(['hires-radar', 'thunder-radar', 'tsunami-map', 'weather-map', 'earthquake-map', 'eew-map', 'warning-table', 'warning-timeseries', 'upcoming-rain', 'himawari', 'weather-distribution', 'amedas', 'volcano', 'typhoon', 'record-heavy-rain']);
 export const IMAGE_RULE_TYPE_SET = new Set(IMAGE_RULE_TYPES);
 // Types that need a home server and AWS Lambda that know them (SUPPORTER_IMAGE_RULES_V2_ENABLED).
 export const IMAGE_RULE_TYPES_V2 = Object.freeze(['eew-map', 'warning-table', 'warning-timeseries']);
 // Type name used in the delivery snapshot: the home servers and the AWS validator only know warning-table
 // (an unknown type rejects the WHOLE snapshot), where the time series is tables: ['timeseries'].
-export const deliveredImageType = type => type === 'warning-timeseries' ? 'warning-table' : type;
+export const deliveredImageType = type => type === 'warning-timeseries' ? 'warning-table' : type === 'thunder-radar' ? 'hires-radar' : type;
 const V2_TYPE_SET = new Set(IMAGE_RULE_TYPES_V2);
 export const IMAGE_RULE_TYPE_OPTIONS = Object.freeze([
  ['hires-radar', '雨雲レーダー（高解像度版）'],
+ ['thunder-radar', '雷レーダー'],
  ['tsunami-map', '津波警報・注意報・津波観測（地図・表）'],
  ['weather-map', '気象警報・注意報の地図'],
  ['earthquake-map', '地震情報（図）'],
  ['eew-map', '緊急地震速報（警報）の図'],
  ['warning-table', '気象警報・注意報の表'],
  ['warning-timeseries', '気象警報・注意報の時系列予想'],
+ ['upcoming-rain', '今後の雨'],
+ ['himawari', '気象衛星ひまわり'],
+ ['weather-distribution', '天気分布予報'],
+ ['amedas', 'アメダス'],
+ ['volcano', '火山情報の図'],
+ ['typhoon', '台風の進路予想図'],
+ ['record-heavy-rain', '記録的短時間大雨情報の図'],
 ]);
 // tsunami-map outputs: the map, the tables and the observations can go to different channels by separate rules.
 export const TSUNAMI_MAP_OUTPUTS = Object.freeze([['map', '地図'], ['table', '表（満潮時刻を含む）'], ['observation', '津波観測の表（沖合・沿岸）']]);
@@ -43,6 +51,7 @@ export const HIRES_RADAR_CONDITIONS = Object.freeze([
  ['rainfall-threshold', '1時間降水量が閾値以上'],
 ]);
 export const HIRES_RADAR_THRESHOLDS = Object.freeze([10, 20, 30, 50, 80].map(value => [String(value), `${value}mm/h以上`]));
+export const THUNDER_RADAR_THRESHOLDS = Object.freeze([1, 2, 3, 4].map(value => [String(value), `活動度${value}以上`]));
 // 配信頻度（分）。Plus は選択肢から、Pro（hiresRadarInterval）は10分単位で自由（現在の図 24 時間・予想 12 時間まで）。
 // 選択肢と範囲は自宅の Di/supporter_image_rules.py（RADAR_PLUS_MINUTES ほか）と同じ。
 export const HIRES_RADAR_INTERVALS = Object.freeze([['30', '30分ごと'], ['60', '1時間ごと'], ['180', '3時間ごと'], ['360', '6時間ごと'], ['720', '12時間ごと']]);
@@ -81,6 +90,7 @@ export const EARTHQUAKE_MAP_PRODUCTS = Object.freeze([
  ['VXSE52', '震源に関する情報'],
  ['VXSE53', '震源・震度に関する情報（各地の震度）'],
  ['VXSE62', '長周期地震動に関する観測情報'],
+ ['EIM', '推計震度分布'],
 ]);
 // Pro: 長周期地震動階級のしきい値（VXSE62 だけに効き、震度のしきい値と OR）。Di/supporter_image_rules.py minLgInt と同じ値。
 export const EARTHQUAKE_MAP_LG_CLASSES = Object.freeze([
@@ -116,6 +126,7 @@ const PRODUCTS = WEATHER_MAP_PRODUCTS.map(([id]) => id);
 const PRODUCT_SET = new Set(PRODUCTS);
 const SEVERITIES = new Set(WEATHER_MAP_SEVERITIES.map(([id]) => id));
 const EQ_PRODUCTS = EARTHQUAKE_MAP_PRODUCTS.map(([id]) => id);
+const ESTIMATED_INTENSITY_PRODUCT = 'EIM';
 // Legacy hidden option: VXSE43（緊急地震速報（警報））inside earthquake-map. Never offered any more
 // (use the eew-map type); kept valid so rules saved with it keep working (needs eewMap).
 const EEW_WARNING_PRODUCT = 'VXSE43';
@@ -139,6 +150,18 @@ export function imageRulesV2Enabled(env) {
  return clean(env?.SUPPORTER_IMAGE_RULES_V2_ENABLED) === '1';
 }
 
+export function thunderRadarEnabled(env) {
+ return clean(env?.SUPPORTER_THUNDER_RADAR_ENABLED).toLowerCase() === 'true';
+}
+
+export function estimatedIntensityEnabled(env) {
+ return clean(env?.SUPPORTER_ESTIMATED_INTENSITY_ENABLED).toLowerCase() === 'true';
+}
+
+export function extraImageTypesEnabled(env) {
+ return clean(env?.SUPPORTER_IMAGE_OPTIONS_ENABLED).toLowerCase() === 'true';
+}
+
 export function isImageRuleType(type) {
  return IMAGE_RULE_TYPE_SET.has(clean(type));
 }
@@ -147,15 +170,18 @@ export function isImageRuleV2Type(type) {
  return V2_TYPE_SET.has(clean(type));
 }
 
-export function imageRuleOptions(v2 = false) {
+export function imageRuleOptions(v2 = false, availability = {}) {
+ const thunder = availability.thunderRadar === true;
+ const extraImages = availability.extraImages === true;
  return {
-  imageRuleTypes: v2 ? IMAGE_RULE_TYPE_OPTIONS : IMAGE_RULE_TYPE_OPTIONS.filter(([id]) => !V2_TYPE_SET.has(id)),
+  imageRuleTypes: IMAGE_RULE_TYPE_OPTIONS.filter(([id]) => (v2 || !V2_TYPE_SET.has(id)) && (id !== 'thunder-radar' || thunder) && (!['upcoming-rain','himawari','weather-distribution','amedas','volcano','typhoon','record-heavy-rain'].includes(id) || extraImages)),
   tsunamiMapOutputs: TSUNAMI_MAP_OUTPUTS,
   warningTableKinds: WARNING_TABLE_KINDS.filter(([id]) => id !== 'timeseries'),
   warningTableDeliverOn: WARNING_TABLE_DELIVER_ON,
   imageRegions: IMAGE_REGION_IDS,
   hiresRadarConditions: HIRES_RADAR_CONDITIONS,
   hiresRadarThresholds: HIRES_RADAR_THRESHOLDS,
+  thunderRadarThresholds: THUNDER_RADAR_THRESHOLDS,
   hiresRadarIntervals: HIRES_RADAR_INTERVALS,
   hiresRadarLimits: HIRES_RADAR_LIMITS,
   hiresRadarContents: HIRES_RADAR_CONTENTS,
@@ -163,7 +189,7 @@ export function imageRuleOptions(v2 = false) {
   weatherMapDefaultProducts: WEATHER_MAP_DEFAULT_PRODUCTS,
   weatherMapSeverities: WEATHER_MAP_SEVERITIES,
   maxWeatherMunicipalities: MAX_WEATHER_MUNICIPALITIES,
-  earthquakeMapProducts: EARTHQUAKE_MAP_PRODUCTS,
+  earthquakeMapProducts: EARTHQUAKE_MAP_PRODUCTS.filter(([id]) => id !== ESTIMATED_INTENSITY_PRODUCT || availability.estimatedIntensity === true),
   earthquakeMapIntensities: EARTHQUAKE_MAP_INTENSITIES,
   earthquakeMapLgClasses: EARTHQUAKE_MAP_LG_CLASSES,
   earthquakeMapRegions: EARTHQUAKE_MAP_REGION_IDS,
@@ -207,11 +233,14 @@ function earthquakeIntensity(value, message) {
 }
 
 // earthquake-map fields. `region` is not used by the home server for this type; it is fixed to "all".
-function normalizeEarthquakeMapFields(rule, limits, catalogue) {
- let products = [...EQ_PRODUCTS];
+function normalizeEarthquakeMapFields(rule, limits, catalogue, availability) {
+ const estimatedIntensity = availability?.estimatedIntensity === true;
+ const currentProducts = EQ_PRODUCTS.filter(id => id !== ESTIMATED_INTENSITY_PRODUCT || estimatedIntensity);
+ let products = [...currentProducts];
  if (rule?.products !== undefined && rule?.products !== null) {
   const requested = Array.isArray(rule.products) ? rule.products.map(clean) : [];
   if (!requested.length || requested.some(id => !EQ_PRODUCT_SET.has(id))) reject('地震情報（図）で送る情報の種類を1つ以上選択してください。');
+  if (requested.includes(ESTIMATED_INTENSITY_PRODUCT) && !estimatedIntensity) reject('推計震度分布は現在準備中のため保存できません。');
   products = EQ_PRODUCTS_WITH_LEGACY.filter(id => requested.includes(id));
   if (products.includes(EEW_WARNING_PRODUCT) && !hasFeature(limits, 'eewMap')) reject('緊急地震速報（警報）の図は「緊急地震速報（警報）の図」の配信ルールで設定してください。');
  }
@@ -321,46 +350,62 @@ const TYPE_UPGRADE_MESSAGE = Object.freeze({
 
 // Validate the type-specific fields of an image rule against the account's features.
 // `limits` carries the plan features (planFeatures()) merged into supporterLimits().
-export function normalizeImageRuleFields(rule, type, limits = {}, catalogue = null) {
+export function normalizeImageRuleFields(rule, type, limits = {}, catalogue = null, availability = {}) {
  if (!IMAGE_RULE_TYPE_SET.has(type)) reject('情報種別を確認してください。');
  if (!imageTypeAllowed(limits, type)) reject(TYPE_UPGRADE_MESSAGE[type] || 'この画像配信ルールはPlus以上のプランで利用できます。');
- if (type === 'earthquake-map') return normalizeEarthquakeMapFields(rule, limits, catalogue);
+ if (type === 'earthquake-map') return normalizeEarthquakeMapFields(rule, limits, catalogue, availability);
  if (type === 'eew-map') return normalizeEewMapFields(rule, limits);
  if (type === 'warning-table') return normalizeWarningTableFields(rule, limits);
  if (type === 'warning-timeseries') return normalizeWarningTableFields({...rule, tables: ['timeseries']}, limits);
  const region = clean(rule?.region) || 'all';
  if (!REGIONS.has(region)) reject('画像配信の対象地方を確認してください。');
- if (type === 'hires-radar') {
+ if (type === 'hires-radar' || type === 'thunder-radar') {
+  const thunder = type === 'thunder-radar';
+  const label = thunder ? '雷レーダー' : '雨雲レーダー（高解像度版）';
+  const thresholdCondition = thunder ? 'lightning-threshold' : 'rainfall-threshold';
+  const thresholdFeature = thunder ? 'thunderRadarThreshold' : 'hiresRadarThreshold';
+  const intervalFeature = thunder ? 'thunderRadarInterval' : 'hiresRadarInterval';
+  const forecastFeature = thunder ? 'thunderRadarForecast' : 'hiresRadarForecast';
   const radarCondition = clean(rule?.radarCondition) || 'scheduled';
-  if (!['scheduled', 'rainfall-threshold'].includes(radarCondition)) reject('雨雲レーダー（高解像度版）の配信条件を確認してください。');
-  if (radarCondition === 'rainfall-threshold' && !hasFeature(limits, 'hiresRadarThreshold')) reject('雨雲レーダー（高解像度版）の閾値配信はPro以上のプランで利用できます。');
-  const rainbandOnly = bool(rule?.rainbandOnly);
+  if (!['scheduled', thresholdCondition].includes(radarCondition)) reject(`${label}の配信条件を確認してください。`);
+  if (radarCondition === thresholdCondition && !hasFeature(limits, thresholdFeature)) reject(`${label}の閾値配信はPro以上のプラン（または追加オプション）で利用できます。`);
+  const rainbandOnly = !thunder && bool(rule?.rainbandOnly);
   if (rainbandOnly && !hasFeature(limits, 'hiresRadarRainbandOnly')) reject('線状降水帯の解析があるときだけ配信する設定はPlus以上のプランで利用できます。');
   const requestedContents = rule?.radarContents === undefined || rule?.radarContents === null ? ['current'] : (Array.isArray(rule.radarContents) ? rule.radarContents.map(clean) : []);
-  if (!requestedContents.length || requestedContents.some(id => !CONTENT_IDS.includes(id))) reject('雨雲レーダー（高解像度版）で送るもの（現在の図・予想）を1つ以上選択してください。');
+  if (!requestedContents.length || requestedContents.some(id => !CONTENT_IDS.includes(id))) reject(`${label}で送るもの（現在の図・予想）を1つ以上選択してください。`);
   const radarContents = CONTENT_IDS.filter(id => requestedContents.includes(id));
-  if (radarContents.includes('forecast') && !hasFeature(limits, 'hiresRadarForecast')) reject('雨雲レーダー（高解像度版）の予想はPro以上のプランで利用できます。');
+  if (radarContents.includes('forecast') && !hasFeature(limits, forecastFeature)) reject(`${label}の予想はPro以上のプラン（または追加オプション）で利用できます。`);
   const given = value => value !== undefined && value !== null && clean(value) !== '';
   let deliveryIntervalMinutes = 60;
   if (radarContents.includes('current')) {
    if (!given(rule?.deliveryIntervalMinutes) && given(rule?.deliveryIntervalHours)) {
     const hours = Number(clean(rule.deliveryIntervalHours));
-    if (!LEGACY_HOURS.includes(hours)) reject('雨雲レーダー（高解像度版）の配信頻度を確認してください。');
+    if (!LEGACY_HOURS.includes(hours)) reject(`${label}の配信頻度を確認してください。`);
     deliveryIntervalMinutes = hours * 60;
    } else if (given(rule?.deliveryIntervalMinutes)) {
     deliveryIntervalMinutes = radarMinutes(rule.deliveryIntervalMinutes, HIRES_RADAR_LIMITS.max);
-    if (deliveryIntervalMinutes === null) reject('雨雲レーダー（高解像度版）の配信頻度は10分〜24時間（10分単位）で指定してください。');
+    if (deliveryIntervalMinutes === null) reject(`${label}の配信頻度は10分〜24時間（10分単位）で指定してください。`);
    }
-   if (!PLUS_MINUTES.includes(deliveryIntervalMinutes) && !hasFeature(limits, 'hiresRadarInterval')) reject('雨雲レーダー（高解像度版）の配信頻度は30分・1時間・3時間・6時間・12時間から選択してください（自由な指定はPro以上）。');
+   if (!PLUS_MINUTES.includes(deliveryIntervalMinutes) && !hasFeature(limits, intervalFeature)) reject(`${label}の配信頻度は30分・1時間・3時間・6時間・12時間から選択してください（自由な指定はPro以上）。`);
   }
   let forecastIntervalMinutes = 60;
   if (radarContents.includes('forecast') && given(rule?.forecastIntervalMinutes)) {
    forecastIntervalMinutes = radarMinutes(rule.forecastIntervalMinutes, HIRES_RADAR_LIMITS.forecastMax);
-   if (forecastIntervalMinutes === null) reject('雨雲レーダー（高解像度版）の予想の配信頻度は10分〜12時間（10分単位）で指定してください。');
+   if (forecastIntervalMinutes === null) reject(`${label}の予想の配信頻度は10分〜12時間（10分単位）で指定してください。`);
   }
   // 定時配信の送り方（Pro）: edit は送ったメッセージを編集して更新。閾値の配信は編集では通知が鳴らないので常に新しく送る
-  const updateMode = radarCondition === 'scheduled' && clean(rule?.updateMode) === 'edit' ? 'edit' : 'new';
+  const updateMode = !thunder && radarCondition === 'scheduled' && clean(rule?.updateMode) === 'edit' ? 'edit' : 'new';
   if (updateMode === 'edit' && !hasFeature(limits, 'hiresRadarForecast')) reject('雨雲レーダー（高解像度版）の「編集して更新」はPro以上のプランで利用できます。');
+  if (thunder) {
+   let thresholdLevel = null;
+   if (radarCondition === thresholdCondition) {
+    const thresholdText = clean(rule?.thresholdLevel);
+    thresholdLevel = Number(thresholdText);
+    if (!/^[1-4]$/.test(thresholdText)) reject('雷の活動度の閾値は1〜4から選択してください。');
+   }
+   return {region, radarCondition, thresholdLevel, radarContents, deliveryIntervalMinutes,
+    deliveryIntervalHours: legacyHours(deliveryIntervalMinutes), forecastIntervalMinutes};
+  }
   let rainfallThresholdMmPerHour = null;
   if (radarCondition === 'rainfall-threshold') {
    const thresholdText = clean(rule?.rainfallThresholdMmPerHour);
@@ -381,6 +426,9 @@ export function normalizeImageRuleFields(rule, type, limits = {}, catalogue = nu
   const enlargedArea = bool(rule?.enlargedArea) && outputs.includes('map');
   if (enlargedArea && !hasFeature(limits, 'tsunamiEnlarged')) reject('津波の発表地域拡大版はPro以上のプランで利用できます。');
   return {region, ...tsunamiOutputFields(outputs), enlargedArea};
+ }
+ if (['upcoming-rain','himawari','weather-distribution','amedas','volcano','typhoon','record-heavy-rain'].includes(type)) {
+  return {region, ...(type === 'record-heavy-rain' ? {products: ['VPOA50']} : {})};
  }
  if (type !== 'weather-map') reject('情報種別を確認してください。');
  const requested = Array.isArray(rule?.products) ? rule.products.map(clean) : [];
@@ -414,15 +462,17 @@ export function normalizeImageRuleFields(rule, type, limits = {}, catalogue = nu
 // (enlarged tsunami map, municipality detail) are dropped instead.
 // Every returned object carries `tier` (older home servers) and `features` (the owner's sorted
 // feature names; newer home servers check paid options against it instead of tier).
-export function imageRuleSnapshotFields(rule, features, tier) {
- const fields = imageRuleSnapshotFieldsOnly(rule, features, tier);
+export function imageRuleSnapshotFields(rule, features, tier, availability = {}) {
+ const fields = imageRuleSnapshotFieldsOnly(rule, features, tier, availability);
  return fields ? {...fields, features: featureList(features)} : null;
 }
 
-function imageRuleSnapshotFieldsOnly(rule, features, tier) {
+function imageRuleSnapshotFieldsOnly(rule, features, tier, availability) {
  const type = clean(rule?.type);
  if (!IMAGE_RULE_TYPE_SET.has(type) || !tier || !imageTypeAllowed(features, type)) return null;
- if (type === 'earthquake-map') return earthquakeMapSnapshotFields(rule, features, tier);
+ if (type === 'thunder-radar' && availability?.thunderRadar !== true) return null;
+ if (['upcoming-rain','himawari','weather-distribution','amedas','volcano','typhoon','record-heavy-rain'].includes(type) && availability?.extraImages !== true) return null;
+ if (type === 'earthquake-map') return earthquakeMapSnapshotFields(rule, features, tier, availability);
  if (type === 'eew-map') {
   const regions = Array.isArray(rule?.regions) ? rule.regions.map(clean).filter(id => id && id !== 'all') : [];
   if (regions.some(id => !EQ_REGION_SET.has(id))) return null;
@@ -434,24 +484,26 @@ function imageRuleSnapshotFieldsOnly(rule, features, tier) {
  if (type === 'warning-timeseries') return warningTableSnapshotFields({...rule, tables: ['timeseries']}, features, tier);
  const region = REGIONS.has(clean(rule?.region)) ? clean(rule.region) : null;
  if (!region) return null;
- if (type === 'hires-radar') {
-  const threshold = rule?.radarCondition === 'rainfall-threshold';
-  if (threshold && !hasFeature(features, 'hiresRadarThreshold')) return null;
-  const rainbandOnly = rule?.rainbandOnly === true;
+ if (type === 'hires-radar' || type === 'thunder-radar') {
+  const thunder = type === 'thunder-radar';
+  const threshold = rule?.radarCondition === (thunder ? 'lightning-threshold' : 'rainfall-threshold');
+  if (threshold && !hasFeature(features, thunder ? 'thunderRadarThreshold' : 'hiresRadarThreshold')) return null;
+  if (thunder && threshold && (!Number.isInteger(Number(rule?.thresholdLevel)) || Number(rule?.thresholdLevel) < 1 || Number(rule?.thresholdLevel) > 4)) return null;
+  const rainbandOnly = !thunder && rule?.rainbandOnly === true;
   if (rainbandOnly && !hasFeature(features, 'hiresRadarRainbandOnly')) return null;
   // Forecast (Pro) is dropped after a downgrade; a forecast-only rule is suspended, never turned into maps.
-  const radarContents = savedRadarContents(rule).filter(id => id !== 'forecast' || hasFeature(features, 'hiresRadarForecast'));
+  const radarContents = savedRadarContents(rule).filter(id => id !== 'forecast' || hasFeature(features, thunder ? 'thunderRadarForecast' : 'hiresRadarForecast'));
   if (!radarContents.length) return null;
   // A custom interval falls back to the next longer Plus choice (12 hours at most).
   let minutes = savedRadarMinutes(rule);
-  if (!hasFeature(features, 'hiresRadarInterval')) minutes = PLUS_MINUTES.find(value => value >= minutes) || PLUS_MINUTES.at(-1);
+  if (!hasFeature(features, thunder ? 'thunderRadarInterval' : 'hiresRadarInterval')) minutes = PLUS_MINUTES.find(value => value >= minutes) || PLUS_MINUTES.at(-1);
   return {
-   region, tier, linearRainband: rule?.linearRainband === true, rainbandOnly,
-   radarCondition: threshold ? 'rainfall-threshold' : 'scheduled',
-   ...(threshold ? {rainfallThresholdMmPerHour: Number(rule?.rainfallThresholdMmPerHour)} : {}),
+   region, tier, ...(thunder ? {layer: 'lightning'} : {linearRainband: rule?.linearRainband === true, rainbandOnly}),
+   radarCondition: threshold ? (thunder ? 'lightning-threshold' : 'rainfall-threshold') : 'scheduled',
+   ...(threshold ? (thunder ? {thresholdLevel: Number(rule?.thresholdLevel)} : {rainfallThresholdMmPerHour: Number(rule?.rainfallThresholdMmPerHour)}) : {}),
    radarContents, deliveryIntervalMinutes: minutes, deliveryIntervalHours: legacyHours(minutes),
    // Pro でなくなった場合は、毎回新しく配信する
-   ...(!threshold && rule?.updateMode === 'edit' && hasFeature(features, 'hiresRadarForecast') ? {updateMode: 'edit'} : {}),
+   ...(!thunder && !threshold && rule?.updateMode === 'edit' && hasFeature(features, 'hiresRadarForecast') ? {updateMode: 'edit'} : {}),
    ...(radarContents.includes('forecast') ? {forecastIntervalMinutes: radarMinutes(rule?.forecastIntervalMinutes, HIRES_RADAR_LIMITS.forecastMax) ?? 60} : {}),
   };
  }
@@ -464,6 +516,9 @@ function imageRuleSnapshotFieldsOnly(rule, features, tier) {
   }
   if (!outputs.length) return null;
   return {region, tier, ...tsunamiOutputFields(outputs), enlargedArea: rule?.enlargedArea === true && outputs.includes('map') && hasFeature(features, 'tsunamiEnlarged')};
+ }
+ if (['upcoming-rain','himawari','weather-distribution','amedas','volcano','typhoon','record-heavy-rain'].includes(type)) {
+  return {region, tier, ...(type === 'record-heavy-rain' ? {products: ['VPOA50']} : {})};
  }
  const prefecture = clean(rule?.prefecture);
  const municipalities = Array.isArray(rule?.municipalities) ? rule.municipalities.map(clean).filter(Boolean) : [];
@@ -500,9 +555,10 @@ function warningTableSnapshotFields(rule, features, tier) {
  return {region: 'all', tier, tables, regions, deliverOn, showAllAreas: rule?.showAllAreas === true};
 }
 
-function earthquakeMapSnapshotFields(rule, features, tier) {
- const allowedProducts = hasFeature(features, 'eewMap') ? EQ_PRODUCTS_WITH_LEGACY : EQ_PRODUCTS;
- const products = Array.isArray(rule?.products) ? allowedProducts.filter(id => rule.products.includes(id)) : [...EQ_PRODUCTS];
+function earthquakeMapSnapshotFields(rule, features, tier, availability) {
+ const allowedProducts = (hasFeature(features, 'eewMap') ? EQ_PRODUCTS_WITH_LEGACY : EQ_PRODUCTS)
+  .filter(id => id !== ESTIMATED_INTENSITY_PRODUCT || availability?.estimatedIntensity === true);
+ const products = Array.isArray(rule?.products) ? allowedProducts.filter(id => rule.products.includes(id)) : [...allowedProducts.filter(id => id !== EEW_WARNING_PRODUCT)];
  // The home server treats an empty list as "all products"; never send that by accident.
  if (!products.length) return null;
  const minText = clean(rule?.minIntensity);

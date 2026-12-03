@@ -40,6 +40,18 @@ test('the entitlement matrix per standard plan',()=>{
   municipalityScope:[false,false,true], strictMunicipality:[false,false,true],
   complexConditions:[false,false,true], multiDestination:[false,false,true],
   messageTemplate:[false,false,false],
+  // 追加画像は Ultra だけ（Basic・Plus・Pro は追加オプションで加える）
+  thunderRadar:[false,false,false],
+  thunderRadarThreshold:[false,false,false],
+  thunderRadarInterval:[false,false,false],
+  thunderRadarForecast:[false,false,false],
+  upcomingRain:[false,false,false],
+  himawari:[false,false,false],
+  weatherDistribution:[false,false,false],
+  amedas:[false,false,false],
+  volcano:[false,false,false],
+  typhoon:[false,false,false],
+  recordHeavyRain:[false,false,false],
  };
  assert.deepEqual(Object.keys(matrix).sort(),[...FEATURE_NAMES].sort());
  for(const [name,expected] of Object.entries(matrix))assert.deepEqual(['supporter','plus','pro'].map(plan=>yes(plan,name)),expected,name);
