@@ -1173,7 +1173,7 @@ const optionGrid=document.createElement('div');optionGrid.className='billing-opt
 for(const [labelText,input] of [['プラン',plan],['チャンネル追加',channelPacks],['サーバー追加',serverPacks],['ルール追加',rulePacks]]){const label=document.createElement('label');const span=document.createElement('span');span.textContent=labelText;label.append(span,input);optionGrid.append(label);}
 const imageOptionsFieldset=document.createElement('fieldset');imageOptionsFieldset.className='image-option-selection';imageOptionsFieldset.hidden=true;imageOptionsFieldset.dataset.featureGate='imageOptions';
 const imageOptionsLegend=document.createElement('legend');imageOptionsLegend.textContent='画像配信の追加オプション';
-const imageOptionsLead=document.createElement('p');imageOptionsLead.textContent='必要な画像の種類を追加できます。選んだ種類では Pro と同じ機能を利用できます。';
+const imageOptionsLead=document.createElement('p');imageOptionsLead.textContent='必要な画像の種類を追加できます。選んだ種類については、その画像に該当するすべての機能（地方・市区町村などの絞り込み、しきい値、配信間隔など、Pro で使える機能）を利用できます。';
 const imageOptionInputs=new Map();
 const imageOptionList=document.createElement('div');imageOptionList.className='image-option-list';
 for(const option of IMAGE_OPTIONS){
