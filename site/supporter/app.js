@@ -4,6 +4,7 @@ import { PREVIEW_BASE, attachPreview } from './preview-lightbox.js';
 import { creditFirstPayment } from './credit-first.js';
 import {findRuleTargetMismatches,imageRuleTargetSummary,nextCheckboxSelection,normalizeWarningTableSelection} from './rule-targets.js';
 import { CATEGORIES, categoryOf, typeChoices as categorizedTypeChoices } from './rule-categories.js';
+import { buildRuleSummary } from './rule-summary.js';
 
 let session;
 let revision = 0;
@@ -133,7 +134,7 @@ function selectOptions(input, values, current, placeholder) {
 
 // 情報種別を変えた時の初期化（ルールの種別の選択と、文面カスタムの画面の両方から使う）
 function onRuleTypeChanged(rule) {
-  const radar=['hires-radar','thunder-radar'].includes(rule.type);rule.detail = 'all';rule.conditions=[];rule.radarCondition=radar?'scheduled':'all';rule.rainfallThresholdMmPerHour=rule.type==='hires-radar'?'10':'';rule.thresholdLevel=rule.type==='thunder-radar'?'1':'';rule.products=defaultProducts(rule.type);if(isImageType(rule.type)){rule.conditionLogic='and';rule.region='all';rule.regions=[];rule.tables=defaultWarningTables();rule.radarContents=['current'];rule.deliveryIntervalMinutes=60;rule.forecastIntervalMinutes=60;rule.deliverOn='changed';rule.showAllAreas=false;rule.tsunamiOutputs=entitlements.tsunamiMap?[...TSUNAMI_OUTPUT_IDS]:['map'];}
+  const radar=['hires-radar','thunder-radar'].includes(rule.type);rule.detail = 'all';rule.details=['all'];rule.conditions=[];rule.radarCondition=radar?'scheduled':'all';rule.rainfallThresholdMmPerHour=rule.type==='hires-radar'?'10':'';rule.thresholdLevel=rule.type==='thunder-radar'?'1':'';rule.products=defaultProducts(rule.type);if(isImageType(rule.type)){rule.conditionLogic='and';rule.region='all';rule.regions=[];rule.tables=defaultWarningTables();rule.radarContents=['current'];rule.deliveryIntervalMinutes=60;rule.forecastIntervalMinutes=60;rule.deliverOn='changed';rule.showAllAreas=false;rule.tsunamiOutputs=entitlements.tsunamiMap?[...TSUNAMI_OUTPUT_IDS]:['map'];}else{rule.region='all';rule.regions=['all'];}
   rule.template = null;   // 種類が変わると、使える変数が変わるので、文面カスタムは解除する
 }
 
@@ -155,7 +156,7 @@ function field(article, rule, key, label, values, attributes = {}) {
    status(different?'別のサーバーが選択されています。契約中のサーバー数上限を確認してください。':'チャンネルを取得しています…');
    try { await loadChannels(rule.guildId, true); if(!different)status(''); } catch (error) { status(error.message); }
    render();
-  } else if (key === 'type' || key === 'detail' || key === 'intensityMode' || key === 'magnitudeMode' || key === 'conditionLogic' || key === 'radarCondition' || key === 'region' || key === 'prefecture' || key === 'district' || key === 'municipality') {
+  } else if (key === 'type' || key === 'detail' || key === 'intensityMode' || key === 'intensity' || key === 'magnitudeMode' || key === 'magnitudeMin' || key === 'weatherLevel' || key === 'warningLevel' || key === 'conditionLogic' || key === 'radarCondition' || key === 'rainfallThresholdMmPerHour' || key === 'region' || key === 'prefecture' || key === 'district' || key === 'municipality') {
    if (key === 'type') onRuleTypeChanged(rule);
    if (key === 'region') {rule.prefecture='all';rule.district='all';rule.municipality='all';rule.strictMunicipality=false;rule.municipalities=[];}
    if (key === 'prefecture') {rule.district='all';rule.municipality='all';rule.strictMunicipality=false;rule.municipalities=[];}
@@ -163,6 +164,11 @@ function field(article, rule, key, label, values, attributes = {}) {
    if (key === 'municipality' && input.value==='all')rule.strictMunicipality=false;
    render();
   }
+ };
+ if(['magnitudeMin','rainfallThresholdMmPerHour'].includes(key))input.oninput=()=>{
+  rule[key]=input.value;
+  const summary=article.closest?.('article.rule')?.querySelector('.rule-live-summary');
+  if(summary)summary.textContent=ruleSummaryText(rule);
  };
  wrapper.append(caption,input);
  article.append(wrapper);
@@ -186,6 +192,9 @@ function channelField(article, rule) {
   if (!choices.length) selectOptions(input, [], '', '利用可能なチャンネルがありません');
   else if (!choices.some(([id]) => id === rule.channelId)) selectOptions(input, choices, '', 'チャンネルを選択');
  }
+}
+
+function channelRefreshButton(rule) {
  const refresh = document.createElement('button');
  refresh.type = 'button';
  refresh.className = 'secondary channel-refresh';
@@ -196,16 +205,20 @@ function channelField(article, rule) {
   render();
   status('チャンネル一覧を更新しました。');
  });
- article.append(refresh);
- if (entitlements.messageTemplate && TEMPLATE_TYPES.includes(rule.type)) {
+ return refresh;
+}
+
+function templateButton(rule) {
+ // 種別を未選択（ルールを追加した直後など）のときも出す。画像の種別では出さない
+ if (entitlements.messageTemplate && (!rule.type || TEMPLATE_TYPES.includes(rule.type)) && !isImageType(rule.type)) {
   const custom = document.createElement('button');
   custom.type = 'button';
   custom.className = 'secondary template-open';
   custom.textContent = rule.template ? '文面のカスタムを編集（別タブ）' : '文面をカスタム（別タブ）';
   custom.onclick = () => openTemplateEditor(rule);
-  article.append(custom);
-  if (rule.template) article.append(templateSummary(rule.template));
+  return custom;
  }
+ return null;
 }
 
 const TEMPLATE_TYPES = ['earthquake', 'eew', 'tsunami', 'weather'];
@@ -244,7 +257,7 @@ function openTemplateEditor(rule) {
    window.removeEventListener('message', onMessage);
    const next = event.data;
    if (TEMPLATE_TYPES.includes(next.ruleType) && next.ruleType !== rule.type) { rule.type = next.ruleType; onRuleTypeChanged(rule); }
-   if (typeof next.detail === 'string') rule.detail = next.detail;
+   if (typeof next.detail === 'string') { rule.detail = next.detail; rule.details = [next.detail]; }
    rule.template = next.template || null;
    tab.close();
    render();
@@ -308,14 +321,20 @@ function normalizeRule(rule) {
  let type = TYPES.some(([value]) => value === rule.type) || isImageType(rule.type) ? rule.type : 'earthquake';
  // 時系列だけの表のルールは、独立した種類（時系列予想）として開く
  if(type==='warning-table'&&Array.isArray(rule.tables)&&rule.tables.length===1&&rule.tables[0]==='timeseries')type='warning-timeseries';
- const detail = type === 'eew' && rule.detail === 'intensity-change' ? 'forecast' : (rule.detail || 'all');
+ const oldDetail = type === 'eew' && rule.detail === 'intensity-change' ? 'forecast' : (rule.detail || 'all');
+ const details = isImageType(type) ? [] : [...new Set((Array.isArray(rule.details) && rule.details.length ? rule.details : [oldDetail]).map(value=>type==='eew'&&value==='intensity-change'?'forecast':String(value)).filter(Boolean))];
+ const oldRegion = rule.region || 'all';
+ const regions = isImageType(type)
+  ? (Array.isArray(rule.regions)?rule.regions.map(String).filter(id=>id&&id!=='all'):[])
+  : [...new Set((Array.isArray(rule.regions)&&rule.regions.length?rule.regions:[oldRegion]).map(String).filter(Boolean))];
  return {
   ...rule,
   groupId: typeof rule.groupId === 'string' && /^[0-9a-zA-Z-]{1,64}$/.test(rule.groupId) ? rule.groupId : undefined,
   type,
-  detail,
+  detail: details[0] || oldDetail,
+  details,
   sendFinalReport:rule.sendFinalReport!==false,
-  region: rule.region || 'all',
+  region: regions[0] || oldRegion,
   prefecture: rule.prefecture || 'all',
   district: rule.district || 'all',
   municipality: rule.municipality || 'all',
@@ -333,8 +352,8 @@ function normalizeRule(rule) {
   includeTables: rule.includeTables!==false,
   enlargedArea: rule.enlargedArea===true,
   products: Array.isArray(rule.products)&&rule.products.length?rule.products.filter(id=>(type==='earthquake-map'?EARTHQUAKE_MAP_LEGACY_PRODUCT_IDS:WEATHER_MAP_PRODUCT_IDS).includes(id)):defaultProducts(type),
-  // eew-map / warning-table: selected image regions (no "all"); warning-table: tables and timing.
-  regions: Array.isArray(rule.regions)?rule.regions.map(String).filter(id=>id&&id!=='all'):[],
+  // 画像ルールでは従来どおり画像対象地方、非画像ルールでは複数対象地方を保持する。
+  regions,
   tables: Array.isArray(rule.tables)&&rule.tables.length?rule.tables.filter(id=>id in WARNING_TABLE_FEATURES):defaultWarningTables(),
   deliverOn: rule.deliverOn==='every'?'every':'changed',
   showAllAreas: rule.showAllAreas===true,
@@ -827,6 +846,35 @@ function imageRuleFields(article,rule){
  previewImages(box,rulePreviews(rule));
 }
 
+function ruleRow(article, className) {
+ const row=document.createElement('div');row.className=`rule-form-row ${className}`;article.append(row);return row;
+}
+
+function multiChoiceField(container,rule,key,singleKey,label,choices,onUpdate) {
+ let current=Array.isArray(rule[key])&&rule[key].length?rule[key]:[rule[singleKey]||'all'];
+ return multiSelectDropdown(container,label,choices,current,next=>{
+  let selected=[...new Set(next)];
+  if(selected.includes('all')&&selected.length>1)selected=current.includes('all')?selected.filter(value=>value!=='all'):['all'];
+  if(!selected.length)selected=['all'];
+  rule[key]=selected;rule[singleKey]=selected[0];
+  onUpdate?.(selected,current);
+  render();
+ },60);
+}
+
+function ruleSummaryText(rule) {
+ return buildRuleSummary(rule,{
+  regions:options.regions,details:detailOptions(rule.type),intensities:INTENSITIES,
+  radarConditions:options.rainRadarConditions,weatherLevels:options.weatherLevels,warningLevels:options.warningLevels,
+ });
+}
+
+function ruleSummary(rule) {
+ const summary=document.createElement('p');summary.className='rule-live-summary';summary.setAttribute('aria-live','polite');
+ summary.textContent=ruleSummaryText(rule);
+ return summary;
+}
+
 function render() {
  $('rules').replaceChildren();
  if(!hasConfigurableContract)return;
@@ -839,44 +887,55 @@ function render() {
   heading.textContent = isChild ? `同じ送信先の追加の情報種別${target?` — ${target}`:''}` : `通知ルール ${index + 1}${target?` — ${target}`:''}`;
   article.append(heading);
   if (!isChild) {
-   field(article, rule, 'name', 'ルール名', null, {maxlength:'80'});
-   field(article, rule, 'guildId', 'サーバー', session.guilds.map(guild => [guild.id, guild.name]));
+   const primaryRow=ruleRow(article,'rule-row-primary');
+   field(primaryRow, rule, 'name', 'ルール名', null, {maxlength:'80'});
+   primaryRow.append(channelRefreshButton(rule));
+   const custom=templateButton(rule);if(custom)primaryRow.append(custom);
+   const destinationRow=ruleRow(article,'rule-row-destination');
+   field(destinationRow, rule, 'guildId', 'サーバー名', session.guilds.map(guild => [guild.id, guild.name]));
+   channelField(destinationRow, rule);
    if(index>0&&rules[0]?.guildId&&rule.guildId!==rules[0].guildId){
     const warning=document.createElement('p');warning.className='server-warning';warning.setAttribute('role','alert');
     const used=new Set(rules.slice(0,index+1).map(item=>item.guildId).filter(Boolean)).size;
     warning.textContent=`別サーバーを使用しています（${used}/${entitlements.servers}サーバー）。上限を超える場合はサーバー追加オプションが必要です。`;
-    article.append(warning);
+    destinationRow.append(warning);
    }
-   channelField(article, rule);
   }
   const available = typeChoices(rule);
   const currentCategory = categoryOf(rule.type);
-  const catInput = field(article, { category: currentCategory }, 'category', '大枠', CATEGORIES.map(c => [c.id, c.name]));
+  const typeRow=ruleRow(article,'rule-row-type');
+  const catInput = field(typeRow, { category: currentCategory }, 'category', '大枠', CATEGORIES.map(c => [c.id, c.name]));
   catInput.onchange = () => {
    const choices = categorizedTypeChoices(catInput.value, available).filter(c => !c[2]);
    // 選べる種類が無い大枠（すべて準備中）は、今のルールを変えずに知らせる
    if (!choices.length) { catInput.value = currentCategory; status('この大枠の情報はすべて準備中です。公開までお待ちください。'); return; }
    rule.type = choices[0][0];
-   const radar=['hires-radar','thunder-radar'].includes(rule.type);rule.detail = 'all';rule.conditions=[];rule.radarCondition=radar?'scheduled':'all';rule.rainfallThresholdMmPerHour=rule.type==='hires-radar'?'10':'';rule.thresholdLevel=rule.type==='thunder-radar'?'1':'';rule.products=defaultProducts(rule.type);if(isImageType(rule.type)){rule.conditionLogic='and';rule.region='all';rule.regions=[];rule.tables=defaultWarningTables();rule.radarContents=['current'];rule.deliveryIntervalMinutes=60;rule.forecastIntervalMinutes=60;rule.deliverOn='changed';rule.showAllAreas=false;rule.tsunamiOutputs=entitlements.tsunamiMap?[...TSUNAMI_OUTPUT_IDS]:['map'];}
+   onRuleTypeChanged(rule);
    render();
   };
-  field(article, rule, 'type', '情報種別', categorizedTypeChoices(currentCategory, available));
+  field(typeRow, rule, 'type', '情報種別', categorizedTypeChoices(currentCategory, available));
   if(isImageType(rule.type)){
    imageRuleFields(article,rule);
    article.append(removeButton(rule));
    $('rules').append(article);
    return;
   }
-  if(rule.type!=='rain-radar')field(article, rule, 'detail', '詳細', detailOptions(rule.type));
-  if(entitlements.complexConditions)field(article, rule, 'conditionLogic', '条件の組み合わせ', [['and','すべて満たす（AND）'],['or','いずれかを満たす（OR）']]);
+  const selectionRow=ruleRow(article,'rule-row-selection');
+  if(rule.type!=='rain-radar')multiChoiceField(selectionRow,rule,'details','detail','詳細（複数選択可）',detailOptions(rule.type));
+  multiChoiceField(selectionRow,rule,'regions','region','対象地方（複数選択可）',options.regions,()=>{
+   rule.prefecture='all';rule.district='all';rule.municipality='all';rule.strictMunicipality=false;rule.municipalities=[];
+  });
+  const geoFields=document.createElement('div');geoFields.className='rule-geo-fields';selectionRow.append(geoFields);
+  if(rule.regions.length===1)geoScopeFields(geoFields,rule);
+  else helpNote(geoFields,'複数の地方を選択した場合、都道府県・市区町村は指定できません。');
+  if(entitlements.complexConditions){const logicRow=ruleRow(article,'rule-row-logic');field(logicRow, rule, 'conditionLogic', '条件の組み合わせ（AND/OR）', [['and','すべて満たす（AND）'],['or','いずれかを満たす（OR）']]);}
   if (rule.type === 'eew'){
-   const finalSelect=field(article,{sendFinalReport:String(rule.sendFinalReport!==false)},'sendFinalReport','最終報',[['true','送信する'],['false','予想最大震度が変わらない最終報は省略する']]);
+   const eewRow=ruleRow(article,'rule-row-eew');
+   const finalSelect=field(eewRow,{sendFinalReport:String(rule.sendFinalReport!==false)},'sendFinalReport','最終報',[['true','送信する'],['false','予想最大震度が変わらない最終報は省略する']]);
    finalSelect.onchange=()=>{rule.sendFinalReport=finalSelect.value==='true';};
-   if(rule.detail==='warning')field(article, rule, 'eewWarningAreaMode', '警報地方の条件', options.eewWarningAreaModes);
+   if(rule.details.includes('warning'))field(eewRow, rule, 'eewWarningAreaMode', '警報地方の条件', options.eewWarningAreaModes);
   }
   const conditionFields=document.createElement('div');conditionFields.className='rule-condition-fields';
-  field(conditionFields, rule, 'region', '対象地方', options.regions);
-  geoScopeFields(conditionFields,rule);
   if (rule.type === 'rain-radar') {
    field(conditionFields, rule, 'radarCondition', '配信条件', entitlements.rainfallThreshold?options.rainRadarConditions:options.rainRadarConditions.filter(([id])=>id!=='rainfall-threshold'));
    if(!entitlements.rainfallThreshold){
@@ -889,8 +948,8 @@ function render() {
    if(rule.radarCondition==='rainfall-threshold'&&entitlements.rainfallThreshold)field(conditionFields, rule, 'rainfallThresholdMmPerHour', '1時間降水量の閾値（mm/h・最大20）', null, {inputmode:'decimal',min:'0.1',max:'20',step:'0.1'});
    field(conditionFields, rule, 'deliveryIntervalHours', '配信頻度', options.rainRadarIntervals);
   } else if (rule.type === 'weather') {
-   if (WEATHER_ALERT_DETAILS.has(rule.detail)) field(conditionFields, rule, 'weatherLevel', '警戒レベル', options.weatherLevels);
-   if (WEATHER_WARNING_DETAILS.has(rule.detail)) field(conditionFields, rule, 'warningLevel', '警報・注意報', options.warningLevels);
+   if (rule.details.some(detail=>WEATHER_ALERT_DETAILS.has(detail))) field(conditionFields, rule, 'weatherLevel', '警戒レベル', options.weatherLevels);
+   if (rule.details.some(detail=>WEATHER_WARNING_DETAILS.has(detail))) field(conditionFields, rule, 'warningLevel', '警報・注意報', options.warningLevels);
   } else if (rule.type === 'earthquake' || rule.type === 'eew') {
    const intensityRow=document.createElement('div');intensityRow.className='intensity-condition-row';
    field(intensityRow, rule, 'intensityMode', '震度の通知条件', options.thresholdModes);
@@ -903,6 +962,8 @@ function render() {
   }
   article.append(conditionFields);
   if(entitlements.complexConditions)additionalConditionsField(article,rule);
+  if(rule.template)article.append(templateSummary(rule.template));
+  article.append(ruleSummary(rule));
   const actions = document.createElement('div');
   actions.className = 'rule-actions';
   actions.append(removeButton(rule));

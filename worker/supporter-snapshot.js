@@ -6,6 +6,17 @@ import { IMAGE_RULE_TYPES, isImageRuleType, isImageRuleV2Type, deliveredImageTyp
 import { developerSubscriptionSummary, isSupporterDeveloper, supporterDeveloperIds } from './supporter-developer.js';
 export const ACTIVE_SUBSCRIPTION_STATUSES = new Set(['active', 'trialing', 'past_due', 'unpaid', 'paused']);
 const ALLOWED_RULE_TYPES = new Set(['earthquake', 'eew', 'tsunami', 'weather', 'rain-radar', ...IMAGE_RULE_TYPES]);
+const REGION_IDS = new Set(['all','hokkaido','tohoku','kanto-koshin','hokuriku','tokai','kinki','chugoku','shikoku','kyushu-north','kyushu-south-amami','okinawa']);
+const DETAIL_IDS = Object.freeze({
+    earthquake:new Set(['all','intensity-flash','hypocenter','hypocenter-intensity','long-period','distant-earthquake','hypocenter-update']),
+    eew:new Set(['all','forecast','warning']),
+    tsunami:new Set(['all','warning-advisory-forecast','tide-arrival','offshore-observation','observation']),
+    weather:new Set(['all','heavy-rain-level','landslide-level','storm-surge-level','storm-blizzard-warning','wave-warning','heavy-snow-warning','other-advisory','tornado','record-short-rain','designated-river','heatstroke','early-weather','general-weather','typhoon','weather-disaster','linear-rainband','significant-snow','weather-commentary','tide-commentary']),
+    'rain-radar':new Set(['all']),
+});
+const WEATHER_ALERT_DETAILS = new Set(['heavy-rain-level','landslide-level','storm-surge-level']);
+const WEATHER_WARNING_DETAILS = new Set(['storm-blizzard-warning','wave-warning','heavy-snow-warning','other-advisory']);
+const MAX_RULE_COMBINATIONS = 60;
 const SNAPSHOT_TTL_SECONDS = 30 * 60 * 60;
 const MAX_RULES = 10_000;
 const MAX_RESPONSE_BYTES = 128 * 1024;
@@ -34,11 +45,33 @@ function rulesFromSettings(settingsJson) {
         const value = JSON.parse(settingsJson || '{}');
         return Array.isArray(value?.rules) ? value.rules.filter(rule => clean(rule?.detail) !== 'flood-level').map(rule => ({
             ...rule,
+            details: (Array.isArray(rule?.details) && rule.details.length ? rule.details : [rule?.detail || 'all']).map(clean).filter(detail=>detail&&detail!=='flood-level'),
+            regions: isImageRuleType(rule?.type) ? rule?.regions : (Array.isArray(rule?.regions) && rule.regions.length ? rule.regions : [rule?.region || 'all']).map(clean).filter(Boolean),
             conditions: Array.isArray(rule?.conditions) ? rule.conditions.filter(condition => !(clean(condition?.kind) === 'detail' && clean(condition?.value) === 'flood-level')) : rule?.conditions,
         })) : [];
     } catch {
         return [];
     }
+}
+
+export function expandSupporterRule(rule) {
+    if (!rule || isImageRuleType(rule.type) || !DETAIL_IDS[rule.type]) return [rule];
+    const details=[...new Set((Array.isArray(rule.details)&&rule.details.length?rule.details:[rule.detail||'all']).map(clean).map(value=>rule.type==='eew'&&value==='intensity-change'?'forecast':value).filter(Boolean))];
+    const regions=[...new Set((Array.isArray(rule.regions)&&rule.regions.length?rule.regions:[rule.region||'all']).map(clean).filter(Boolean))];
+    if(!details.length||!regions.length||details.length*regions.length>MAX_RULE_COMBINATIONS)return [];
+    if(details.includes('all')&&details.length>1||regions.includes('all')&&regions.length>1)return [];
+    if(details.some(value=>!DETAIL_IDS[rule.type].has(value))||regions.some(value=>!REGION_IDS.has(value)))return [];
+    if(regions.length>1&&['prefecture','district','municipality'].some(key=>rule[key]&&rule[key]!=='all'))return [];
+    return details.flatMap(detail=>regions.map(region=>{
+        const expanded={...rule,detail,region};
+        delete expanded.details;delete expanded.regions;
+        if(rule.type==='weather'){
+            if(!WEATHER_ALERT_DETAILS.has(detail))expanded.weatherLevel='';
+            if(!WEATHER_WARNING_DETAILS.has(detail))expanded.warningLevel='';
+        }
+        if(rule.type==='eew'&&detail!=='warning')expanded.eewWarningAreaMode='';
+        return expanded;
+    }));
 }
 
 function normalizedRule(rule, id) {
@@ -116,9 +149,12 @@ export async function buildSupporterSnapshot(db, env, loadSubscriptions, nowMs =
             if (!geographicRuleAllowed(rule, geographicAccess)) continue;
             // Do not broaden a Basic contract's previously saved Plus-only threshold.
             if (rule.type==='rain-radar' && rule.radarCondition==='rainfall-threshold' && !rainfallThresholdAllowed) continue;
-            const id = `rule-${await digestPrefix(`${row.discord_user_id}:${Number(row.revision) || 0}:${index + 1}`)}`;
-            const value = normalizedRule(rule, id);
-            if (value) rules.push(value);
+            const expandedRules=expandSupporterRule(rule);
+            for(const [combinationIndex,expanded] of expandedRules.entries()){
+                const id = `rule-${await digestPrefix(`${row.discord_user_id}:${Number(row.revision) || 0}:${index + 1}:${combinationIndex + 1}`)}`;
+                const value = normalizedRule(expanded, id);
+                if (value) rules.push(value);
+            }
         }
         if (developer && rules.length > firstRuleIndex) await recordDeveloperSnapshotAudit(db,row.discord_user_id,Number(row.revision)||0,rules.length-firstRuleIndex);
     }

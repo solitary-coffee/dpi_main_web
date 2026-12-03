@@ -32,6 +32,14 @@ test('Basic cannot save prefecture and Plus can select prefecture only',()=>{
  assert.equal(value.strictMunicipality,false);
 });
 
+test('複数地方でも既存の地理権限を迂回できない',()=>{
+ const multi={...base,regions:['hokkaido','tohoku']};
+ assert.throws(()=>normalizeSupporterRules([multi],guilds,basic,areas),/Plus/u);
+ assert.throws(()=>normalizeSupporterRules([multi],guilds,pro,areas),/複数の地方/u);
+ const broad=normalizeSupporterRules([{...multi,prefecture:'all',district:'all',municipality:'all'}],guilds,basic,areas)[0];
+ assert.deepEqual(broad.regions,['hokkaido','tohoku']);
+});
+
 test('Pro and eligible custom can select city-only content, locality validation fails closed',()=>{
  assert.throws(()=>normalizeSupporterRules([{...base,strictMunicipality:true}],guilds,plus,areas),/Pro/);
  assert.equal(normalizeSupporterRules([{...base,strictMunicipality:true}],guilds,pro,areas)[0].strictMunicipality,true);

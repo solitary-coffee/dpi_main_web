@@ -92,7 +92,17 @@ test('警報・注意報系だけ警報条件を保存する', () => {
 test('既存ルールは詳細未設定ならすべてとして扱う', () => {
  const normalized=normalizeSupporterRules([base],guilds)[0];
  assert.equal(normalized.detail,'all');
+ assert.deepEqual(normalized.details,['all']);
+ assert.deepEqual(normalized.regions,['hokkaido']);
  assert.equal(normalized.weatherLevel,'');
+});
+
+test('旧単一値を配列へ移行し、複数の詳細と地方を1ルールとして保存する',()=>{
+ const rule={...base,type:'earthquake',detail:'intensity-flash',region:'hokkaido',details:['intensity-flash','hypocenter'],regions:['hokkaido','tohoku'],intensityMode:'all',magnitudeMode:'all'};
+ const [normalized]=normalizeSupporterRules([rule],guilds);
+ assert.deepEqual([normalized.detail,normalized.details,normalized.region,normalized.regions],['intensity-flash',['intensity-flash','hypocenter'],'hokkaido',['hokkaido','tohoku']]);
+ assert.throws(()=>normalizeSupporterRules([{...rule,regions:['all','tohoku']}],guilds),/同時に選択できません/u);
+ assert.throws(()=>normalizeSupporterRules([{...rule,details:EARTHQUAKE_DETAILS.slice(1).map(([id])=>id),regions:SUPPORTER_REGIONS.slice(1).map(([id])=>id)}],guilds),/60通り/u);
 });
 
 test('地震ルールは閾値選択時だけ震度とマグニチュード下限を保持する', () => {

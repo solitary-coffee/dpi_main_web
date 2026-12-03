@@ -63,12 +63,13 @@ test('管理画面のカスタム契約の機能一覧は、Ultra の機能に�
  assert.match(app, /PLAN_TAG=\{[^}]*ultra:'Ultra'/);
 });
 
-test('文面カスタム：ルール画面のチャンネル再取得の横にボタン、別タブで開く、反映後はそのまま保存、ルール画面では編集不可', async () => {
+test('文面カスタム：ルール名の行に再取得と並べ、別タブで開き、反映後はそのまま保存する', async () => {
  const fs = await import('node:fs/promises');
  const [app, editor, page, css] = await Promise.all(['supporter/app.js', 'supporter/message-template-app.js', 'supporter/message-template.html', 'supporter/message-template.css']
   .map(name => fs.readFile(new URL('../site/' + name, import.meta.url), 'utf8')));
- // ボタンは「チャンネルを再取得」の直後に置く（古い、ルール下部のボタンは無い）
- assert.match(app, /article\.append\(refresh\);\s*if \(entitlements\.messageTemplate && TEMPLATE_TYPES\.includes\(rule\.type\)\) \{\s*const custom = document\.createElement\('button'\)/u);
+ // ルール名・チャンネル再取得・文面カスタムを同じ先頭行に置く
+ assert.match(app, /field\(primaryRow, rule, 'name'[\s\S]*primaryRow\.append\(channelRefreshButton\(rule\)\);\s*const custom=templateButton\(rule\);if\(custom\)primaryRow\.append\(custom\)/u);
+ assert.match(app, /\(!rule\.type \|\| TEMPLATE_TYPES\.includes\(rule\.type\)\) && !isImageType\(rule\.type\)/u);   // 種別が未選択でも出す
  assert.doesNotMatch(app, /actions\.append\(customBtn\)/u);
  // 別タブ（ウィンドウの大きさの指定なし）
  assert.match(app, /window\.open\('\/site\/supporter\/message-template\.html', '_blank'\)/u);
