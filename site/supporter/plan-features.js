@@ -1,3 +1,5 @@
+import { IMAGE_OPTIONS, optionNeeded } from './image-options.js';
+
 // Single source of truth for paid-plan feature flags.
 // Imported by the Worker (worker/supporter-billing.js, supporter-geo.js, supporter.js,
 // supporter-custom.js, supporter-snapshot.js, supporter-image-rules.js), by the dashboard
@@ -7,7 +9,7 @@ export const ACTIVE_PLAN_STATUSES = Object.freeze(['active', 'trialing', 'past_d
 // Custom contracts keep their features while past_due/unpaid, like the standard plans: delivery stops at
 // 0:00 JST on the 1st of the next month (supporter_dunning), not at the failed payment.
 const PLAN_RANK = Object.freeze({supporter: 0, plus: 1, pro: 2, ultra: 3});
-// ultra は開発者アカウント専用（購入・公開カタログには出さない）。追加画像の機能は定義され次第ここに加える。
+// ultra は通常は開発者アカウント専用。公開時だけ購入カタログに出す。
 
 // Every grantable feature. `plan` = the cheapest standard plan that includes it
 // (supporter = Basic). `requires` = at least one of these must also be granted
@@ -23,6 +25,7 @@ export const FEATURE_SECTIONS = Object.freeze([
  ['hires-radar', '雨雲レーダー（高解像度版）'],
  ['tsunami-map', '津波警報・注意報・津波観測（地図・表）'],
  ['earthquake-map', '地震情報（図）'],
+ ['extra-images', '追加画像'],
 ]);
 export const FEATURE_DEFINITIONS = Object.freeze([
  {name: 'messageTemplate', section: 'message-template', plan: 'ultra', label: '配信文面のカスタム（テキスト・embed・変数・ロールメンション）'},
@@ -58,6 +61,18 @@ export const FEATURE_DEFINITIONS = Object.freeze([
  // --- earthquake-map: 地震情報の図 ---
  {name: 'earthquakeMap', section: 'earthquake-map', plan: 'plus', label: 'すべての地震情報（種類を選択）'},
  {name: 'earthquakeMapFilter', section: 'earthquake-map', plan: 'pro', label: '震度・長周期地震動階級のしきい値と地図の中心の指定', requires: ['earthquakeMap']},
+ // --- Ultra standard images / add-ons for every paid plan ---
+ {name: 'thunderRadar', section: 'extra-images', plan: 'ultra', label: '雷レーダー'},
+ {name: 'thunderRadarThreshold', section: 'extra-images', plan: 'ultra', label: '雷活動度のしきい値', requires: ['thunderRadar']},
+ {name: 'thunderRadarInterval', section: 'extra-images', plan: 'ultra', label: '雷レーダーの配信頻度を自由に指定', requires: ['thunderRadar']},
+ {name: 'thunderRadarForecast', section: 'extra-images', plan: 'ultra', label: '雷レーダーの予想', requires: ['thunderRadar']},
+ {name: 'upcomingRain', section: 'extra-images', plan: 'ultra', label: '今後の雨'},
+ {name: 'himawari', section: 'extra-images', plan: 'ultra', label: '気象衛星ひまわり'},
+ {name: 'weatherDistribution', section: 'extra-images', plan: 'ultra', label: '天気分布予報'},
+ {name: 'amedas', section: 'extra-images', plan: 'ultra', label: 'アメダス'},
+ {name: 'volcano', section: 'extra-images', plan: 'ultra', label: '火山情報の図'},
+ {name: 'typhoon', section: 'extra-images', plan: 'ultra', label: '台風の進路予想図'},
+ {name: 'recordHeavyRain', section: 'extra-images', plan: 'ultra', label: '記録的短時間大雨情報の図'},
 ].map(item => Object.freeze({...item, requires: Object.freeze(item.requires || [])})));
 
 export const FEATURE_NAMES = Object.freeze(FEATURE_DEFINITIONS.map(item => item.name));
@@ -73,6 +88,14 @@ export const IMAGE_TYPE_FEATURES = Object.freeze({
  'earthquake-map': Object.freeze(['earthquakeMap']),
  'warning-table': Object.freeze(['warningTableNational', 'warningTableRegional']),
  'warning-timeseries': Object.freeze(['warningTableTimeseries']),
+ 'thunder-radar': Object.freeze(['thunderRadar']),
+ 'upcoming-rain': Object.freeze(['upcomingRain']),
+ 'himawari': Object.freeze(['himawari']),
+ 'weather-distribution': Object.freeze(['weatherDistribution']),
+ 'amedas': Object.freeze(['amedas']),
+ 'volcano': Object.freeze(['volcano']),
+ 'typhoon': Object.freeze(['typhoon']),
+ 'record-heavy-rain': Object.freeze(['recordHeavyRain']),
 });
 const IMAGE_BASE_FEATURES = [...new Set(Object.values(IMAGE_TYPE_FEATURES).flat())];
 
@@ -83,7 +106,7 @@ export function sortFeatureNames(names) {
 // Feature names of a legacy custom contract (saved before per-contract feature flags existed):
 // every image feature (custom used to match Pro) plus the rainfall threshold, and the text
 // features its old columns allowed. migrations/0032 writes exactly this list into features_json.
-const AFTER_LEGACY = new Set(['messageTemplate', 'tsunamiMapNational', 'hiresRadarRainbandOnly', 'hiresRadarInterval', 'hiresRadarForecast']);
+const AFTER_LEGACY = new Set(['messageTemplate', 'tsunamiMapNational', 'hiresRadarRainbandOnly', 'hiresRadarInterval', 'hiresRadarForecast', 'thunderRadar', 'thunderRadarThreshold', 'thunderRadarInterval', 'thunderRadarForecast', 'upcomingRain', 'himawari', 'weatherDistribution', 'amedas', 'volcano', 'typhoon', 'recordHeavyRain']);
 export function legacyCustomFeatureNames(flags = {}) {
  const branching = flags.municipalityBranching === true;
  // 後から増えた機能（AFTER_LEGACY）は含めない（従来のカスタム契約の一覧 = migrations/0032 は変えない）
@@ -162,7 +185,15 @@ export function subscriptionFeatures(item) {
   if (item.managedCustom !== true && item.recognizedPlan !== true) return null;
   return featureSet(customFeatureNames(item));
  }
- return PLAN_FEATURES[item.planId] || null;
+ const base = PLAN_FEATURES[item.planId];
+ if (!base) return null;
+ const names = FEATURE_NAMES.filter(name => base[name] === true);
+ // 画像オプションは通常プランだけに加算し、カスタム契約の機能には混ぜない。
+ for (const id of Array.isArray(item.imageOptions) ? item.imageOptions : []) {
+  const option = IMAGE_OPTIONS.find(candidate => candidate.id === id);
+  if (option && optionNeeded(base, option)) names.push(...option.features);
+ }
+ return featureSet(sortFeatureNames(names));
 }
 
 // Union of the features of every active subscription of one account.
@@ -200,7 +231,8 @@ export function imageTier(subscriptions = []) {
   const features = subscriptionFeatures(item);
   if (!features?.imageDelivery) continue;
   // ultra は自宅側が未対応の tier のため pro として送る（features で追加分を伝える）
-  const tier = isCustom(item) ? 'custom' : item.planId === 'ultra' ? 'pro' : item.planId;
+  // Basic の追加画像と Ultra は、旧受信側の画像種類検査を通すため pro として送る。
+  const tier = isCustom(item) ? 'custom' : item.planId === 'ultra' || (item.planId === 'supporter' && Array.isArray(item.imageOptions) && item.imageOptions.length) ? 'pro' : item.planId;
   if (rank[tier] && (!best || rank[tier] > rank[best])) best = tier;
  }
  return best;

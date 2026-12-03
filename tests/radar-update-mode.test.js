@@ -8,6 +8,6 @@ test('雨雲レーダーの「編集して更新」は Pro の定時配信だけ
  assert.match(source,/updateMode === 'edit' && !hasFeature\(limits, 'hiresRadarForecast'\)\) reject/);
  assert.match(source,/!threshold && rule\?\.updateMode === 'edit' && hasFeature\(features, 'hiresRadarForecast'\)/);
  const app=await readFile(new URL('../site/supporter/app.js',import.meta.url),'utf8');
- assert.match(app,/entitlements\.hiresRadarForecast&&rule\.radarCondition!=='rainfall-threshold'/);
+ assert.match(app,/!thunder&&forecastAllowed&&rule\.radarCondition!=='rainfall-threshold'/);
  assert.match(app,/updateMode: rule\.updateMode==='edit'\?'edit':'new'/);
 });

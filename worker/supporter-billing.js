@@ -2,6 +2,7 @@ import { refreshSupporterSnapshotSafely } from './supporter-snapshot.js';
 import { getCustomPlan,customLocked,customPublic,enrichCustomSubscriptions,syncCustomWithStripe } from './supporter-custom.js';
 import { currentCustomChange,getCustomChange,commitCustomChange } from './supporter-custom-change.js';
 import { PLAN_FEATURES } from '../site/supporter/plan-features.js';
+import { IMAGE_OPTIONS, imageOptionsMonthly, optionNeeded } from '../site/supporter/image-options.js';
 import { flushNotices, jstDate, memberLabel, noticeCounts, queueMembershipNotice, queueNotice, retryAdminNotices, suspendedCustomers, yen } from './supporter-ops-notice.js';
 import { reconcileSupporterRolesSafely } from './supporter-roles.js';
 import { mailSignatureText } from './mail-signature.js';
@@ -18,11 +19,13 @@ const expectedLivemode=env=>billingMode(env)==='live';
 // テスト用（STRIPE_*）と本番用（STRIPE_LIVE_*）の両方を登録しておき、SUPPORTER_BILLING_MODE だけで切り替える。
 // 本番用が欠けているときにテスト用を使うことは無い（決済は無効になる）。Worker の入口（index.js）で1回だけ解決する。
 export const STRIPE_SETTINGS=Object.freeze(['STRIPE_SECRET_KEY','STRIPE_WEBHOOK_SECRET','STRIPE_PRICE_SUPPORTER','STRIPE_PRICE_PLUS','STRIPE_PRICE_PRO','STRIPE_PRICE_ADDON','STRIPE_PORTAL_CONFIG']);
+// 受付を開くまで未登録でもよい料金（欠けていても決済全体は無効にしない。使う機能だけが申込めなくなる）
+export const OPTIONAL_STRIPE_SETTINGS=Object.freeze(['STRIPE_PRICE_ULTRA','STRIPE_PRICE_IMAGE_OPTION']);
 export const liveSettingName=name=>name.replace(/^STRIPE_/,'STRIPE_LIVE_');
 export function resolveBillingEnv(env){
  if(env?.SUPPORTER_BILLING_MODE!=='live')return env;
  const resolved={...env};
- for(const name of STRIPE_SETTINGS)resolved[name]=String(env[liveSettingName(name)]||'');
+ for(const name of [...STRIPE_SETTINGS,...OPTIONAL_STRIPE_SETTINGS])resolved[name]=String(env[liveSettingName(name)]||'');
  return resolved;
 }
 const json = (data,status=200)=>Response.json(data,{status,headers:{'Cache-Control':'no-store'}});
@@ -54,6 +57,9 @@ export const PLAN_CATALOG=Object.freeze({
  plus:Object.freeze({id:'plus',name:'Plus',yen:800,channels:10,servers:3,rules:15,complexConditions:false,multiDestination:false,priceEnv:'STRIPE_PRICE_PLUS',features:PLAN_FEATURES.plus}),
  pro:Object.freeze({id:'pro',name:'Pro',yen:1280,channels:20,servers:5,rules:30,complexConditions:true,multiDestination:true,priceEnv:'STRIPE_PRICE_PRO',features:PLAN_FEATURES.pro}),
 });
+export const ULTRA_PLAN=Object.freeze({id:'ultra',name:'Ultra',yen:1980,channels:40,servers:10,rules:60,complexConditions:true,multiDestination:true,priceEnv:'STRIPE_PRICE_ULTRA',features:PLAN_FEATURES.ultra});
+export function ultraPublic(env){return clean(env?.SUPPORTER_ULTRA_PUBLIC).toLowerCase()==='true';}
+function availablePlan(env,plan){return PLAN_CATALOG[plan]||(plan==='ultra'&&ultraPublic(env)?ULTRA_PLAN:null);}
 // 契約（初回・カスタム）の都度払い。請求書が作られないため、明細と返金ではこの Checkout を直接調べる。
 const SUBSCRIBER_LIMIT_MESSAGE='現在の受付人数の上限に達しているため、新しいお申込みを受け付けていません。受付の再開をお待ちください。';
 const PLAN_CHECKOUT_KINDS=new Set(['initial_subscription','custom_subscription_initial','custom_change']);
@@ -61,10 +67,11 @@ const PLAN_CHECKOUT_KINDS=new Set(['initial_subscription','custom_subscription_i
 // クレジットチャージなど 1 回払いでは使える。
 export const SUBSCRIPTION_EXCLUDED_PAYMENT_METHODS=Object.freeze({'excluded_payment_method_types[0]':'paypay'});
 // 銀行振込・コンビニ払いもチャージで使える。クレジットは、入金を確認した通知（payment_status=paid）があるまで付与しない。
-export function publicPlans(){return Object.values(PLAN_CATALOG).map(({priceEnv,...plan})=>plan);}
-function planDefinition(plan){const value=PLAN_CATALOG[plan];if(!value)fail('プランまたは追加オプション数が不正です。');return value;}
-function planPrice(env,plan){const definition=planDefinition(plan);const price=env[definition.priceEnv];if(!price)fail(`${definition.name}プランの決済設定が完了していません。`,503);return price;}
-export function billingReady(env){return billingMode(env)!=='' && !!env.STRIPE_WEBHOOK_SECRET && !!env.STRIPE_PRICE_SUPPORTER && !!env.STRIPE_PRICE_PLUS && !!env.STRIPE_PRICE_PRO && !!env.STRIPE_PRICE_ADDON && !!env.STRIPE_PORTAL_CONFIG;}
+export function publicPlans(env={}){return [...Object.values(PLAN_CATALOG),...(ultraPublic(env)?[ULTRA_PLAN]:[])].map(({priceEnv,...plan})=>plan);}
+function planDefinition(env,plan){const value=availablePlan(env,plan);if(!value)fail('プランまたは追加オプション数が不正です。');return value;}
+function planPrice(env,plan){const definition=planDefinition(env,plan);const price=env[definition.priceEnv];if(!price)fail(`${definition.name}プランの決済設定が完了していません。`,503);return price;}
+export function billingReady(env){return billingMode(env)!=='' && !!env.STRIPE_WEBHOOK_SECRET && !!env.STRIPE_PRICE_SUPPORTER && !!env.STRIPE_PRICE_PLUS && !!env.STRIPE_PRICE_PRO && !!env.STRIPE_PRICE_ADDON && !!env.STRIPE_PORTAL_CONFIG && (!ultraPublic(env)||!!env.STRIPE_PRICE_ULTRA);}
+export function imageOptionsEnabled(env){return clean(env?.SUPPORTER_IMAGE_OPTIONS_ENABLED).toLowerCase()==='true'&&!!env?.STRIPE_PRICE_IMAGE_OPTION;}
 export async function stripe(env,path,params,key,method=params?'POST':'GET'){
  if(!billingReady(env)) fail('決済設定が完了していません。',503);
  const headers={Authorization:`Bearer ${env.STRIPE_SECRET_KEY}`,'Stripe-Version':'2026-09-30.endive'};
@@ -658,13 +665,29 @@ export async function creditsByCustomer(env,customers){
  await stripeListAll(env,'customers?limit=100',customer=>{if(wanted.has(customer.id))resultMap.set(customer.id,creditsFromBalance(customer.balance));});
  return resultMap;
 }
-export function selection(input){
+function normalizeImageOptions(value,definition,env){
+ if(value===undefined)return [];
+ if(!Array.isArray(value))fail('画像配信の追加オプションが不正です。');
+ const ids=value.map(id=>typeof id==='string'?id:'');
+ const known=new Set(IMAGE_OPTIONS.map(option=>option.id));
+ if(ids.some(id=>!known.has(id))||new Set(ids).size!==ids.length)fail('画像配信の追加オプションが不正です。');
+ if(ids.length&&!imageOptionsEnabled(env))fail('画像配信の追加オプションは現在申し込めません。',503);
+ if(ids.includes('thunder-radar')&&clean(env?.SUPPORTER_THUNDER_RADAR_ENABLED).toLowerCase()!=='true')fail('雷レーダーの追加オプションは現在申し込めません。',503);
+ for(const id of ids){
+  const option=IMAGE_OPTIONS.find(item=>item.id===id);
+  if(!optionNeeded(definition.features,option))fail(`${option.label}は選択したプランですでに利用できます。`);
+ }
+ return IMAGE_OPTIONS.map(option=>option.id).filter(id=>ids.includes(id));
+}
+export function selection(input,env={}){
  const channelPacks=input.channelPacks??input.packs??0;
  const serverPacks=input.serverPacks??0;
  const rulePacks=input.rulePacks??0;
- const definition=PLAN_CATALOG[input.plan];
+ const definition=availablePlan(env,input.plan);
  if(!definition||!Number.isInteger(channelPacks)||channelPacks<0||channelPacks>5||!Number.isInteger(serverPacks)||serverPacks<0||serverPacks>5||!Number.isInteger(rulePacks)||rulePacks<0||rulePacks>5)fail('プランまたは追加オプション数が不正です。');
- return {plan:input.plan,packs:channelPacks,channelPacks,serverPacks,rulePacks,baseMonthly:definition.yen,monthly:definition.yen+200*(channelPacks+serverPacks+rulePacks),channels:definition.channels+3*channelPacks,servers:definition.servers+2*serverPacks,rules:definition.rules+3*rulePacks,complexConditions:definition.complexConditions,multiDestination:definition.multiDestination};
+ const imageOptions=normalizeImageOptions(input.imageOptions,definition,env);
+ const imageOptionMonthly=imageOptionsMonthly(imageOptions);
+ return {plan:input.plan,packs:channelPacks,channelPacks,serverPacks,rulePacks,imageOptions,imageOptionMonthly,imageOptionQuantity:imageOptionMonthly/100,baseMonthly:definition.yen,monthly:definition.yen+200*(channelPacks+serverPacks+rulePacks)+imageOptionMonthly,channels:definition.channels+3*channelPacks,servers:definition.servers+2*serverPacks,rules:definition.rules+3*rulePacks,complexConditions:definition.complexConditions,multiDestination:definition.multiDestination};
 }
 export function billingSchedule(now=Date.now()){
  const jst=new Date(Number(now)+9*60*60*1000);
@@ -809,19 +832,21 @@ export function paidCheckoutSubscriptionParams(env,session,paymentIntent,now=Mat
  const customer=typeof session.customer==='string'?session.customer:session.customer?.id;
  const paymentMethod=typeof paymentIntent?.payment_method==='string'?paymentIntent.payment_method:paymentIntent?.payment_method?.id;
  if(!customer||!paymentMethod)fail('初回決済の支払方法を確認できませんでした。',502);
- const choice=selection({plan:metadata.dpi_plan,channelPacks:Number(metadata.dpi_channel_packs),serverPacks:Number(metadata.dpi_server_packs),rulePacks:Number(metadata.dpi_rule_packs||0)});
+ const choice=selection({plan:metadata.dpi_plan,channelPacks:Number(metadata.dpi_channel_packs),serverPacks:Number(metadata.dpi_server_packs),rulePacks:Number(metadata.dpi_rule_packs||0),imageOptions:clean(metadata.image_options).split(',').filter(Boolean)},env);
  let anchor=Number(metadata.dpi_billing_anchor);
  if(!Number.isInteger(anchor)||anchor<=now+60)anchor=billingSchedule(now*1000).anchor;
  const params={customer,default_payment_method:paymentMethod,collection_method:'charge_automatically',...anchorParams(anchor,choice.monthly,now),proration_behavior:'none','billing_mode[type]':'flexible',
   'items[0][price]':planPrice(env,choice.plan),'items[0][quantity]':'1',
   'metadata[dpi_user]':String(metadata.dpi_user||session.client_reference_id||''),'metadata[dpi_plan]':choice.plan,
   'metadata[dpi_legal_consent_version]':String(metadata.dpi_legal_consent_version||''),
-  'metadata[dpi_channel_packs]':String(choice.channelPacks),'metadata[dpi_server_packs]':String(choice.serverPacks),'metadata[dpi_rule_packs]':String(choice.rulePacks)};
+  'metadata[dpi_channel_packs]':String(choice.channelPacks),'metadata[dpi_server_packs]':String(choice.serverPacks),'metadata[dpi_rule_packs]':String(choice.rulePacks),'metadata[image_options]':choice.imageOptions.join(',')};
  const optionPacks=choice.channelPacks+choice.serverPacks+choice.rulePacks;
  if(optionPacks){params['items[1][price]']=env.STRIPE_PRICE_ADDON;params['items[1][quantity]']=String(optionPacks);}
+ if(choice.imageOptionQuantity){const index=optionPacks?2:1;params[`items[${index}][price]`]=env.STRIPE_PRICE_IMAGE_OPTION;params[`items[${index}][quantity]`]=String(choice.imageOptionQuantity);}
  return params;
 }
 export function creditSignupSubscriptionParams(env,customer,uid,choice,schedule,legalConsentVersion,requestId,now=Math.floor(Date.now()/1000)){
+ if(choice.imageOptions?.length)fail('画像配信の追加オプションはクレジットカードでお申し込みください。');
  const params={customer,collection_method:'charge_automatically',...anchorParams(schedule.anchor,choice.monthly,now),proration_behavior:'none',payment_behavior:'error_if_incomplete','billing_mode[type]':'flexible',
   'items[0][price]':planPrice(env,choice.plan),'items[0][quantity]':'1',
   'metadata[dpi_user]':String(uid),'metadata[dpi_plan]':choice.plan,
@@ -1065,6 +1090,18 @@ function optionPackSummary(metadata={},addonQuantity=0){
  const valid=Number.isInteger(combined)&&combined>=0&&Number.isInteger(channelPacks)&&channelPacks>=0&&channelPacks<=5&&Number.isInteger(serverPacks)&&serverPacks>=0&&serverPacks<=5&&Number.isInteger(rulePacks)&&rulePacks>=0&&rulePacks<=5&&channelPacks+serverPacks+rulePacks===combined;
  return {valid,channelPacks:valid?channelPacks:0,serverPacks:valid?serverPacks:0,rulePacks:valid?rulePacks:0};
 }
+function imageOptionSummary(metadata={},quantity=0,definition=null){
+ const combined=Number(quantity),raw=clean(metadata.image_options);
+ const ids=raw===''?[]:raw.split(',');
+ const known=ids.every(id=>IMAGE_OPTIONS.some(option=>option.id===id));
+ const unique=new Set(ids).size===ids.length;
+ const needed=ids.length===0||!!definition&&known&&ids.every(id=>optionNeeded(definition.features,IMAGE_OPTIONS.find(option=>option.id===id)));
+ const expected=imageOptionsMonthly(ids)/100;
+ const valid=Number.isInteger(combined)&&combined>=0&&known&&unique&&needed&&expected===combined;
+ const selected=new Set(ids);
+ const normalized=IMAGE_OPTIONS.filter(option=>selected.has(option.id)).map(option=>option.id);
+ return {valid,imageOptions:valid?normalized:[],imageOptionQuantity:valid?combined:0,imageOptionMonthly:valid?expected*100:0};
+}
 // 期間末の解約予約。契約の方式により cancel_at_period_end ではなく cancel_at（日時）で予約される。
 // 解約の予約中に変更すると、予約が取り消されて課金が続いてしまう。先に利用者自身が解約を取り消す。
 const CANCEL_SCHEDULED_MESSAGE='解約を予約中のため、プランを変更できません。「支払方法・解約の管理」で解約の予約を取り消してから、もう一度お試しください。';
@@ -1074,7 +1111,9 @@ export function subscriptionSummary(subscription,env={}){
   [env.STRIPE_PRICE_SUPPORTER,'Basic'],
   [env.STRIPE_PRICE_PLUS,'Plus'],
   [env.STRIPE_PRICE_PRO,'Pro'],
+  [env.STRIPE_PRICE_ULTRA,'Ultra'],
   [env.STRIPE_PRICE_ADDON,'追加オプション'],
+  [env.STRIPE_PRICE_IMAGE_OPTION,'画像配信の追加オプション'],
  ].filter(([id])=>id));
  const items=(subscription.items?.data||[]).map(item=>{
   const quantity=Number.isFinite(Number(item.quantity))&&Number(item.quantity)>0?Number(item.quantity):1;
@@ -1087,15 +1126,19 @@ export function subscriptionSummary(subscription,env={}){
  const prepaidRenewalAt=Number(subscription.metadata?.dpi_prepaid_renewal)||null;
  const nextRenewalAt=prepaidRenewalAt&&periodEnd===prepaidRenewalAt?Number(subscription.metadata?.dpi_prepaid_until)||periodEnd:periodEnd;
  const currency=items.find(item=>item.currency)?.currency||'jpy';
- const basePrice=items.find(item=>item.price!==env.STRIPE_PRICE_ADDON)?.price;
+ const optionPrices=new Set([env.STRIPE_PRICE_ADDON,env.STRIPE_PRICE_IMAGE_OPTION].filter(Boolean));
+ const basePrice=items.find(item=>!optionPrices.has(item.price))?.price;
  const addonQuantity=items.find(item=>item.price===env.STRIPE_PRICE_ADDON)?.quantity||0;
+ const imageOptionQuantity=items.find(item=>item.price===env.STRIPE_PRICE_IMAGE_OPTION)?.quantity||0;
  const metadata=subscription.metadata||{};
  const options=optionPackSummary(metadata,addonQuantity);
  const {channelPacks,serverPacks,rulePacks}=options;
- const planId=basePrice===env.STRIPE_PRICE_PRO?'pro':basePrice===env.STRIPE_PRICE_PLUS?'plus':basePrice===env.STRIPE_PRICE_SUPPORTER?'supporter':'';
+ const planId=basePrice===env.STRIPE_PRICE_ULTRA?'ultra':basePrice===env.STRIPE_PRICE_PRO?'pro':basePrice===env.STRIPE_PRICE_PLUS?'plus':basePrice===env.STRIPE_PRICE_SUPPORTER?'supporter':'';
+ const definition=planId==='ultra'?ULTRA_PLAN:PLAN_CATALOG[planId];
+ const image=imageOptionSummary(metadata,imageOptionQuantity,definition);
  const recognizedPlan=!!planId&&options.valid;
- const choice=recognizedPlan?selection({plan:planId,channelPacks,serverPacks,rulePacks}):{channels:0,servers:0,rules:0,complexConditions:false,multiDestination:false};
- return {subscriptionId:subscription.id||'',prepaidRenewalAt,customId:clean(metadata.dpi_custom_id),customRevision:Number(metadata.dpi_custom_revision)||0,status:subscription.status||'unknown',cancelAtPeriodEnd:cancelScheduled(subscription),pauseCollection:!!subscription.pause_collection,servicePause:metadata.dpi_service_pause==='dunning',startedAt:unix(subscription.start_date)||unix(subscription.created),currentPeriodStart,nextRenewalAt,amount:items.reduce((sum,item)=>sum+item.subtotal,0),currency,plan:planId?PLAN_CATALOG[planId].name:'確認が必要な契約',planId,recognizedPlan,configurationValid:options.valid,channelPacks,serverPacks,rulePacks,channels:choice.channels,servers:choice.servers,rules:choice.rules,complexConditions:choice.complexConditions,multiDestination:choice.multiDestination,items,scheduledChange:null};
+ const choice=recognizedPlan?{...definition,channels:definition.channels+3*channelPacks,servers:definition.servers+2*serverPacks,rules:definition.rules+3*rulePacks}:{channels:0,servers:0,rules:0,complexConditions:false,multiDestination:false};
+ return {subscriptionId:subscription.id||'',prepaidRenewalAt,customId:clean(metadata.dpi_custom_id),customRevision:Number(metadata.dpi_custom_revision)||0,status:subscription.status||'unknown',cancelAtPeriodEnd:cancelScheduled(subscription),pauseCollection:!!subscription.pause_collection,servicePause:metadata.dpi_service_pause==='dunning',startedAt:unix(subscription.start_date)||unix(subscription.created),currentPeriodStart,nextRenewalAt,amount:items.reduce((sum,item)=>sum+item.subtotal,0),currency,plan:definition?.name||'確認が必要な契約',planId,recognizedPlan,configurationValid:options.valid&&image.valid,channelPacks,serverPacks,rulePacks,imageOptions:image.imageOptions,imageOptionQuantity:image.imageOptionQuantity,imageOptionMonthly:image.imageOptionMonthly,channels:choice.channels,servers:choice.servers,rules:choice.rules,complexConditions:choice.complexConditions,multiDestination:choice.multiDestination,items,scheduledChange:null};
 }
 export function reconcileRulesForLimits(settingsJson,limits={}){
  let settings;
@@ -1152,19 +1195,23 @@ export function scheduledChangeSummary(schedule,env,currentSummary){
  const phase=(schedule?.phases||[]).filter(item=>Number(item.start_date)>=Number(currentSummary.nextRenewalAt||0)).sort((a,b)=>Number(a.start_date)-Number(b.start_date))[0];
  if(!phase)return null;
  const items=phase.items||[];
- const base=items.find(item=>(item.price?.id||item.price)!==env.STRIPE_PRICE_ADDON);
+ const base=items.find(item=>![env.STRIPE_PRICE_ADDON,env.STRIPE_PRICE_IMAGE_OPTION].includes(item.price?.id||item.price));
  const basePrice=base?.price?.id||base?.price;
- const planId=basePrice===env.STRIPE_PRICE_PRO?'pro':basePrice===env.STRIPE_PRICE_PLUS?'plus':basePrice===env.STRIPE_PRICE_SUPPORTER?'supporter':'';
+ const planId=basePrice===env.STRIPE_PRICE_ULTRA?'ultra':basePrice===env.STRIPE_PRICE_PRO?'pro':basePrice===env.STRIPE_PRICE_PLUS?'plus':basePrice===env.STRIPE_PRICE_SUPPORTER?'supporter':'';
  if(!planId)return null;
  const addon=items.find(item=>(item.price?.id||item.price)===env.STRIPE_PRICE_ADDON);
+ const imageItem=items.find(item=>(item.price?.id||item.price)===env.STRIPE_PRICE_IMAGE_OPTION);
  const metadata=phase.metadata||{};
  const combined=Number(addon?.quantity||0);
  const options=optionPackSummary(metadata,combined);
  if(!options.valid)return null;
  const {channelPacks,serverPacks,rulePacks}=options;
- const choice=selection({plan:planId,channelPacks,serverPacks,rulePacks});
- if(choice.plan===currentSummary.planId&&choice.channelPacks===currentSummary.channelPacks&&choice.serverPacks===currentSummary.serverPacks&&choice.rulePacks===currentSummary.rulePacks)return null;
- return {effectiveAt:unix(phase.start_date),plan:PLAN_CATALOG[planId].name,planId,monthly:choice.monthly,channels:choice.channels,servers:choice.servers,rules:choice.rules,channelPacks,serverPacks,rulePacks};
+ const definition=planId==='ultra'?ULTRA_PLAN:PLAN_CATALOG[planId];
+ const image=imageOptionSummary(metadata,Number(imageItem?.quantity||0),definition);
+ if(!image.valid)return null;
+ const choice={plan:planId,channelPacks,serverPacks,rulePacks,imageOptions:image.imageOptions,monthly:definition.yen+200*(channelPacks+serverPacks+rulePacks)+image.imageOptionMonthly,channels:definition.channels+3*channelPacks,servers:definition.servers+2*serverPacks,rules:definition.rules+3*rulePacks};
+ if(choice.plan===currentSummary.planId&&choice.channelPacks===currentSummary.channelPacks&&choice.serverPacks===currentSummary.serverPacks&&choice.rulePacks===currentSummary.rulePacks&&JSON.stringify(choice.imageOptions)===JSON.stringify(currentSummary.imageOptions||[]))return null;
+ return {effectiveAt:unix(phase.start_date),plan:definition.name,planId,monthly:choice.monthly,channels:choice.channels,servers:choice.servers,rules:choice.rules,channelPacks,serverPacks,rulePacks,imageOptions:choice.imageOptions};
 }
 async function summaryWithSchedule(env,subscription){
  const summary=subscriptionSummary(subscription,env);
@@ -1313,7 +1360,7 @@ export async function billingAction(request,env,db,uid,input={}){
   const creditDetails=await purchasedCreditStatus(db,uid,credits);
   return json({message:lastError?`${paidCount}件を支払いました。残りの支払いは完了していません。`:`${paidCount}件の未払いを残高から支払いました。`,paidCount,total,paidTotal,credits,subscriptions:subscriptionsResult,dunning,creditDetails,complete:!lastError});
  }
- const choice=selection(input);
+ const choice=selection(input,env);
  const recovery=await reconcilePaidCheckoutSubscription(env,row.customer_id,uid,db);
  const allExisting=await allSubscriptions(env,row.customer_id),existing=liveSubscriptions(allExisting);
  if(action==='preview-update'){
@@ -1373,13 +1420,13 @@ export async function billingAction(request,env,db,uid,input={}){
   'payment_intent_data[setup_future_usage]':'off_session','payment_intent_data[metadata][dpi_user]':uid,
   'metadata[dpi_checkout_kind]':'initial_subscription','metadata[dpi_user]':uid,'metadata[dpi_plan]':choice.plan,
   'metadata[dpi_legal_consent_version]':legalConsentVersion,'metadata[dpi_channel_packs]':String(choice.channelPacks),
-  'metadata[dpi_server_packs]':String(choice.serverPacks),'metadata[dpi_rule_packs]':String(choice.rulePacks),'metadata[dpi_billing_anchor]':String(schedule.anchor),'metadata[dpi_initial_total]':String(initialTotal),
+  'metadata[dpi_server_packs]':String(choice.serverPacks),'metadata[dpi_rule_packs]':String(choice.rulePacks),'metadata[image_options]':choice.imageOptions.join(','),'metadata[dpi_billing_anchor]':String(schedule.anchor),'metadata[dpi_initial_total]':String(initialTotal),
   success_url:`${origin}/site/supporter/?checkout=returned`,cancel_url:`${origin}/site/supporter/?checkout=canceled`,expires_at:String(Math.floor(Date.now()/1000)+3600),integration_identifier:integrationIdentifier('dpi_paid_')};
  const line=0;
  params[`line_items[${line}][price_data][currency]`]='jpy';
  params[`line_items[${line}][price_data][unit_amount]`]=String(initialTotal-creditApplied);
  if(creditApplied>0)params['metadata[dpi_credit_applied]']=String(creditApplied);
- params[`line_items[${line}][price_data][product_data][name]`]=`${PLAN_CATALOG[choice.plan].name} ${schedule.lateMonth?'初回利用料（当月分・翌月分の2か月分）':'初回利用料（当月分）'}${creditApplied>0?`（総額${initialTotal.toLocaleString('ja-JP')}円のうち事前チャージの残高から${creditApplied.toLocaleString('ja-JP')}円を使用）`:''}`;
+ params[`line_items[${line}][price_data][product_data][name]`]=`${availablePlan(env,choice.plan).name} ${schedule.lateMonth?'初回利用料（当月分・翌月分の2か月分）':'初回利用料（当月分）'}${creditApplied>0?`（総額${initialTotal.toLocaleString('ja-JP')}円のうち事前チャージの残高から${creditApplied.toLocaleString('ja-JP')}円を使用）`:''}`;
  params[`line_items[${line}][quantity]`]='1';
  await db.prepare('UPDATE supporter_billing SET checkout_key=?,checkout_params=? WHERE discord_user_id=? AND checkout_key IS NULL').bind(crypto.randomUUID(),JSON.stringify(params),uid).run();
  row=await db.prepare('SELECT * FROM supporter_billing WHERE discord_user_id=?').bind(uid).first();
@@ -1395,7 +1442,7 @@ export async function billingAction(request,env,db,uid,input={}){
   return json({message:'前回のお申込みは完了済みでした。もう一度「申し込む」を押してください。'},409);
  }
  if(checkout.status!=='open')return json({message:'決済結果を確認中です。契約状態を更新してください。'},409);
- if(saved['metadata[dpi_plan]']!==params['metadata[dpi_plan]']||saved['metadata[dpi_channel_packs]']!==params['metadata[dpi_channel_packs]']||saved['metadata[dpi_server_packs]']!==params['metadata[dpi_server_packs]']||String(saved['metadata[dpi_rule_packs]']||0)!==params['metadata[dpi_rule_packs]']||String(saved['metadata[dpi_credit_applied]']||0)!==String(params['metadata[dpi_credit_applied]']||0)||String(saved['metadata[dpi_initial_total]']||'')!==params['metadata[dpi_initial_total]']){
+ if(saved['metadata[dpi_plan]']!==params['metadata[dpi_plan]']||saved['metadata[dpi_channel_packs]']!==params['metadata[dpi_channel_packs]']||saved['metadata[dpi_server_packs]']!==params['metadata[dpi_server_packs]']||String(saved['metadata[dpi_rule_packs]']||0)!==params['metadata[dpi_rule_packs]']||String(saved['metadata[image_options]']||'')!==params['metadata[image_options]']||String(saved['metadata[dpi_credit_applied]']||0)!==String(params['metadata[dpi_credit_applied]']||0)||String(saved['metadata[dpi_initial_total]']||'')!==params['metadata[dpi_initial_total]']){
   // プラン・残高が変わった。前の支払い画面は取り消し、新しい条件で作り直せるようにする。
   await discardOpenCheckout(env,db,uid,row);
   return json({message:'条件が変わったため、前の決済画面を取り消しました。もう一度「申し込む」を押してください。'},409);
@@ -1444,12 +1491,12 @@ async function customCancellationPortal(env,customer,plan){
   'flow_data[after_completion][type]':'redirect','flow_data[after_completion][redirect][return_url]':returnUrl});
  return json({url:portal.url});
 }
-function adminChoice(input){
+function adminChoice(input,env){
  const plan=String(input.plan||'');
  const channelPacks=Number(input.channelPacks??input.packs);
  const serverPacks=Number(input.serverPacks??0);
  const rulePacks=Number(input.rulePacks??0);
- return selection({plan,channelPacks,serverPacks,rulePacks});
+ return selection({plan,channelPacks,serverPacks,rulePacks,imageOptions:input.imageOptions},env);
 }
 function activeSubscription(list){
  return list.find(item=>['active','trialing','past_due','unpaid','paused'].includes(item.status))||list[0];
@@ -1484,8 +1531,9 @@ export function creditApplication(credits,immediateCharge,nextInvoiceSubtotal){
 }
 async function previewSubscriptionUpdate(env,customer,current,choice,requestedProrationDate){
  const currentSummary=subscriptionSummary(current,env);
- if(currentSummary.planId===choice.plan&&currentSummary.channelPacks===choice.channelPacks&&currentSummary.serverPacks===choice.serverPacks&&currentSummary.rulePacks===choice.rulePacks)fail('プラン・オプションの変更内容がありません。',409);
- const base=current.items?.data?.find(item=>item.price?.id!==env.STRIPE_PRICE_ADDON);
+ const sameImages=JSON.stringify(currentSummary.imageOptions||[])===JSON.stringify(choice.imageOptions);
+ if(currentSummary.planId===choice.plan&&currentSummary.channelPacks===choice.channelPacks&&currentSummary.serverPacks===choice.serverPacks&&currentSummary.rulePacks===choice.rulePacks&&sameImages)fail('プラン・オプションの変更内容がありません。',409);
+ const base=current.items?.data?.find(item=>![env.STRIPE_PRICE_ADDON,env.STRIPE_PRICE_IMAGE_OPTION].includes(item.price?.id));
  if(!base?.id)fail('契約項目を確認できませんでした。',409);
  const prorationDate=Number.isInteger(requestedProrationDate)?requestedProrationDate:Math.floor(Date.now()/1000);
  const planChanged=currentSummary.planId!==choice.plan;
@@ -1501,7 +1549,7 @@ async function previewSubscriptionUpdate(env,customer,current,choice,requestedPr
    'subscription_details[proration_date]':String(prorationDate),
   });
   planProrationBreakdown=prorationBreakdown(invoice.lines?.data);
-  const prepaidCredit=initialPeriodCredit(currentSummary,planProrationBreakdown,Number(base.price?.unit_amount)||0,PLAN_CATALOG[choice.plan].yen);
+  const prepaidCredit=initialPeriodCredit(currentSummary,planProrationBreakdown,Number(base.price?.unit_amount)||0,availablePlan(env,choice.plan).yen);
   if(prepaidCredit)planProrationBreakdown={unusedPlanCredit:prepaidCredit,newPlanCharge:planProrationBreakdown.newPlanCharge,net:planProrationBreakdown.newPlanCharge-prepaidCredit,prepaidCredit};
  }
  const planProration=planProrationBreakdown.net;
@@ -1510,15 +1558,15 @@ async function previewSubscriptionUpdate(env,customer,current,choice,requestedPr
  const hasPaymentMethod=paymentMethodRegistered(customerObject,current);
  return {
   prorationDate,expiresAt:prorationDate+600,billingDay:26,
-  current:{plan:currentSummary.plan,planId:currentSummary.planId,monthly:currentSummary.amount,channels:currentSummary.channels,servers:currentSummary.servers,rules:currentSummary.rules},
-  next:{plan:PLAN_CATALOG[choice.plan].name,planId:choice.plan,monthly:choice.monthly,channels:choice.channels,servers:choice.servers,rules:choice.rules,complexConditions:choice.complexConditions,multiDestination:choice.multiDestination},
+  current:{plan:currentSummary.plan,planId:currentSummary.planId,monthly:currentSummary.amount,channels:currentSummary.channels,servers:currentSummary.servers,rules:currentSummary.rules,imageOptions:currentSummary.imageOptions},
+  next:{plan:availablePlan(env,choice.plan).name,planId:choice.plan,monthly:choice.monthly,channels:choice.channels,servers:choice.servers,rules:choice.rules,complexConditions:choice.complexConditions,multiDestination:choice.multiDestination,imageOptions:choice.imageOptions},
   monthlyDifference:choice.monthly-currentSummary.amount,
   planChanged,changeTiming,effectiveAt:changeTiming==='next_period'?currentSummary.nextRenewalAt:null,planProration,planProrationBreakdown,
   creditApplied:creditUse.totalCreditApplied,immediateCreditApplied:creditUse.immediateCreditApplied,nextInvoiceCreditApplied:creditUse.nextInvoiceCreditApplied,
   immediateDue:changeTiming==='next_period'?0:creditUse.immediateDue,nextInvoiceSubtotal:choice.monthly,nextInvoiceDue:creditUse.nextInvoiceDue,remainingCreditsAfterNext:creditUse.remainingAfterNext,
   paymentMethodRegistered:hasPaymentMethod,creditShortage:!hasPaymentMethod&&changeTiming!=='next_period'&&creditUse.immediateDue>0?creditUse.immediateDue:0,
   creditGenerated:changeTiming==='next_period'?0:Math.max(0,-planProration),
-  optionChange:{currentChannelPacks:currentSummary.channelPacks,nextChannelPacks:choice.channelPacks,currentServerPacks:currentSummary.serverPacks,nextServerPacks:choice.serverPacks,currentRulePacks:currentSummary.rulePacks,nextRulePacks:choice.rulePacks,prorated:false,effectiveAt:currentSummary.nextRenewalAt},
+  optionChange:{currentChannelPacks:currentSummary.channelPacks,nextChannelPacks:choice.channelPacks,currentServerPacks:currentSummary.serverPacks,nextServerPacks:choice.serverPacks,currentRulePacks:currentSummary.rulePacks,nextRulePacks:choice.rulePacks,currentImageOptions:currentSummary.imageOptions,nextImageOptions:choice.imageOptions,prorated:false,effectiveAt:currentSummary.nextRenewalAt},
   nextRenewalAt:currentSummary.nextRenewalAt,
   notice:changeTiming==='next_period'?'変更は次回26日から適用され、返金はありません。利用する残高は次回の請求に反映します。':'基本プランの差額は日割りで精算します。追加オプションは日割りせず、次回26日分から反映します。利用する残高は今回の差額、次回の請求の順に充当します。',
  };
@@ -1548,21 +1596,24 @@ async function scheduleSubscriptionChange(env,current,choice,key,extraMetadata={
  phaseItems(params,0,currentItems);
  params['phases[1][start_date]']=String(currentSummary.nextRenewalAt);
  params['phases[1][proration_behavior]']='none';
- phaseItems(params,1,[{price:planPrice(env,choice.plan),quantity:1},...(choice.channelPacks+choice.serverPacks+choice.rulePacks?[{price:env.STRIPE_PRICE_ADDON,quantity:choice.channelPacks+choice.serverPacks+choice.rulePacks}]:[])]);
- const metadata={dpi_plan:choice.plan,dpi_channel_packs:String(choice.channelPacks),dpi_server_packs:String(choice.serverPacks),dpi_rule_packs:String(choice.rulePacks),...extraMetadata};
+ phaseItems(params,1,[{price:planPrice(env,choice.plan),quantity:1},...(choice.channelPacks+choice.serverPacks+choice.rulePacks?[{price:env.STRIPE_PRICE_ADDON,quantity:choice.channelPacks+choice.serverPacks+choice.rulePacks}]:[]),...(choice.imageOptionQuantity?[{price:env.STRIPE_PRICE_IMAGE_OPTION,quantity:choice.imageOptionQuantity}]:[])]);
+ const metadata={dpi_plan:choice.plan,dpi_channel_packs:String(choice.channelPacks),dpi_server_packs:String(choice.serverPacks),dpi_rule_packs:String(choice.rulePacks),image_options:choice.imageOptions.join(','),...extraMetadata};
  for(const [name,value] of Object.entries(metadata))params[`phases[1][metadata][${name}]`]=String(value);
  return await stripe(env,`subscription_schedules/${encodeURIComponent(schedule.id)}`,params,`${key}-schedule-update`);
 }
 async function updateSubscription(env,current,choice,key,extra={},prorationDate,prepaidCredit=0){
- const base=current.items?.data?.find(item=>item.price?.id!==env.STRIPE_PRICE_ADDON);
+ const base=current.items?.data?.find(item=>![env.STRIPE_PRICE_ADDON,env.STRIPE_PRICE_IMAGE_OPTION].includes(item.price?.id));
  const addon=current.items?.data?.find(item=>item.price?.id===env.STRIPE_PRICE_ADDON);
+ const imageItem=current.items?.data?.find(item=>item.price?.id===env.STRIPE_PRICE_IMAGE_OPTION);
  if(!base?.id)fail('契約項目を確認できませんでした。',409);
  const currentSummary=subscriptionSummary(current,env);
  const optionPacks=choice.channelPacks+choice.serverPacks+choice.rulePacks;
  const currentOptionPacks=currentSummary.channelPacks+currentSummary.serverPacks+currentSummary.rulePacks;
  const baseChanged=currentSummary.planId!==choice.plan;
- const optionsChanged=currentOptionPacks!==optionPacks||currentSummary.channelPacks!==choice.channelPacks||currentSummary.serverPacks!==choice.serverPacks||currentSummary.rulePacks!==choice.rulePacks;
- const metadata={'metadata[dpi_plan]':choice.plan,'metadata[dpi_channel_packs]':String(choice.channelPacks),'metadata[dpi_server_packs]':String(choice.serverPacks),'metadata[dpi_rule_packs]':String(choice.rulePacks),...extra};
+ const packChanged=currentOptionPacks!==optionPacks||currentSummary.channelPacks!==choice.channelPacks||currentSummary.serverPacks!==choice.serverPacks||currentSummary.rulePacks!==choice.rulePacks;
+ const imageChanged=JSON.stringify(currentSummary.imageOptions||[])!==JSON.stringify(choice.imageOptions);
+ const optionsChanged=packChanged||imageChanged;
+ const metadata={'metadata[dpi_plan]':choice.plan,'metadata[dpi_channel_packs]':String(choice.channelPacks),'metadata[dpi_server_packs]':String(choice.serverPacks),'metadata[dpi_rule_packs]':String(choice.rulePacks),'metadata[image_options]':choice.imageOptions.join(','),...extra};
  let result=current,releasedSchedule=false;
  if(baseChanged){
   const existingScheduleId=scheduleId(current);
@@ -1576,8 +1627,16 @@ async function updateSubscription(env,current,choice,key,extra={},prorationDate,
  }
  if(optionsChanged){
   const optionParams={proration_behavior:'none',payment_behavior:'pending_if_incomplete',...metadata};
-  if(addon){optionParams['items[0][id]']=addon.id;if(optionPacks)optionParams['items[0][quantity]']=String(optionPacks);else optionParams['items[0][deleted]']='true';}
-  else if(optionPacks){optionParams['items[0][price]']=env.STRIPE_PRICE_ADDON;optionParams['items[0][quantity]']=String(optionPacks);}
+  let itemIndex=0;
+  if(packChanged){
+   if(addon){optionParams[`items[${itemIndex}][id]`]=addon.id;if(optionPacks)optionParams[`items[${itemIndex}][quantity]`]=String(optionPacks);else optionParams[`items[${itemIndex}][deleted]`]='true';}
+   else if(optionPacks){optionParams[`items[${itemIndex}][price]`]=env.STRIPE_PRICE_ADDON;optionParams[`items[${itemIndex}][quantity]`]=String(optionPacks);}
+   itemIndex+=1;
+  }
+  if(imageChanged){
+   if(imageItem){optionParams[`items[${itemIndex}][id]`]=imageItem.id;if(choice.imageOptionQuantity)optionParams[`items[${itemIndex}][quantity]`]=String(choice.imageOptionQuantity);else optionParams[`items[${itemIndex}][deleted]`]='true';}
+   else if(choice.imageOptionQuantity){optionParams[`items[${itemIndex}][price]`]=env.STRIPE_PRICE_IMAGE_OPTION;optionParams[`items[${itemIndex}][quantity]`]=String(choice.imageOptionQuantity);}
+  }
   result=await stripe(env,`subscriptions/${encodeURIComponent(current.id)}`,optionParams,`${key}-options`);
  } else if(!baseChanged){
   result=await stripe(env,`subscriptions/${encodeURIComponent(current.id)}`,{proration_behavior:'none',...metadata},`${key}-metadata`);
@@ -1627,7 +1686,7 @@ export async function adminBillingAction(env,customer,uid,input){
  }
  if(action==='change_subscription'){
   if(!current)fail('変更できる契約がありません。',409);
-  const choice=adminChoice(input);
+  const choice=adminChoice(input,env);
   const preview=await previewSubscriptionUpdate(env,customer,current,choice);
   let updateResult=null;
   if(preview.changeTiming==='next_period')await scheduleSubscriptionChange(env,current,choice,key,{dpi_admin_reason:reason,dpi_updated_by:'admin'});

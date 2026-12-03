@@ -7,8 +7,11 @@ import {attachPreview} from './preview-lightbox.js';
 fetch('/api/supporter/plans', {credentials: 'same-origin', cache: 'no-store', headers: {Accept: 'application/json'}})
  .then(response => response.ok ? response.json() : null)
  .then(flags => {
-  if (flags?.customRequests?.enabled !== true) return;
-  for (const item of document.querySelectorAll('[data-feature-gate="customRequests"]')) item.hidden = false;
+  if (!flags) return;
+  for (const [name, enabled] of [['customRequests', flags.customRequests?.enabled], ['thunderRadar', flags.thunderRadar], ['estimatedIntensity', flags.estimatedIntensity], ['imageOptions', flags.imageOptions?.enabled], ['ultra', flags.plans?.some(plan=>plan.id==='ultra')]]) {
+   if (enabled === true) for (const item of document.querySelectorAll(`[data-feature-gate="${name}"]`)) item.hidden = false;
+  }
+  if(flags.plans?.some(plan=>plan.id==='ultra')){document.documentElement.classList.add('ultra-public');for(const item of document.querySelectorAll('[data-ultra-private]'))item.hidden=true;}
  })
  .catch(() => {});
 

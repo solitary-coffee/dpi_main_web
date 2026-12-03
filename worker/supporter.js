@@ -1,6 +1,6 @@
 import { requireSession, assertCsrf, assertSameOrigin, readJson, fetchGuildChannels } from './reuse.js';
 import { authenticateNewsletterAdmin } from './access.js';
-import { adminBillingAction, adminDisciplinaryBillingAction, billingAction, billingReady, createBillingCustomer, creditsByCustomer, customerSubscriptionSummaries, grantCreditOnce, expireSupporterPendingCheckouts, publicPlans, reconcilePaidCheckoutSubscription, sendSupporterDisciplinaryNotification, subscriptionSummariesByCustomer, createCustomCheckout, expireCustomCheckout, cancelCustomSubscription,verifiedCustomSubscription,createCustomDifferenceCheckout,settleCustomPriceChange,recoverCustomPriceChanges } from './supporter-billing.js';
+import { adminBillingAction, adminDisciplinaryBillingAction, billingAction, billingReady, createBillingCustomer, creditsByCustomer, customerSubscriptionSummaries, grantCreditOnce, expireSupporterPendingCheckouts, imageOptionsEnabled, publicPlans, reconcilePaidCheckoutSubscription, sendSupporterDisciplinaryNotification, subscriptionSummariesByCustomer, createCustomCheckout, expireCustomCheckout, cancelCustomSubscription,verifiedCustomSubscription,createCustomDifferenceCheckout,settleCustomPriceChange,recoverCustomPriceChanges } from './supporter-billing.js';
 import { getCustomPlan,customLocked,customPublic,normalizeCustomPlan,enrichCustomSubscriptions } from './supporter-custom.js';
 import { customChangeQuote,currentCustomChange,customChangePublic,stageCustomChange } from './supporter-custom-change.js';
 import { refreshSupporterSnapshotSafely } from './supporter-snapshot.js';
@@ -8,9 +8,10 @@ import { reconcileSupporterRolesSafely } from './supporter-roles.js';
 import { PREFECTURES, loadSupporterAreaCatalogue, geographicEntitlements, normalizeGeographicRule } from './supporter-geo.js';
 import { allowedVariables, validateTemplate } from '../site/supporter/message-template.js';
 import { planFeatures } from '../site/supporter/plan-features.js';
+import { IMAGE_OPTIONS } from '../site/supporter/image-options.js';
 import { billingMode, recoverCheckoutState, releaseDisputeHolds } from './supporter-billing.js';
 import { basicCredentialsValid, reviewAccessConfigured, reviewChallenge, reviewCookie, reviewCookieValid } from './supporter-review.js';
-import { imageRulesEnabled, imageRulesV2Enabled, isImageRuleType, isImageRuleV2Type, imageRuleOptions, savedTsunamiOutputs, savedRadarContents, savedRadarMinutes, radarIntervalText, HIRES_RADAR_CONTENTS, TSUNAMI_MAP_OUTPUTS, WARNING_TABLE_KINDS, WARNING_TABLE_DELIVER_ON, normalizeImageRuleFields, loadEarthquakeMunicipalities, IMAGE_RULE_TYPE_OPTIONS, HIRES_RADAR_CONDITIONS, WEATHER_MAP_PRODUCTS, WEATHER_MAP_SEVERITIES, EARTHQUAKE_MAP_PRODUCTS, EARTHQUAKE_MAP_INTENSITIES } from './supporter-image-rules.js';
+import { imageRulesEnabled, imageRulesV2Enabled, thunderRadarEnabled, estimatedIntensityEnabled, extraImageTypesEnabled, isImageRuleType, isImageRuleV2Type, imageRuleOptions, savedTsunamiOutputs, savedRadarContents, savedRadarMinutes, radarIntervalText, HIRES_RADAR_CONTENTS, TSUNAMI_MAP_OUTPUTS, WARNING_TABLE_KINDS, WARNING_TABLE_DELIVER_ON, normalizeImageRuleFields, loadEarthquakeMunicipalities, IMAGE_RULE_TYPE_OPTIONS, HIRES_RADAR_CONDITIONS, WEATHER_MAP_PRODUCTS, WEATHER_MAP_SEVERITIES, EARTHQUAKE_MAP_PRODUCTS, EARTHQUAKE_MAP_INTENSITIES } from './supporter-image-rules.js';
 import { supporterAdminPayments } from './supporter-admin-payments.js';
 import {customRequestsEnabled,handleSupporterCustomRequestApi,handleSupporterCustomRequestAdminApi} from './supporter-custom-request.js';
 import { developerLimits, developerSubscriptionSummary, isSupporterDeveloper } from './supporter-developer.js';
@@ -629,7 +630,7 @@ function storedImageRuleMatch(rule, storedImageRules) {
  return null;
 }
 
-export function normalizeSupporterRules(input, guilds, limits = {servers:1,channels:2,rules:5,complexConditions:false,multiDestination:false}, catalogue = null, {imageRules = false, imageRulesV2 = false, storedImageRules = []} = {}) {
+export function normalizeSupporterRules(input, guilds, limits = {servers:1,channels:2,rules:5,complexConditions:false,multiDestination:false}, catalogue = null, {imageRules = false, imageRulesV2 = false, thunderRadar = false, estimatedIntensity = false, extraImages = false, storedImageRules = []} = {}) {
  input=withoutFloodLevelRules(input);
  const unlimited=limits.unlimited===true;
  const ruleLimit=unlimited?Infinity:Math.max(1,Number(limits.rules)||5);
@@ -648,6 +649,9 @@ export function normalizeSupporterRules(input, guilds, limits = {servers:1,chann
   if (isImageRuleType(type)) {
    // Image rules are gated by SUPPORTER_IMAGE_RULES_ENABLED (default off); eew-map and
    // warning-table / warning-timeseries also by SUPPORTER_IMAGE_RULES_V2_ENABLED (default off).
+   if (type === 'thunder-radar' && !thunderRadar) throw Object.assign(new Error('雷レーダーは現在準備中のため保存できません。'),{status:400});
+   if (type === 'earthquake-map' && Array.isArray(rule?.products) && rule.products.includes('EIM') && !estimatedIntensity) throw Object.assign(new Error('推計震度分布は現在準備中のため保存できません。'),{status:400});
+   if (['upcoming-rain','himawari','weather-distribution','amedas','volcano','typhoon','record-heavy-rain'].includes(type) && !extraImages) throw Object.assign(new Error('この画像配信は現在準備中のため保存できません。'),{status:400});
    if(rule?.template)throw Object.assign(new Error('画像配信ルールでは配信文面のカスタムは利用できません。'),{status:400});
    if (!imageRules || (isImageRuleV2Type(type) && !imageRulesV2)) {
     const kept = storedImageRuleMatch(rule, storedImageRules);
@@ -658,7 +662,7 @@ export function normalizeSupporterRules(input, guilds, limits = {servers:1,chann
     throw Object.assign(new Error('入力内容とサーバー管理権限を確認してください。'),{status:400});
    if(channelIds.length>1&&!limits.multiDestination)throw Object.assign(new Error('1つのルールから複数チャンネルへの配信はPROプランで利用できます。'),{status:400});
    // Conditions and OR logic do not apply to image rules.
-   return {name,...(groupId?{groupId}:{}),guildId,channelId,channelIds,type,conditionLogic:'and',conditions:[],...normalizeImageRuleFields(rule,type,limits,catalogue)};
+   return {name,...(groupId?{groupId}:{}),guildId,channelId,channelIds,type,conditionLogic:'and',conditions:[],...normalizeImageRuleFields(rule,type,limits,catalogue,{thunderRadar,estimatedIntensity,extraImages})};
   }
   const region = clean(rule?.region) || 'all';
   const conditionLogic=clean(rule?.conditionLogic)||'and';
@@ -741,7 +745,8 @@ export function withoutFloodLevelRules(input){
 export function supporterOptions(env) {
  const base={regions:SUPPORTER_REGIONS,prefectures:PREFECTURES,weatherLevels:WEATHER_LEVELS,warningLevels:WARNING_LEVELS,earthquakeDetails:EARTHQUAKE_DETAILS,eewDetails:EEW_DETAILS,tsunamiDetails:TSUNAMI_DETAILS,eewWarningAreaModes:EEW_WARNING_AREA_MODES,weatherDetails:WEATHER_DETAILS,thresholdModes:THRESHOLD_MODES,rainRadarConditions:RAIN_RADAR_CONDITIONS,rainRadarIntervals:RAIN_RADAR_INTERVALS};
  // Image rule types are only offered once SUPPORTER_IMAGE_RULES_ENABLED === "1".
- return imageRulesEnabled(env)?{...base,imageRulesEnabled:true,...imageRuleOptions(imageRulesV2Enabled(env))}:{...base,imageRulesEnabled:false};
+ const availability={thunderRadar:thunderRadarEnabled(env),estimatedIntensity:estimatedIntensityEnabled(env),extraImages:extraImageTypesEnabled(env)};
+ return imageRulesEnabled(env)?{...base,imageRulesEnabled:true,...availability,...imageRuleOptions(imageRulesV2Enabled(env),availability)}:{...base,imageRulesEnabled:false,...availability};
 }
 
 export async function supporterLimits(env, db, uid) {
@@ -799,7 +804,9 @@ export async function assertSupporterRate(env, key) {
  if (!allowed) throw Object.assign(new Error('短時間に操作が続いたため受け付けられません。1分ほど待ってからお試しください。'), {status: 429});
 }
 function supporterPlansResponse(env) {
- return {mode:billingMode(env), billingEnabled:billingReady(env), intakePaused:supporterIntakePaused(env), previewOpen:supporterPreviewOpen(env)&&!supporterPublicEnabled(env), deliveryEnabled:supporterPublicEnabled(env)&&billingReady(env), customRequests:{enabled:customRequestsEnabled(env)}, plans:publicPlans(), addons:{channel:{yen:200,channels:3},server:{yen:200,servers:2},rule:{yen:200,rules:3},prorated:false},billingDay:26};
+ const enabled=imageOptionsEnabled(env);
+ const items=IMAGE_OPTIONS.map(option=>({...option,enabled:enabled&&(option.id!=='thunder-radar'||thunderRadarEnabled(env))}));
+ return {mode:billingMode(env), billingEnabled:billingReady(env), intakePaused:supporterIntakePaused(env), previewOpen:supporterPreviewOpen(env)&&!supporterPublicEnabled(env), deliveryEnabled:supporterPublicEnabled(env)&&billingReady(env), customRequests:{enabled:customRequestsEnabled(env)}, thunderRadar:thunderRadarEnabled(env), estimatedIntensity:estimatedIntensityEnabled(env), plans:publicPlans(env), imageOptions:{enabled,items}, addons:{channel:{yen:200,channels:3},server:{yen:200,servers:2},rule:{yen:200,rules:3},prorated:false},billingDay:26};
 }
 export function supporterTestUserAllowed(env, discordUserId) {
  if (isSupporterDeveloper(env,discordUserId)) return true;
@@ -1209,7 +1216,8 @@ export async function handleSupporterRequest(request, env, ctx) {
     return response({account:supporterAdminDetails(row,channelsByGuild),customPlan:row.developer?null:customPublic(await getCustomPlan(db,uid)),channelLookupFailedGuildIds:channelResults.filter(result=>result.failed).map(result=>result.guildId)});
    }
    // 利用者側（非公開の間は 404）と同じ機能の定義を、管理者の認証を通るこの場所から読む。
-   const shared = path === '/site/supporter-admin/plan-features.js' ? new Request(new URL('/site/supporter/plan-features.js', request.url), {headers: {Accept: 'text/javascript'}}) : request;
+   const sharedName = path === '/site/supporter-admin/plan-features.js' ? 'plan-features.js' : path === '/site/supporter-admin/image-options.js' ? 'image-options.js' : '';
+   const shared = sharedName ? new Request(new URL(`/site/supporter/${sharedName}`, request.url), {headers: {Accept: 'text/javascript'}}) : request;
    const asset = await env.ASSETS.fetch(shared);
    const headers = new Headers(asset.headers);
    headers.set('Cache-Control','no-store');headers.set('X-Content-Type-Options','nosniff');headers.set('Referrer-Policy','no-referrer');
@@ -1314,12 +1322,15 @@ export async function handleSupporterRequest(request, env, ctx) {
    if(needsEarthquakeList&&imageRulesEnabled(env))catalogue.earthquakeMunicipalities=await loadEarthquakeMunicipalities(env,request.url);
    const imageRules = imageRulesEnabled(env);
    const imageRulesV2 = imageRules && imageRulesV2Enabled(env);
+   const thunderRadar = imageRules && thunderRadarEnabled(env);
+   const estimatedIntensity = imageRules && estimatedIntensityEnabled(env);
+   const extraImages = imageRules && extraImageTypesEnabled(env);
    let storedImageRules = [];
    if (!imageRules || !imageRulesV2) {
     const stored = await db.prepare('SELECT settings_json FROM supporter_accounts WHERE discord_user_id=?').bind(uid).first();
     try { storedImageRules = (JSON.parse(stored?.settings_json || '{}').rules || []).filter(rule => isImageRuleType(rule?.type)); } catch { storedImageRules = []; }
    }
-   const rules = normalizeSupporterRules(input.rules, guilds, limits, catalogue, {imageRules, imageRulesV2, storedImageRules});
+   const rules = normalizeSupporterRules(input.rules, guilds, limits, catalogue, {imageRules, imageRulesV2, thunderRadar, estimatedIntensity, extraImages, storedImageRules});
    await assertRuleChannels(rules, env);
    const result = await db.prepare('UPDATE supporter_accounts SET settings_json=?, revision=revision+1, updated_at=? WHERE discord_user_id=? AND revision=?').bind(JSON.stringify({rules}),new Date().toISOString(),uid,input.revision).run();
    if (!result.meta.changes) return response({message:'未登録、または別画面で更新されています。再読み込みしてください。'},409);

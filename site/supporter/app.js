@@ -1,4 +1,5 @@
-import { planFeatures, imageTypeAllowed } from './plan-features.js';
+import { PLAN_FEATURES, planFeatures, imageTypeAllowed } from './plan-features.js';
+import { IMAGE_OPTIONS, imageOptionsMonthly, optionNeeded } from './image-options.js';
 import { PREVIEW_BASE, attachPreview } from './preview-lightbox.js';
 import { creditFirstPayment } from './credit-first.js';
 import {findRuleTargetMismatches,imageRuleTargetSummary,nextCheckboxSelection,normalizeWarningTableSelection} from './rule-targets.js';
@@ -25,6 +26,7 @@ let availableCredits=0;
 let creditBalanceLoaded=false;
 let creditBalanceFailed=false;
 let billingUnavailable=false;
+let imageOptionsEnabled=false;
 let developerMode=false;
 const channelsByGuild = new Map();
 const PLAN_OPTIONS=[['supporter','Basic 月額300円'],['plus','Plus 月額800円'],['pro','Pro 月額1,280円']];
@@ -37,7 +39,7 @@ const status = text => { $('status').textContent = text; };
 const INTENSITIES = [['1','1'],['2','2'],['3','3'],['4','4'],['5-','5弱'],['5+','5強'],['6-','6弱'],['6+','6強'],['7','7']];
 const TYPES = [['earthquake','地震情報'],['eew','緊急地震速報'],['tsunami','津波情報'],['weather','気象情報'],['rain-radar','雨雲レーダー（簡略版）']];
 // Paid image rules; offered only when /api/supporter/options reports imageRulesEnabled.
-const IMAGE_TYPES = [['hires-radar','雨雲レーダー（高解像度版）'],['tsunami-map','津波警報・注意報・津波観測（地図・表）'],['weather-map','気象警報・注意報の地図'],['earthquake-map','地震情報（図）'],['eew-map','緊急地震速報（警報）の図'],['warning-table','気象警報・注意報の表'],['warning-timeseries','気象警報・注意報の時系列予想']];
+const IMAGE_TYPES = [['hires-radar','雨雲レーダー（高解像度版）'],['thunder-radar','雷レーダー'],['tsunami-map','津波警報・注意報・津波観測（地図・表）'],['weather-map','気象警報・注意報の地図'],['earthquake-map','地震情報（図）'],['eew-map','緊急地震速報（警報）の図'],['warning-table','気象警報・注意報の表'],['warning-timeseries','気象警報・注意報の時系列予想'],['upcoming-rain','今後の雨'],['himawari','気象衛星ひまわり'],['weather-distribution','天気分布予報'],['amedas','アメダス'],['volcano','火山情報の図'],['typhoon','台風の進路予想図'],['record-heavy-rain','記録的短時間大雨情報の図']];
 // warning-table: which feature allows each table (plan-features.js).
 const AREA_NOTE = '選んだ地域が発表の対象に含まれないときは配信されません。';
 const RADAR_CONTENT_IDS = ['current','forecast'];
@@ -54,10 +56,10 @@ const isImageType = type => IMAGE_TYPES.some(([value]) => value === type);
 const WEATHER_MAP_DEFAULT_PRODUCT_IDS = ['VPWW55','VPWW56','VPWW57','VPWW58','VPWW59','VPWW60'];
 const WEATHER_MAP_PRODUCT_IDS = [...WEATHER_MAP_DEFAULT_PRODUCT_IDS,'VPWW61','VPHW50','VPBS50'];
 // earthquake-map: 震度速報 / 震源に関する情報 / 各地の震度. A new rule selects all three.
-const EARTHQUAKE_MAP_PRODUCT_IDS = ['VXSE51','VXSE52','VXSE53','VXSE62'];
+const EARTHQUAKE_MAP_PRODUCT_IDS = ['VXSE51','VXSE52','VXSE53','VXSE62','EIM'];
 // Legacy hidden option (緊急地震速報（警報）inside earthquake-map): kept on saved rules, never offered.
 const EARTHQUAKE_MAP_LEGACY_PRODUCT_IDS = [...EARTHQUAKE_MAP_PRODUCT_IDS,'VXSE43'];
-const defaultProducts = type => type==='earthquake-map'?[...EARTHQUAKE_MAP_PRODUCT_IDS]:[...WEATHER_MAP_DEFAULT_PRODUCT_IDS];
+const defaultProducts = type => type==='earthquake-map'?(options?.earthquakeMapProducts||[]).map(([id])=>id):[...WEATHER_MAP_DEFAULT_PRODUCT_IDS];
 // Client mirror of the server entitlements; the feature table itself is shared (plan-features.js).
 function featureEntitlements(active){
  const features=planFeatures(active);
@@ -131,7 +133,7 @@ function selectOptions(input, values, current, placeholder) {
 
 // 情報種別を変えた時の初期化（ルールの種別の選択と、文面カスタムの画面の両方から使う）
 function onRuleTypeChanged(rule) {
-  rule.detail = 'all';rule.conditions=[];rule.radarCondition=rule.type==='hires-radar'?'scheduled':'all';rule.rainfallThresholdMmPerHour=rule.type==='hires-radar'?'10':'';rule.products=defaultProducts(rule.type);if(isImageType(rule.type)){rule.conditionLogic='and';rule.region='all';rule.regions=[];rule.tables=defaultWarningTables();rule.radarContents=['current'];rule.deliveryIntervalMinutes=60;rule.forecastIntervalMinutes=60;rule.deliverOn='changed';rule.showAllAreas=false;rule.tsunamiOutputs=entitlements.tsunamiMap?[...TSUNAMI_OUTPUT_IDS]:['map'];}
+  const radar=['hires-radar','thunder-radar'].includes(rule.type);rule.detail = 'all';rule.conditions=[];rule.radarCondition=radar?'scheduled':'all';rule.rainfallThresholdMmPerHour=rule.type==='hires-radar'?'10':'';rule.thresholdLevel=rule.type==='thunder-radar'?'1':'';rule.products=defaultProducts(rule.type);if(isImageType(rule.type)){rule.conditionLogic='and';rule.region='all';rule.regions=[];rule.tables=defaultWarningTables();rule.radarContents=['current'];rule.deliveryIntervalMinutes=60;rule.forecastIntervalMinutes=60;rule.deliverOn='changed';rule.showAllAreas=false;rule.tsunamiOutputs=entitlements.tsunamiMap?[...TSUNAMI_OUTPUT_IDS]:['map'];}
   rule.template = null;   // 種類が変わると、使える変数が変わるので、文面カスタムは解除する
 }
 
@@ -325,7 +327,7 @@ function normalizeRule(rule) {
   weatherLevel: rule.weatherLevel || 'all',
   warningLevel: rule.warningLevel || 'all',
   eewWarningAreaMode: rule.eewWarningAreaMode || 'all',
-  radarCondition: rule.radarCondition || (type==='hires-radar'?'scheduled':'all'),
+  radarCondition: rule.radarCondition || (['hires-radar','thunder-radar'].includes(type)?'scheduled':'all'),
   linearRainband: rule.linearRainband===true,
   rainbandOnly: rule.rainbandOnly===true,
   includeTables: rule.includeTables!==false,
@@ -347,10 +349,11 @@ function normalizeRule(rule) {
   municipalities: Array.isArray(rule.municipalities)?rule.municipalities.map(String):[],
   municipalityDetail: rule.municipalityDetail===true,
   rainfallThresholdMmPerHour: rule.rainfallThresholdMmPerHour ?? '',
+  thresholdLevel: rule.thresholdLevel ?? '',
   deliveryIntervalHours: String(rule.deliveryIntervalHours || '1'),
   // hires-radar: 送るもの（現在の図・予想）と、それぞれの配信頻度（分）
   radarContents: Array.isArray(rule.radarContents)&&rule.radarContents.length?RADAR_CONTENT_IDS.filter(id=>rule.radarContents.includes(id)):['current'],
-  deliveryIntervalMinutes: Number(rule.deliveryIntervalMinutes)||(type==='hires-radar'?(Number(rule.deliveryIntervalHours)||1)*60:60),
+  deliveryIntervalMinutes: Number(rule.deliveryIntervalMinutes)||(['hires-radar','thunder-radar'].includes(type)?(Number(rule.deliveryIntervalHours)||1)*60:60),
   forecastIntervalMinutes: Number(rule.forecastIntervalMinutes)||60,
   updateMode: rule.updateMode==='edit'?'edit':'new',
   channelIds: Array.isArray(rule.channelIds)&&rule.channelIds.length?rule.channelIds:[rule.channelId].filter(Boolean),
@@ -503,6 +506,7 @@ async function loadEarthquakeCities(){
 // Pro-only values are never sent for a Plus rule (the home server would drop the whole rule).
 function earthquakeMapFields(box,rule){
  checkboxGroup(box,'送る地震情報の種類（1つ以上）',options.earthquakeMapProducts||[],rule.products,next=>{rule.products=next;});
+ if((options.earthquakeMapProducts||[]).some(([id])=>id==='EIM'))helpNote(box,'推計震度分布は、最大震度5弱以上の地震で気象庁が発表する推計震度分布図です（発表まで数分〜十数分）。');
  if(rule.products.includes('VXSE43'))helpNote(box,'このルールには以前の設定の「緊急地震速報（警報）の図」も含まれています（引き続き配信されます）。新しく設定する場合は情報種別「緊急地震速報（警報）の図」を使ってください。');
  upgradeNote(box,'選択した種類の地震情報が発表されるたびに、震度分布や震源を描いた図を配信します。');
  const proSaved=Boolean(rule.minIntensity)||Object.values(rule.regionMinIntensity||{}).some(Boolean)||Boolean(rule.minLgInt)||Boolean(rule.centerMunicipality);
@@ -685,7 +689,10 @@ function radarMinutesField(box,label,minutes,max,apply){
 }
 function radarContentFields(box,rule){
  const limits=options.hiresRadarLimits||{max:1440,forecastMax:720};
- if(entitlements.hiresRadarForecast)checkboxGroup(box,'送るもの（1つ以上）',options.hiresRadarContents||[['current','現在の図'],['forecast','1時間先までの予想（GIF）']],rule.radarContents,next=>{rule.radarContents=next;render();});
+ const thunder=rule.type==='thunder-radar';
+ const forecastAllowed=entitlements[thunder?'thunderRadarForecast':'hiresRadarForecast'];
+ const intervalAllowed=entitlements[thunder?'thunderRadarInterval':'hiresRadarInterval'];
+ if(forecastAllowed)checkboxGroup(box,'送るもの（1つ以上）',options.hiresRadarContents||[['current','現在の図'],['forecast','1時間先までの予想（GIF）']],rule.radarContents,next=>{rule.radarContents=next;render();});
  else if(rule.radarContents.includes('forecast')){
   upgradeNote(box,'保存済みの予想（GIF）は現在の契約では配信されません。Proへ変更するか、現在の図だけに切り替えて保存してください。');
   const button=document.createElement('button');button.type='button';button.className='secondary';button.textContent='現在の図だけに切り替える';
@@ -693,22 +700,22 @@ function radarContentFields(box,rule){
  }
  if(rule.radarContents.includes('current')){
   const choices=options.hiresRadarIntervals||[];
-  if(entitlements.hiresRadarInterval)radarMinutesField(box,'配信頻度',Number(rule.deliveryIntervalMinutes)||60,limits.max,value=>{rule.deliveryIntervalMinutes=value;});
+  if(intervalAllowed)radarMinutesField(box,'配信頻度',Number(rule.deliveryIntervalMinutes)||60,limits.max,value=>{rule.deliveryIntervalMinutes=value;});
   else{
    if(!choices.some(([id])=>id===String(rule.deliveryIntervalMinutes))&&choices.length)
     rule.deliveryIntervalMinutes=Number((choices.find(([id])=>Number(id)>=Number(rule.deliveryIntervalMinutes))||choices.at(-1))[0]);
    plainSelect(box,'配信頻度',choices,String(rule.deliveryIntervalMinutes),value=>{rule.deliveryIntervalMinutes=Number(value);});
   }
  }
- if(entitlements.hiresRadarForecast&&rule.radarContents.includes('forecast')){
+ if(forecastAllowed&&rule.radarContents.includes('forecast')){
   radarMinutesField(box,'予想の配信頻度',Number(rule.forecastIntervalMinutes)||60,limits.forecastMax,value=>{rule.forecastIntervalMinutes=value;});
   helpNote(box,'予想は、実況から1時間先までを10分ごとに動かしたGIF画像です。現在の図とは別のメッセージで届きます。');
  }
- if(entitlements.hiresRadarForecast&&rule.radarCondition!=='rainfall-threshold'){
+ if(!thunder&&forecastAllowed&&rule.radarCondition!=='rainfall-threshold'){
   plainSelect(box,'送り方（Pro）',[['new','毎回新しく配信'],['edit','編集して更新']],rule.updateMode==='edit'?'edit':'new',value=>{rule.updateMode=value;});
   helpNote(box,'「編集して更新」は、前に送ったメッセージの画像を差し替えます。2回目からは通知が鳴りません。メッセージが削除されたときは、新しく送り直します。');
  }
- if(!entitlements.hiresRadarForecast)helpNote(box,'配信頻度の自由な指定（10分〜24時間）と、1時間先までの予想（GIF）、編集して更新はProで使えます。');
+ if(!forecastAllowed)helpNote(box,`配信頻度の自由な指定（10分〜24時間）と、1時間先までの予想（GIF）${thunder?'':'、編集して更新'}はPro相当の権限で使えます。`);
 }
 
 // Per-type settings of the paid image rules. Options the plan does not include are not shown;
@@ -738,9 +745,9 @@ function imageRuleFields(article,rule){
   return;
  }
  field(box,rule,'region','対象地方（全国・地方）',options.regions);
- if(rule.region!=='all')helpNote(box,rule.type!=='hires-radar'?AREA_NOTE
-  :rule.radarCondition==='rainfall-threshold'?'選んだ地方で閾値以上の雨を観測していないときは配信されません。'
-  :'定時配信は、雨の有無にかかわらず選んだ地方の図を配信します。');
+ if(rule.region!=='all')helpNote(box,!['hires-radar','thunder-radar'].includes(rule.type)?AREA_NOTE
+  :rule.type==='thunder-radar'?(rule.radarCondition==='lightning-threshold'?'選んだ地方で閾値以上の雷活動度を観測していないときは配信されません。':'定時配信は、雷の有無にかかわらず選んだ地方の図を配信します。')
+  :rule.radarCondition==='rainfall-threshold'?'選んだ地方で閾値以上の雨を観測していないときは配信されません。':'定時配信は、雨の有無にかかわらず選んだ地方の図を配信します。');
  if(rule.type==='hires-radar'){
   if(!['scheduled','rainfall-threshold'].includes(rule.radarCondition))rule.radarCondition='scheduled';
   checkboxField(box,rule,'linearRainband','線状降水帯の発生情報を重ねて表示する');
@@ -765,6 +772,21 @@ function imageRuleFields(article,rule){
   previewImages(box,rulePreviews(rule));
   return;
  }
+ if(rule.type==='thunder-radar'){
+  if(!['scheduled','lightning-threshold'].includes(rule.radarCondition))rule.radarCondition='scheduled';
+  const allowed=entitlements.thunderRadarThreshold;
+  const conditions=[['scheduled','定時配信'],['lightning-threshold','活動度が閾値以上']].filter(([id])=>id!=='lightning-threshold'||allowed||rule.radarCondition==='lightning-threshold');
+  field(box,rule,'radarCondition','配信条件',conditions);
+  if(!allowed)helpNote(box,'活動度1〜4以上のときだけ配信するにはPro相当の権限が必要です。');
+  if(rule.radarCondition==='lightning-threshold'){
+   const thresholds=options.thunderRadarThresholds||[['1','活動度1以上'],['2','活動度2以上'],['3','活動度3以上'],['4','活動度4以上']];
+   if(!thresholds.some(([id])=>id===String(rule.thresholdLevel)))rule.thresholdLevel='1';
+   field(box,rule,'thresholdLevel','雷の活動度の閾値',thresholds).disabled=!allowed;
+  }
+  radarContentFields(box,rule);
+  previewImages(box,rulePreviews(rule));
+  return;
+ }
  if(rule.type==='tsunami-map'){
   checkboxGroup(box,'送るもの（1つ以上）',options.tsunamiMapOutputs||[['map','地図'],['table','表（満潮時刻を含む）'],['observation','津波観測の表（沖合・沿岸）']],rule.tsunamiOutputs,next=>{rule.tsunamiOutputs=next;render();});
   helpNote(box,'地図・表・津波観測の表を別々のチャンネルへ送るときは、ルールを分けて作成してください（それぞれ1ルールとして数えます）。');
@@ -776,6 +798,11 @@ function imageRuleFields(article,rule){
    }else helpNote(box,'発表地域の拡大図を追加するのはProで使えます。');
   }
   helpNote(box,'選択した地方に津波注意報以上が発表されたとき、または津波予報だけが発表されたときに配信します。津波観測の表は、津波注意報以上が発表されている間に配信します。');
+  previewImages(box,rulePreviews(rule));
+  return;
+ }
+ if(['upcoming-rain','himawari','weather-distribution','amedas','volcano','typhoon','record-heavy-rain'].includes(rule.type)){
+  if(rule.type==='record-heavy-rain')helpNote(box,'記録的短時間大雨情報（VPOA50）の図だけを配信します。土砂災害警戒情報（VXWW50）は対象外です。');
   previewImages(box,rulePreviews(rule));
   return;
  }
@@ -830,7 +857,7 @@ function render() {
    // 選べる種類が無い大枠（すべて準備中）は、今のルールを変えずに知らせる
    if (!choices.length) { catInput.value = currentCategory; status('この大枠の情報はすべて準備中です。公開までお待ちください。'); return; }
    rule.type = choices[0][0];
-   rule.detail = 'all';rule.conditions=[];rule.radarCondition=rule.type==='hires-radar'?'scheduled':'all';rule.rainfallThresholdMmPerHour=rule.type==='hires-radar'?'10':'';rule.products=defaultProducts(rule.type);if(isImageType(rule.type)){rule.conditionLogic='and';rule.region='all';rule.regions=[];rule.tables=defaultWarningTables();rule.radarContents=['current'];rule.deliveryIntervalMinutes=60;rule.forecastIntervalMinutes=60;rule.deliverOn='changed';rule.showAllAreas=false;rule.tsunamiOutputs=entitlements.tsunamiMap?[...TSUNAMI_OUTPUT_IDS]:['map'];}
+   const radar=['hires-radar','thunder-radar'].includes(rule.type);rule.detail = 'all';rule.conditions=[];rule.radarCondition=radar?'scheduled':'all';rule.rainfallThresholdMmPerHour=rule.type==='hires-radar'?'10':'';rule.thresholdLevel=rule.type==='thunder-radar'?'1':'';rule.products=defaultProducts(rule.type);if(isImageType(rule.type)){rule.conditionLogic='and';rule.region='all';rule.regions=[];rule.tables=defaultWarningTables();rule.radarContents=['current'];rule.deliveryIntervalMinutes=60;rule.forecastIntervalMinutes=60;rule.deliverOn='changed';rule.showAllAreas=false;rule.tsunamiOutputs=entitlements.tsunamiMap?[...TSUNAMI_OUTPUT_IDS]:['map'];}
    render();
   };
   field(article, rule, 'type', '情報種別', categorizedTypeChoices(currentCategory, available));
@@ -924,6 +951,9 @@ async function checkIntakePaused() {
   if(response.ok){
    const flags=await response.json();
    applyIntakePaused(flags.intakePaused===true);
+   const ultra=flags.plans?.find(item=>item.id==='ultra');
+   if(ultra&&!PLAN_OPTIONS.some(([id])=>id==='ultra')){PLAN_OPTIONS.push(['ultra','Ultra 月額1,980円']);const option=document.createElement('option');option.value='ultra';option.textContent='Ultra 月額1,980円';plan?.append(option);}
+   applyImageOptionsGate(flags.imageOptions?.enabled===true);
    if(flags.customRequests?.enabled===true)for(const item of document.querySelectorAll('[data-feature-gate="customRequests"]'))item.hidden=false;
   }
  } catch { /* 案内を出せなくても、受付はサーバー側で止まっている。 */ }
@@ -951,6 +981,7 @@ async function loadAccount() {
  }
  $('user').textContent = session.user.username;
  options = await api('/api/supporter/options');
+ updateImageOptionAvailability();
  try{const data=await api('/api/supporter/areas');areaCatalogue={municipalities:data.municipalities||[],districts:data.districts||[]};areaCatalogueFailed=false;}
  catch(error){areaCatalogue={municipalities:[],districts:[]};areaCatalogueFailed=true;status(error.message);}
  const {account,billingEnabled,intakePaused,developer,developerSubscription} = await api('/api/supporter/account');
@@ -1140,23 +1171,57 @@ selectOptions(serverPacks,SERVER_PACK_OPTIONS,0);
 const rulePacks=document.createElement('select');rulePacks.setAttribute('aria-label','追加ルール');selectOptions(rulePacks,RULE_PACK_OPTIONS,0);
 const optionGrid=document.createElement('div');optionGrid.className='billing-options';
 for(const [labelText,input] of [['プラン',plan],['チャンネル追加',channelPacks],['サーバー追加',serverPacks],['ルール追加',rulePacks]]){const label=document.createElement('label');const span=document.createElement('span');span.textContent=labelText;label.append(span,input);optionGrid.append(label);}
+const imageOptionsFieldset=document.createElement('fieldset');imageOptionsFieldset.className='image-option-selection';imageOptionsFieldset.hidden=true;imageOptionsFieldset.dataset.featureGate='imageOptions';
+const imageOptionsLegend=document.createElement('legend');imageOptionsLegend.textContent='画像配信の追加オプション';
+const imageOptionsLead=document.createElement('p');imageOptionsLead.textContent='必要な画像の種類を追加できます。選んだ種類では Pro と同じ機能を利用できます。';
+const imageOptionInputs=new Map();
+const imageOptionList=document.createElement('div');imageOptionList.className='image-option-list';
+for(const option of IMAGE_OPTIONS){
+ const row=document.createElement('label');row.className='image-option-choice';row.dataset.imageOption=option.id;
+ const input=document.createElement('input');input.type='checkbox';input.value=option.id;
+ const text=document.createElement('span');text.textContent=`${option.label}（月額＋${option.yen.toLocaleString('ja-JP')}円）`;
+ const reason=document.createElement('small');reason.className='image-option-reason';
+ row.append(input,text,reason);imageOptionList.append(row);imageOptionInputs.set(option.id,{input,row,reason});
+}
+imageOptionsFieldset.append(imageOptionsLegend,imageOptionsLead,imageOptionList);
+const selectedImageOptionIds=()=>imageOptionsEnabled?IMAGE_OPTIONS.filter(option=>imageOptionInputs.get(option.id).input.checked&&!imageOptionInputs.get(option.id).input.disabled&&!imageOptionInputs.get(option.id).row.hidden).map(option=>option.id):[];
+const normalizeImageOptionIds=value=>[...new Set((Array.isArray(value)?value:[]).map(item=>typeof item==='string'?item:item?.id).filter(id=>IMAGE_OPTIONS.some(option=>option.id===id)))];
+const setSelectedImageOptions=ids=>{const selected=new Set(normalizeImageOptionIds(ids));for(const [id,{input}] of imageOptionInputs)input.checked=selected.has(id);};
+const imageOptionLabels=ids=>normalizeImageOptionIds(ids).map(id=>IMAGE_OPTIONS.find(option=>option.id===id).label);
+const planPrice=id=>({supporter:300,plus:800,pro:1280,ultra:1980}[id]||300);
+const planLabel=id=>({supporter:'Basic',plus:'Plus',pro:'Pro',ultra:'Ultra'}[id]||'Basic');
+const updateImageOptionAvailability=()=>{
+ const features=PLAN_FEATURES[plan.value]||PLAN_FEATURES.supporter;
+ for(const option of IMAGE_OPTIONS){
+  const {input,row,reason}=imageOptionInputs.get(option.id);const included=!optionNeeded(features,option);
+  row.hidden=(option.id==='thunder-radar'&&options?.thunderRadar!==true)||(['upcoming-rain','himawari','weather-distribution','amedas','volcano','typhoon','record-heavy-rain'].includes(option.id)&&options?.extraImages!==true);
+  input.disabled=included;if(included)input.checked=false;
+  reason.textContent=included?'選択したプランに同じ機能が含まれています。':'';
+ }
+};
+const applyImageOptionsGate=enabled=>{
+ imageOptionsEnabled=enabled===true;
+ imageOptionsFieldset.hidden=!imageOptionsEnabled;
+ for(const item of document.querySelectorAll('[data-feature-gate="imageOptions"]'))item.hidden=!imageOptionsEnabled;
+ updateImageOptionAvailability();updatePricePreview();
+};
 const pricePreview=document.createElement('p');pricePreview.className='price-preview';
 const checkoutSummary=document.createElement('dl');checkoutSummary.className='checkout-summary';
 const creditPaymentDetails=document.createElement('div');creditPaymentDetails.className='credit-payment-details';creditPaymentDetails.setAttribute('role','status');creditPaymentDetails.setAttribute('aria-live','polite');
 const creditPaymentHelp=document.createElement('p');
 creditPaymentDetails.append(creditPaymentHelp);
 const focusTopup=amount=>{topupAmount.value=String(Math.max(500,Number(amount)||500));creditPanel.scrollIntoView({behavior:'smooth',block:'start'});topupAmount.focus({preventScroll:true});};
-const updatePricePreview=()=>{const base={supporter:300,plus:800,pro:1280}[plan.value]||300;const monthly=base+200*(Number(channelPacks.value)+Number(serverPacks.value)+Number(rulePacks.value));const terms=initialTerms();const initial=monthly*terms.months;const payment=creditFirstPayment(initial,availableCredits,creditBalanceLoaded);pricePreview.textContent=`月額 ${monthly.toLocaleString('ja-JP')}円／新規申込時 ${initial.toLocaleString('ja-JP')}円（${terms.label}）`;checkoutSummary.replaceChildren();const rows=[['申込みプラン',{supporter:'Basic',plus:'Plus',pro:'Pro'}[plan.value]],['初回支払額',`${initial.toLocaleString('ja-JP')}円`]];if(payment.state==='checking')rows.push(['事前チャージの残高','確認中']);if(payment.state==='split'||payment.state==='credits')rows.push(['事前チャージの残高から',`${payment.creditApplied.toLocaleString('ja-JP')}円`],['カードへの請求',payment.cardCharge?`${payment.cardCharge.toLocaleString('ja-JP')}円`:'ありません'],['支払い後の残高',`${payment.remainingCredits.toLocaleString('ja-JP')}円`]);rows.push([terms.nextLabel,`${monthly.toLocaleString('ja-JP')}円`],['提供開始','決済確認後'],['解約','契約管理画面から手続きし、期間末で終了。支払済み料金の返金なし']);for(const [term,value] of rows){const dt=document.createElement('dt');dt.textContent=term;const dd=document.createElement('dd');dd.textContent=value;checkoutSummary.append(dt,dd);}creditPaymentDetails.hidden=payment.state==='card';creditPaymentHelp.textContent=payment.state==='checking'?'事前チャージの残高を確認しています。':payment.state==='credits'?'残高だけで申し込めます（カードへの請求はありません）。':payment.state==='split'?`カードを使わない場合は、あと${payment.topupNeeded.toLocaleString('ja-JP')}円チャージすると残高だけで申し込めます（チャージは500円から）。`:'';updateCheckoutAvailability();};
-for(const input of [plan,channelPacks,serverPacks,rulePacks])input.addEventListener('change',updatePricePreview);
-updatePricePreview();application.append(optionGrid,pricePreview,checkoutSummary,creditPaymentDetails);
+const updatePricePreview=()=>{const monthly=planPrice(plan.value)+200*(Number(channelPacks.value)+Number(serverPacks.value)+Number(rulePacks.value))+imageOptionsMonthly(selectedImageOptionIds());const terms=initialTerms();const initial=monthly*terms.months;const payment=creditFirstPayment(initial,availableCredits,creditBalanceLoaded);pricePreview.textContent=`月額 ${monthly.toLocaleString('ja-JP')}円／新規申込時 ${initial.toLocaleString('ja-JP')}円（${terms.label}）`;checkoutSummary.replaceChildren();const rows=[['申込みプラン',planLabel(plan.value)],['画像配信の追加オプション',imageOptionLabels(selectedImageOptionIds()).join('、')||'なし'],['初回支払額',`${initial.toLocaleString('ja-JP')}円`]];if(payment.state==='checking')rows.push(['事前チャージの残高','確認中']);if(payment.state==='split'||payment.state==='credits')rows.push(['事前チャージの残高から',`${payment.creditApplied.toLocaleString('ja-JP')}円`],['カードへの請求',payment.cardCharge?`${payment.cardCharge.toLocaleString('ja-JP')}円`:'ありません'],['支払い後の残高',`${payment.remainingCredits.toLocaleString('ja-JP')}円`]);rows.push([terms.nextLabel,`${monthly.toLocaleString('ja-JP')}円`],['提供開始','決済確認後'],['解約','契約管理画面から手続きし、期間末で終了。支払済み料金の返金なし']);for(const [term,value] of rows){const dt=document.createElement('dt');dt.textContent=term;const dd=document.createElement('dd');dd.textContent=value;checkoutSummary.append(dt,dd);}creditPaymentDetails.hidden=payment.state==='card';creditPaymentHelp.textContent=payment.state==='checking'?'事前チャージの残高を確認しています。':payment.state==='credits'?'残高だけで申し込めます（カードへの請求はありません）。':payment.state==='split'?`カードを使わない場合は、あと${payment.topupNeeded.toLocaleString('ja-JP')}円チャージすると残高だけで申し込めます（チャージは500円から）。`:'';updateCheckoutAvailability();};
+plan.addEventListener('change',()=>{updateImageOptionAvailability();updatePricePreview();});
+for(const input of [channelPacks,serverPacks,rulePacks,...[...imageOptionInputs.values()].map(item=>item.input)])input.addEventListener('change',updatePricePreview);
+updateImageOptionAvailability();updatePricePreview();application.append(optionGrid,imageOptionsFieldset,pricePreview,checkoutSummary,creditPaymentDetails);
 
 function initialTerms(now=new Date()){
  const day=new Date(now.getTime()+9*60*60*1000).getUTCDate();
  return day>=26?{months:2,lateMonth:true,label:'当月分＋翌月分',nextLabel:'次回26日に必要な額'}:{months:1,lateMonth:false,label:'当月分',nextLabel:'次回26日に必要な額'};
 }
-const selectedInitialCharge=(selectedPlan,selectedChannelPacks,selectedServerPacks,selectedRulePacks)=>{
- const base={supporter:300,plus:800,pro:1280}[selectedPlan]||300;
- const monthly=base+200*(Number(selectedChannelPacks)+Number(selectedServerPacks)+Number(selectedRulePacks));
+const selectedInitialCharge=(selectedPlan,selectedChannelPacks,selectedServerPacks,selectedRulePacks,selectedImageOptions=selectedImageOptionIds())=>{
+ const monthly=planPrice(selectedPlan)+200*(Number(selectedChannelPacks)+Number(selectedServerPacks)+Number(selectedRulePacks))+imageOptionsMonthly(selectedImageOptions);
  const terms=initialTerms();
  return {monthly,initial:monthly*terms.months,lateMonth:terms.lateMonth};
 };
@@ -1171,6 +1236,7 @@ const readPendingPlan=()=>{
    &&CHANNEL_PACK_OPTIONS.some(([id])=>Number(id)===value.channelPacks)
    &&SERVER_PACK_OPTIONS.some(([id])=>Number(id)===value.serverPacks)
    &&RULE_PACK_OPTIONS.some(([id])=>Number(id)===value.rulePacks)
+   &&normalizeImageOptionIds(value.imageOptions).length===(Array.isArray(value.imageOptions)?value.imageOptions.length:0)
    &&typeof value.email==='string'&&value.email.length<=254&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.email);
   if(!valid){sessionStorage.removeItem(PENDING_PLAN_KEY);return null;}
   return value;
@@ -1179,7 +1245,7 @@ const readPendingPlan=()=>{
 if(new URLSearchParams(location.search).get('credit')==='completed'){
  pendingPlanAfterTopup=readPendingPlan();
  if(pendingPlanAfterTopup){
-  plan.value=pendingPlanAfterTopup.plan;channelPacks.value=String(pendingPlanAfterTopup.channelPacks);serverPacks.value=String(pendingPlanAfterTopup.serverPacks);rulePacks.value=String(pendingPlanAfterTopup.rulePacks);billingEmail.value=pendingPlanAfterTopup.email;topupEmail.value=pendingPlanAfterTopup.email;updatePricePreview();
+  plan.value=pendingPlanAfterTopup.plan;channelPacks.value=String(pendingPlanAfterTopup.channelPacks);serverPacks.value=String(pendingPlanAfterTopup.serverPacks);rulePacks.value=String(pendingPlanAfterTopup.rulePacks);setSelectedImageOptions(pendingPlanAfterTopup.imageOptions);updateImageOptionAvailability();billingEmail.value=pendingPlanAfterTopup.email;topupEmail.value=pendingPlanAfterTopup.email;updatePricePreview();
  }
 }
 // 正式リリース前の案内（正式リリース時に外す）
@@ -1367,7 +1433,7 @@ function renderContracts(subscriptions,dunning={},customPlan=null,customCheckout
  const current=active[0]||subscriptions[0];
  if(dunning?.usageSuspended){const warning=document.createElement('p');warning.className='billing-suspension';warning.textContent=dunning.reason==='dispute'?'お支払いへの異議申立てを確認中のため、有料プランの通知設定は利用停止中です。停止中は新しい月額料金を請求しません。お問い合わせください。':'お支払いを確認できなかったため、有料プランの通知設定は利用停止中です。未払いの請求書をすべてお支払いいただくと再開します。停止中は新しい月額料金を請求しません。停止から1か月間お支払いを確認できない場合は、自動的に解約します。';contract.append(warning);}
  if(current){
-  plan.value=current.planId||'supporter';channelPacks.value=String(current.channelPacks||0);serverPacks.value=String(current.serverPacks||0);rulePacks.value=String(current.rulePacks||0);
+  plan.value=current.planId||'supporter';channelPacks.value=String(current.channelPacks||0);serverPacks.value=String(current.serverPacks||0);rulePacks.value=String(current.rulePacks||0);setSelectedImageOptions(current.imageOptions);updateImageOptionAvailability();
   // Comparison-page CTAs preselect the requested plan without submitting payment.
   const requestedPlan=new URLSearchParams(location.search).get('plan');
   if(PLAN_OPTIONS.some(([id])=>id===requestedPlan)&&!window.__dpiComparisonPlanApplied){
@@ -1391,6 +1457,7 @@ function renderContracts(subscriptions,dunning={},customPlan=null,customCheckout
    ['チャンネル上限',subscription.unlimited?'無制限':subscription.recognizedPlan===false?'確認が必要':`${subscription.channels}チャンネル`],
    ['サーバー上限',subscription.unlimited?'無制限':subscription.recognizedPlan===false?'確認が必要':`${subscription.servers}サーバー`],
    ['通知ルール上限',subscription.unlimited?'無制限':subscription.recognizedPlan===false?'確認が必要':`${subscription.rules}件`],
+   ['画像配信の追加オプション',imageOptionLabels(subscription.imageOptions).join('、')||'なし'],
    ['固定請求日','毎月26日'],
   ];
   for (const [term,value] of entries) {
@@ -1509,7 +1576,7 @@ let updateButton;
 topupChoiceButton.onclick=()=>{
  if(!billingEmail.reportValidity()||!legalConsent.reportValidity())return;
  const price=selectedInitialCharge(plan.value,channelPacks.value,serverPacks.value,rulePacks.value);
- const pending={savedAt:Date.now(),plan:plan.value,channelPacks:Number(channelPacks.value),serverPacks:Number(serverPacks.value),rulePacks:Number(rulePacks.value),email:billingEmail.value};
+ const pending={savedAt:Date.now(),plan:plan.value,channelPacks:Number(channelPacks.value),serverPacks:Number(serverPacks.value),rulePacks:Number(rulePacks.value),imageOptions:selectedImageOptionIds(),email:billingEmail.value};
  try{sessionStorage.setItem(PENDING_PLAN_KEY,JSON.stringify(pending));}catch{billingActionStatus.textContent='申込み内容を一時保存できませんでした。ブラウザの設定をご確認ください。';return;}
  topupEmail.value=billingEmail.value;focusTopup(Math.max(0,price.initial-availableCredits));
 };
@@ -1548,7 +1615,7 @@ for (const [label,action] of [['このプランで申し込む','checkout'],['�
   const originalLabel=button.textContent;
   button.textContent=action==='checkout'?'決済画面を準備中…':'処理中…';
   try {
-   const selection={plan:plan.value,channelPacks:Number(channelPacks.value),serverPacks:Number(serverPacks.value),rulePacks:Number(rulePacks.value)};
+   const selection={plan:plan.value,channelPacks:Number(channelPacks.value),serverPacks:Number(serverPacks.value),rulePacks:Number(rulePacks.value),imageOptions:selectedImageOptionIds()};
    if(action==='update'){
     const result=await api('/api/supporter/billing/preview-update','POST',selection);
     showBillingPreview(result,selection);return;

@@ -78,7 +78,11 @@ export async function flushNotices(env,db,limit=20){
 }
 
 // --- 加入・変更・解約 ---
-const packs=summary=>[['チャンネル',summary.channelPacks],['サーバー',summary.serverPacks],['ルール',summary.rulePacks]].filter(([,count])=>Number(count)>0).map(([label,count])=>`${label}追加×${count}`).join('、')||'なし';
+const packs=summary=>{
+ const additions=[['チャンネル',summary.channelPacks],['サーバー',summary.serverPacks],['ルール',summary.rulePacks]].filter(([,count])=>Number(count)>0).map(([label,count])=>`${label}追加×${count}`);
+ if(Array.isArray(summary.imageOptions)&&summary.imageOptions.length)additions.push(`画像追加: ${summary.imageOptions.join('、')}`);
+ return additions.join('、')||'なし';
+};
 const planText=summary=>`${summary.plan||'確認が必要な契約'}（月額 ${yen(summary.amount)}${packs(summary)==='なし'?'':`、${packs(summary)}`}）`;
 const dayText=seconds=>{if(!seconds)return '—';const {year,month,day}=jstDate(seconds);return `${year}年${month}月${day}日`;};
 export async function memberLabel(db,customer){
@@ -109,7 +113,7 @@ export async function queueMembershipNotice(env,db,event,{summarize,cancelSchedu
   const old={...subscription,...Object.fromEntries(['items','cancel_at_period_end','cancel_at','schedule'].filter(name=>Object.hasOwn(previous,name)).map(name=>[name,previous[name]])),
    metadata:{...subscription.metadata,...(previous.metadata||{})}};
   const past=named(summarize(old));
-  if(['planId','channelPacks','serverPacks','rulePacks','amount'].some(name=>past[name]!==current[name]))
+  if(JSON.stringify(past.imageOptions||[])!==JSON.stringify(current.imageOptions||[])||['planId','channelPacks','serverPacks','rulePacks','amount'].some(name=>past[name]!==current[name]))
    await add('change','プラン変更',[`変更前: ${planText(past)}`,`変更後: ${planText(current)}`,subscription.metadata?.dpi_updated_by==='admin'?'操作: 管理者':''],'info');
   if(Object.hasOwn(previous,'schedule')&&!previous.schedule&&subscription.schedule&&scheduled)
    await add('change_reserved','変更の予約',[`現在: ${planText(current)}`,`${dayText(scheduled.effectiveAt)}から: ${planText({plan:scheduled.plan,amount:scheduled.monthly,...scheduled})}`],'info');

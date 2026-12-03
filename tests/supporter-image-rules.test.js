@@ -5,7 +5,7 @@ import {normalizeSupporterRules, supporterOptions, supporterAdminDetails} from '
 import {buildSupporterSnapshot} from '../worker/supporter-snapshot.js';
 import {PLAN_CATALOG, publicPlans} from '../worker/supporter-billing.js';
 import {geographicEntitlements} from '../worker/supporter-geo.js';
-import {PLAN_FEATURES, FEATURE_NAMES, planFeatures, hasFeature, imageTier} from '../site/supporter/plan-features.js';
+import {PLAN_FEATURES, FEATURE_NAMES, FEATURE_DEFINITIONS, planFeatures, hasFeature, imageTier} from '../site/supporter/plan-features.js';
 import {imageRulesEnabled} from '../worker/supporter-image-rules.js';
 
 const guilds=[{id:'12345678901234567',name:'DPI Test'}];
@@ -31,7 +31,9 @@ test('plan features are defined once and attached to the plan catalogue',()=>{
  assert.deepEqual(enabled('plus'),['rainfallThreshold','prefectureScope','eewMap','eewMapRegion','weatherMap','warningTableNational','hiresRadar','hiresRadarRainbandOnly','tsunamiMapNational','tsunamiMap','earthquakeMap']);
  assert.equal(PLAN_FEATURES.supporter.imageDelivery,true);
  assert.equal(PLAN_FEATURES.supporter.hiresRadar,false);
- assert.deepEqual(enabled('pro'),FEATURE_NAMES.filter(name=>name!=='messageTemplate'));
+ const EXTRA_IMAGES=FEATURE_DEFINITIONS.filter(item=>item.section==='extra-images').map(item=>item.name);
+ assert.ok(EXTRA_IMAGES.length>0&&EXTRA_IMAGES.every(name=>PLAN_FEATURES.pro[name]===false&&PLAN_FEATURES.ultra[name]===true),'追加画像は Ultra だけ');
+ assert.deepEqual(enabled('pro'),FEATURE_NAMES.filter(name=>name!=='messageTemplate'&&!EXTRA_IMAGES.includes(name)));
  assert.equal(PLAN_FEATURES.pro.messageTemplate,false);
  assert.equal(PLAN_FEATURES.ultra.messageTemplate,true);
  for(const name of ['imageDelivery','hiresRadarThreshold','tsunamiEnlarged','weatherMunicipality'])assert.equal(PLAN_FEATURES.custom[name],true,name);
@@ -263,7 +265,7 @@ test('comparison table lists the image delivery rows with the plan split (custom
  assert.doesNotMatch(css,/\.comparison-table-grouped[^\n{}]*(?:thead th:last-child|tbody td:last-child)[^{}]*\{[^}]*display\s*:\s*none/);
  assert.match(css,/@media\(max-width:768px\)[\s\S]*\.comparison-table-grouped\{min-width:0;table-layout:fixed\}/);
  assert.match(css,/\.comparison-table-simple\{min-width:640px\}/);
- assert.equal(cell(rows.find(([,label])=>label.startsWith('追加'))[2])[3],'未定');
+ assert.equal(cell(rows.find(([,label])=>label.startsWith('追加'))[2])[3],'各＋200円');
 });
 
 test('dashboard offers image types only when the server enables them',async()=>{
