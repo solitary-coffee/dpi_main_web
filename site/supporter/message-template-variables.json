@@ -1,5 +1,17 @@
 {
-  "version": 1,
+  "version": 2,
+  "collections": {
+    "prefectures": ["name", "int", "intensity", "place", "area_intensity", "index"],
+    "areas": ["name", "int", "intensity", "pref", "prefecture", "place", "area_intensity", "index"],
+    "cities": ["name", "int", "intensity", "pref", "prefecture", "place", "area_intensity", "index"]
+  },
+  "engineVariables": {
+    "earthquake": {
+      "intensity-flash": ["prefectures", "areas", "cities", "prefecture", "place", "area_intensity"],
+      "hypocenter-intensity": ["prefectures", "areas", "cities", "prefecture", "place", "area_intensity"],
+      "long-period": ["prefectures", "areas", "prefecture", "place", "area_intensity"]
+    }
+  },
   "types": {
     "earthquake": {
       "label": "地震情報",

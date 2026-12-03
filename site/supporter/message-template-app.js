@@ -1,193 +1,59 @@
-import { TEMPLATE_VARIABLES, validateTemplate, allowedVariables } from './message-template.js';
+import {TEMPLATE_VARIABLES,DATE_FORMATS,availableCollections,validateTemplate,renderTemplatePreview,splitTemplatePreview} from './message-template.js';
 
-// 配信文面のカスタム（別タブ）。ルールの画面（開いた元のタブ）と postMessage でやりとりする。
-// 親 → 子: INIT {ruleType, detail, template, typeOptions:[[id,名前]], detailOptions:{種類:[[id,名前,無効?]]}}
-// 子 → 親: READY / SAVE {template|null, ruleType, detail} / CANCEL（同じオリジンだけ）
+// 配信文面のカスタム（別タブ）。親画面とは同一オリジンの postMessage だけで連携する。
+const $=id=>document.getElementById(id);
+let typeOptions=[['earthquake','地震情報'],['eew','緊急地震速報'],['tsunami','津波情報'],['weather','気象情報']];
+let detailOptions={};let activeField=null;let ready=false;let templates={};let loadedKey='';
 
-const $ = id => document.getElementById(id);
-let typeOptions = [['earthquake', '地震情報'], ['eew', '緊急地震速報'], ['tsunami', '津波情報'], ['weather', '気象情報']];
-let detailOptions = {};
-let activeField = null;
-let ready = false;
+function notice(message,kind=''){const element=$('editor-status');element.textContent=message;element.className=`notice ${kind}`.trim();element.hidden=!message;}
+function fillSelect(select,values,current){select.replaceChildren();for(const[value,text,disabled]of values.filter(([value])=>value!=='all')){const option=document.createElement('option');option.value=value;option.textContent=text;option.disabled=Boolean(disabled);select.append(option);}if([...select.options].some(option=>option.value===current))select.value=current;}
+function key(){return`${$('info-type').value}:${$('info-detail').value}`;}
+function currentVariables(){return TEMPLATE_VARIABLES[$('info-type').value]?.[$('info-detail').value]||[];}
+function insertionTarget(){return activeField?.isConnected?activeField:$('input-content');}
+function insertText(text,selectOffset=0){const target=insertionTarget();const start=target.selectionStart??target.value.length;const end=target.selectionEnd??start;target.value=target.value.slice(0,start)+text+target.value.slice(end);target.focus();target.selectionStart=target.selectionEnd=start+text.length+selectOffset;updatePreview();}
 
-function notice(message, kind = '') {
- const element = $('editor-status');
- element.textContent = message;
- element.className = `notice ${kind}`.trim();
- element.hidden = !message;
+function renderVariables(){
+ const container=$('variable-buttons');container.replaceChildren();
+ for(const select of [$('date-variable'),$('regex-variable')]){select.replaceChildren();for(const variable of currentVariables()){const option=document.createElement('option');option.value=variable.name;option.textContent=`${variable.desc} {${variable.name}}`;select.append(option);}}
+ for(const category of ['共通','詳細']){const variables=currentVariables().filter(variable=>variable.category===category);if(!variables.length)continue;const group=document.createElement('div');group.className='variable-group';const heading=document.createElement('strong');heading.textContent=category;group.append(heading);for(const variable of variables){const button=document.createElement('button');button.type='button';button.textContent=`${variable.desc} {${variable.name}}`;button.title=`例：${variable.sample}`;button.addEventListener('click',()=>insertText(`{${variable.name}}`));group.append(button);}container.append(group);}
 }
-
-function fillSelect(select, values, current) {
- select.replaceChildren();
- for (const [value, text, disabled] of values) {
-  const option = document.createElement('option');
-  option.value = value; option.textContent = text; if (disabled) option.disabled = true;
-  select.append(option);
- }
- if (values.some(([value]) => value === current)) select.value = current;
+function renderLoops(){
+ const container=$('loop-buttons');container.replaceChildren();const labels={prefectures:'府県ごとの震度',areas:'地域ごとの震度',cities:'市区町村ごとの震度'};
+ for(const collection of availableCollections($('info-type').value,$('info-detail').value)){const button=document.createElement('button');button.type='button';button.textContent=labels[collection];button.addEventListener('click',()=>insertText(`{#each ${collection} sep=、 max=20}{item.name}:{item.int}{/each}`));container.append(button);}
+ container.closest('.tool-row').hidden=!container.children.length;
 }
+function hexToInt(hex){return parseInt(String(hex||'#000000').replace('#',''),16)||0;}
+function intToHex(value){return'#'+Number(value||0).toString(16).padStart(6,'0');}
+function roleIds(){return $('input-roles').value.split(',').map(item=>item.trim()).filter(Boolean);}
+function buildTemplate(){const template={format:$('input-format').value,content:$('input-content').value,username:$('input-username').value.trim(),avatarUrl:$('input-avatarUrl').value.trim(),roleMentions:roleIds()};if(template.format==='embed')template.embed={title:$('input-embed-title').value,description:$('input-embed-description').value,color:hexToInt($('input-embed-color').value),footer:$('input-embed-footer').value,url:$('input-embed-url').value.trim()};return template;}
+function loadTemplate(template){const t=template||{format:'text'};$('input-format').value=t.format==='embed'?'embed':'text';$('input-username').value=t.username||'';$('input-avatarUrl').value=t.avatarUrl||'';$('input-content').value=t.content||'';const embed=t.embed||{};$('input-embed-title').value=embed.title||'';$('input-embed-description').value=embed.description||'';$('input-embed-color').value=intToHex(embed.color===undefined?0x2e86de:embed.color);$('input-embed-footer').value=embed.footer||'';$('input-embed-url').value=embed.url||'';$('input-roles').value=(t.roleMentions||[]).join(', ');}
+function remember(){if(loadedKey)templates[loadedKey.split(':')[1]]=buildTemplate();}
+function switchTemplate(){remember();loadedKey=key();loadTemplate(templates[$('info-detail').value]);renderVariables();renderLoops();updatePreview();}
 
-function currentVariables() {
- const type = $('info-type').value;
- const detail = $('info-detail').value || 'all';
- return TEMPLATE_VARIABLES[type]?.[detail] || [];
+function updatePreview(){
+ const type=$('info-type').value,detail=$('info-detail').value,template=buildTemplate();$('embed-fields').hidden=template.format!=='embed';$('color-text').textContent=$('input-embed-color').value.toUpperCase();$('pv-user').textContent=template.username||'DPI-Bot';
+ const avatar=template.avatarUrl;$('pv-avatar').style.backgroundImage=/^https:\/\//u.test(avatar)?`url("${avatar.replace(/"/g,'%22')}")`:'';
+ const content=$('pv-content');content.replaceChildren();for(const id of template.roleMentions.slice(0,10)){const mention=document.createElement('span');mention.className='mention';mention.textContent=`@ロール(${id.slice(-4)})`;content.append(mention,' ');}content.append(document.createTextNode(renderTemplatePreview(template.content,type,detail)));
+ const embed=$('pv-embed');embed.hidden=template.format!=='embed';if(template.format==='embed'){embed.style.borderLeftColor=$('input-embed-color').value;$('pv-title').textContent=renderTemplatePreview(template.embed.title,type,detail);$('pv-title').className='embed-title'+(/^https:\/\//u.test(template.embed.url)?'':' plain');$('pv-description').textContent=renderTemplatePreview(template.embed.description,type,detail);$('pv-footer').textContent=renderTemplatePreview(template.embed.footer,type,detail);}
+ const split=splitTemplatePreview(template,type,detail);$('split-preview').textContent=split.exceeded?'10通を超えるため、このサンプルは送信できません。':split.count===1?'このサンプルは1通で送信されます。':`上限超過のため、このサンプルは${split.count}通に自動分割されます。`;
 }
+function refreshDetails(preferred){const type=$('info-type').value;fillSelect($('info-detail'),detailOptions[type]||[],preferred);if(!$('info-detail').value){notice('この情報種別には編集できる具体的な詳細がありません。','error');return;}switchTemplate();}
+function postToParent(message){if(!window.opener){notice('ルールの画面（開いた元のタブ）が見つかりません。ルールの画面から開き直してください。','error');return false;}window.opener.postMessage(message,window.location.origin);return true;}
 
-function renderVariables() {
- const container = $('variable-buttons');
- container.replaceChildren();
- for (const variable of currentVariables()) {
-  const button = document.createElement('button');
-  button.type = 'button';
-  button.textContent = `${variable.desc} {${variable.name}}`;
-  button.title = `例：${variable.sample}`;
-  button.addEventListener('click', () => insertVariable(variable.name));
-  container.append(button);
- }
-}
-
-function insertVariable(name) {
- const target = activeField && activeField.isConnected ? activeField : $('input-content');
- const start = target.selectionStart ?? target.value.length;
- const end = target.selectionEnd ?? start;
- target.value = target.value.slice(0, start) + `{${name}}` + target.value.slice(end);
- target.focus();
- target.selectionStart = target.selectionEnd = start + name.length + 2;
- updatePreview();
-}
-
-function substitute(text) {
- const values = Object.fromEntries(currentVariables().map(variable => [variable.name, variable.sample]));
- return String(text || '').replace(/\{([A-Za-z0-9_]+)\}/g, (match, key) => (key in values ? values[key] : match));
-}
-
-function hexToInt(hex) { return parseInt(String(hex || '#000000').replace('#', ''), 16) || 0; }
-function intToHex(value) { return '#' + Number(value || 0).toString(16).padStart(6, '0'); }
-
-function roleIds() {
- return $('input-roles').value.split(',').map(item => item.trim()).filter(Boolean);
-}
-
-// プレビュー（Discord 風）。textContent だけで組み立てる
-function updatePreview() {
- const format = $('input-format').value;
- $('embed-fields').hidden = format !== 'embed';
- $('color-text').textContent = $('input-embed-color').value.toUpperCase();
- $('pv-user').textContent = $('input-username').value || 'DPI-Bot';
- const avatar = $('input-avatarUrl').value.trim();
- $('pv-avatar').style.backgroundImage = /^https:\/\//.test(avatar) ? `url("${avatar.replace(/"/g, '%22')}")` : '';
- const content = $('pv-content');
- content.replaceChildren();
- for (const id of roleIds().slice(0, 10)) {
-  const mention = document.createElement('span');
-  mention.className = 'mention';
-  mention.textContent = `@ロール(${id.slice(-4)})`;
-  content.append(mention, ' ');
- }
- content.append(document.createTextNode(substitute($('input-content').value)));
- const embed = $('pv-embed');
- embed.hidden = format !== 'embed';
- if (format === 'embed') {
-  embed.style.borderLeftColor = $('input-embed-color').value;
-  const title = $('pv-title');
-  title.textContent = substitute($('input-embed-title').value);
-  title.className = 'embed-title' + (/^https:\/\//.test($('input-embed-url').value.trim()) ? '' : ' plain');
-  $('pv-description').textContent = substitute($('input-embed-description').value);
-  $('pv-footer').textContent = substitute($('input-embed-footer').value);
- }
-}
-
-function refreshDetails(keepDetail) {
- const type = $('info-type').value;
- fillSelect($('info-detail'), detailOptions[type] || [['all', 'すべて']], keepDetail || 'all');
- renderVariables();
- updatePreview();
-}
-
-function buildTemplate() {
- const template = {
-  format: $('input-format').value,
-  content: $('input-content').value,
-  username: $('input-username').value.trim(),
-  avatarUrl: $('input-avatarUrl').value.trim(),
-  roleMentions: roleIds(),
- };
- if (template.format === 'embed') {
-  template.embed = {
-   title: $('input-embed-title').value,
-   description: $('input-embed-description').value,
-   color: hexToInt($('input-embed-color').value),
-   footer: $('input-embed-footer').value,
-   url: $('input-embed-url').value.trim(),
-  };
- }
- return template;
-}
-
-function loadTemplate(template) {
- const t = template || { format: 'text' };
- $('input-format').value = t.format === 'embed' ? 'embed' : 'text';
- $('input-username').value = t.username || '';
- $('input-avatarUrl').value = t.avatarUrl || '';
- $('input-content').value = t.content || '';
- const embed = t.embed || {};
- $('input-embed-title').value = embed.title || '';
- $('input-embed-description').value = embed.description || '';
- $('input-embed-color').value = intToHex(embed.color === undefined ? 0x2e86de : embed.color);
- $('input-embed-footer').value = embed.footer || '';
- $('input-embed-url').value = embed.url || '';
- $('input-roles').value = (t.roleMentions || []).join(', ');
-}
-
-function postToParent(message) {
- if (!window.opener) { notice('ルールの画面（開いた元のタブ）が見つかりません。ルールの画面から開き直してください。', 'error'); return false; }
- window.opener.postMessage(message, window.location.origin);
- return true;
-}
-
-window.addEventListener('message', event => {
- if (event.origin !== window.location.origin || event.source !== window.opener) return;
- const data = event.data;
- if (!data || data.type !== 'INIT') return;
- if (Array.isArray(data.typeOptions) && data.typeOptions.length) typeOptions = data.typeOptions;
- detailOptions = data.detailOptions && typeof data.detailOptions === 'object' ? data.detailOptions : {};
- fillSelect($('info-type'), typeOptions, data.ruleType);
- loadTemplate(data.template);
- refreshDetails(data.detail);
- ready = true;
- notice(data.template ? '設定済みの文面を読み込みました。' : '新しい文面を作成します。');
+window.addEventListener('message',event=>{
+ if(event.origin!==window.location.origin||event.source!==window.opener)return;const data=event.data;if(!data||data.type!=='INIT')return;
+ if(Array.isArray(data.typeOptions)&&data.typeOptions.length)typeOptions=data.typeOptions;detailOptions=data.detailOptions&&typeof data.detailOptions==='object'?data.detailOptions:{};templates=data.templates&&typeof data.templates==='object'?structuredClone(data.templates):{};
+ fillSelect($('info-type'),typeOptions,data.ruleType);loadedKey='';refreshDetails(data.detail==='all'?undefined:data.detail);ready=true;notice(Object.keys(templates).length?'設定済みの文面を読み込みました。':'新しい文面を作成します。');
 });
-
-$('info-type').addEventListener('change', () => refreshDetails('all'));
-$('info-detail').addEventListener('change', () => { renderVariables(); updatePreview(); });
-$('template-form').addEventListener('input', updatePreview);
-$('template-form').addEventListener('focusin', event => {
- if (event.target.matches('input[type=text],textarea')) activeField = event.target;
-});
-
-$('btn-save').addEventListener('click', () => {
- if (!ready) return notice('ルールの画面から開き直してください。', 'error');
- const type = $('info-type').value;
- try {
-  const detail = $('info-detail').value || 'all';
-  const template = validateTemplate(buildTemplate(), type, { allowed: allowedVariables(type, detail) });
-  if (postToParent({ type: 'SAVE', template, ruleType: type, detail: $('info-detail').value || 'all' })) notice('保存しました。ルールの画面に反映しています…', 'ok');
- } catch (error) {
-  notice(error.message, 'error');
- }
-});
-
-$('btn-clear').addEventListener('click', () => {
- if (!ready) return notice('ルールの画面から開き直してください。', 'error');
- if (!window.confirm('文面のカスタムを解除して、標準の文面に戻します。よろしいですか？')) return;
- const type = $('info-type').value;
- postToParent({ type: 'SAVE', template: null, ruleType: type, detail: $('info-detail').value || 'all' });
-});
-
-$('btn-cancel').addEventListener('click', () => { postToParent({ type: 'CANCEL' }); window.close(); });
-
-fillSelect($('info-type'), typeOptions, 'earthquake');
-refreshDetails('all');
-if (!postToParent({ type: 'READY' })) {
- $('btn-save').disabled = true; $('btn-clear').disabled = true;
-}
+$('info-type').addEventListener('change',()=>{remember();templates={};loadedKey='';refreshDetails();});
+$('info-detail').addEventListener('change',switchTemplate);
+$('template-form').addEventListener('input',updatePreview);
+$('template-form').addEventListener('focusin',event=>{if(event.target.matches('input[type=text],textarea'))activeField=event.target;});
+$('date-insert').addEventListener('click',()=>{const variable=$('date-variable').value||'report_time';insertText(`{${variable}|${$('date-format').value}}`);});
+$('regex-insert').addEventListener('click',()=>{const variable=$('regex-variable').value||currentVariables()[0]?.name;if(variable)insertText(`{${variable}|re(pattern=>replacement)}`,-21);});
+for(const button of document.querySelectorAll('[data-markdown]'))button.addEventListener('click',()=>{const wrappers={bold:['**','**'],italic:['*','*'],underline:['__','__'],strike:['~~','~~'],code:['`','`'],spoiler:['||','||'],quote:['> ','']};const[prefix,suffix]=wrappers[button.dataset.markdown];const target=insertionTarget();const selected=target.value.slice(target.selectionStart??0,target.selectionEnd??0)||'テキスト';insertText(`${prefix}${selected}${suffix}`);});
+$('btn-save').addEventListener('click',()=>{if(!ready)return notice('ルールの画面から開き直してください。','error');try{remember();const type=$('info-type').value;const valid={};for(const[detail,template]of Object.entries(templates))valid[detail]=validateTemplate(template,type,{detail});if(postToParent({type:'SAVE',templates:valid,ruleType:type,detail:$('info-detail').value}))notice('保存しました。ルールの画面に反映しています…','ok');}catch(error){notice(error.message,'error');}});
+$('btn-clear').addEventListener('click',()=>{if(!ready)return notice('ルールの画面から開き直してください。','error');if(!window.confirm('選択中の詳細のカスタムを解除しますか？'))return;delete templates[$('info-detail').value];loadedKey='';loadTemplate(null);updatePreview();notice('選択中の詳細の文面を解除しました。保存ボタンで反映してください。','ok');});
+$('btn-cancel').addEventListener('click',()=>{postToParent({type:'CANCEL'});window.close();});
+for(const[name,example]of Object.entries(DATE_FORMATS)){const option=document.createElement('option');option.value=name;option.textContent=`${name}（${example}）`;$('date-format').append(option);}
+fillSelect($('info-type'),typeOptions,'earthquake');refreshDetails();if(!postToParent({type:'READY'})){$('btn-save').disabled=true;$('btn-clear').disabled=true;}

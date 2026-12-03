@@ -79,6 +79,15 @@ test('複数の詳細と地方を単一値ルールへ展開し、IDを一意に
  for(const rule of snapshot.rules){assert.equal('details' in rule,false);assert.equal('regions' in rule,false);}
 });
 
+test('詳細ごとのテンプレートを展開後の具体detailへ対応させる',async()=>{
+ const row=account({type:'earthquake'});
+ row.settings_json=JSON.stringify({rules:[{name:'文面',guildId:GUILD_ID,channelId:CHANNEL_ID,type:'earthquake',detail:'intensity-flash',details:['intensity-flash','hypocenter'],region:'all',regions:['all'],templates:{'intensity-flash':{format:'text',content:'{max_int}'},hypocenter:{format:'text',content:'{epicenter}'}}}]});
+ const subscriptions=async()=>new Map([['cus_active',[{status:'active',recognizedPlan:true,planId:'ultra'}]]]);
+ const snapshot=await buildSupporterSnapshot(database([row]),{},subscriptions,1_800_000_000_123);
+ assert.deepEqual(snapshot.rules.map(rule=>[rule.detail,rule.template?.content]),[['intensity-flash','{max_int}'],['hypocenter','{epicenter}']]);
+ for(const rule of snapshot.rules)assert.equal('templates' in rule,false);
+});
+
 test('AWS公開APIへBearer認証付きでスナップショットを送る', async t => {
     const originalFetch = globalThis.fetch;
     t.after(() => { globalThis.fetch = originalFetch; });
