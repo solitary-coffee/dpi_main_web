@@ -62,6 +62,23 @@ test('津波情報ルールをスナップショットに保持する', async ()
     assert.equal(snapshot.rules[0].type,'tsunami');
 });
 
+test('複数の詳細と地方を単一値ルールへ展開し、IDを一意にする',async()=>{
+ const row=account({type:'earthquake'});
+ row.settings_json=JSON.stringify({rules:[{
+  name:'複数条件',guildId:GUILD_ID,channelId:CHANNEL_ID,channelIds:[CHANNEL_ID],type:'earthquake',
+  detail:'intensity-flash',details:['intensity-flash','hypocenter'],region:'hokkaido',regions:['hokkaido','tohoku'],
+  conditionLogic:'and',conditions:[],intensityMode:'all',magnitudeMode:'all',
+ }]});
+ const subscriptions=async()=>new Map([['cus_active',[{status:'active',recognizedPlan:true,planId:'supporter'}]]]);
+ const snapshot=await buildSupporterSnapshot(database([row]),{},subscriptions,1_800_000_000_123);
+ assert.equal(snapshot.rules.length,4);
+ assert.equal(new Set(snapshot.rules.map(rule=>rule.id)).size,4);
+ assert.deepEqual(snapshot.rules.map(rule=>[rule.detail,rule.region]),[
+  ['intensity-flash','hokkaido'],['intensity-flash','tohoku'],['hypocenter','hokkaido'],['hypocenter','tohoku'],
+ ]);
+ for(const rule of snapshot.rules){assert.equal('details' in rule,false);assert.equal('regions' in rule,false);}
+});
+
 test('AWS公開APIへBearer認証付きでスナップショットを送る', async t => {
     const originalFetch = globalThis.fetch;
     t.after(() => { globalThis.fetch = originalFetch; });
