@@ -136,6 +136,15 @@ h3:hover .heading-anchor,
 .markdown-body .task-list-item { list-style: none; }
 .markdown-body .task-list-item input { margin: 0 0.55em 0 -1.45em; accent-color: #3498db; }
 
+.markdown-body video {
+    display: block;
+    max-width: 100%;
+    height: auto;
+    margin: 16px auto;
+    border-radius: 8px;
+    background: #000;
+}
+
 .markdown-body img {
     max-width: 100%;
     height: auto;
