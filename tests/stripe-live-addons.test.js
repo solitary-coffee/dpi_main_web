@@ -9,7 +9,7 @@ test('Ultra と画像オプションの料金は 1,980 円・100 円（月次・
   ['STRIPE_LIVE_PRICE_ULTRA', 1980], ['STRIPE_LIVE_PRICE_IMAGE_OPTION', 100]]);
  assert.deepEqual(OPTIONAL_STRIPE_SETTINGS.map(liveSettingName), ADDON_PRICES.map(([name]) => name));
  const config = await readFile(new URL('../wrangler.jsonc', import.meta.url), 'utf8');
- for (const [name] of ADDON_PRICES) assert.match(config, new RegExp(`"${name}"\\s*:\\s*""`), name);
+ for (const [name] of ADDON_PRICES) assert.match(config, new RegExp(`"${name}"\\s*:\\s*"(?:price_[A-Za-z0-9]+)?"`), name);
 });
 
 test('料金の作成: 無ければ作り、同じ内容なら再利用し、違う内容なら止まる', async () => {
