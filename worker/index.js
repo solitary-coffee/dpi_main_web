@@ -1,3 +1,4 @@
+import { handleAdventMeta } from './advent-meta.js';
 import { publicMaintenanceGate } from './maintenance.js';
 import { handleSupporterRequest } from './supporter.js';
 import { billingWebhook, resolveBillingEnv, runSupporterBillingSchedule } from './supporter-billing.js';
@@ -114,6 +115,9 @@ const application = {
                 { Allow: pathname.endsWith('/config') ? 'GET' : 'POST' },
             );
         }
+
+        const adventResponse = await handleAdventMeta(request, env);
+        if (adventResponse) return adventResponse;
 
         return env.ASSETS.fetch(request);
     },
