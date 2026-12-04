@@ -1032,6 +1032,7 @@ async function checkIntakePaused() {
    const flags=await response.json();
    applyIntakePaused(flags.intakePaused===true);
    const ultra=flags.plans?.find(item=>item.id==='ultra');
+   if(ultra)document.getElementById('ultra-soon')?.remove();
    if(ultra&&!PLAN_OPTIONS.some(([id])=>id==='ultra')){PLAN_OPTIONS.push(['ultra','Ultra 月額1,980円']);const option=document.createElement('option');option.value='ultra';option.textContent='Ultra 月額1,980円';plan?.append(option);}
    applyImageOptionsGate(flags.imageOptions?.enabled===true);
    if(flags.customRequests?.enabled===true)for(const item of document.querySelectorAll('[data-feature-gate="customRequests"]'))item.hidden=false;

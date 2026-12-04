@@ -22,7 +22,7 @@
    <div class="tool-row"><strong>日時書式</strong><select id="date-variable"></select><select id="date-format"></select><button type="button" id="date-insert">挿入</button></div>
    <details><summary>玄人向け：正規表現</summary><p class="muted"><code>{var|re(pattern=&gt;replacement)}</code>。危険な量指定・入れ子・後方参照・lookaround は保存できません（最大5個）。</p><div class="tool-row"><select id="regex-variable"></select><button type="button" id="regex-insert">ひな形を挿入</button></div></details>
   </section>
-  <div class="actions"><button type="button" id="btn-save" class="primary">保存して、ルールに反映</button><button type="button" id="btn-clear" class="secondary">選択中の文面を解除</button><button type="button" id="btn-cancel" class="secondary">閉じる</button></div>
+  <div class="actions"><button type="button" id="btn-save" class="primary">保存して、ルールに反映</button><button type="button" id="btn-clear" class="secondary">選択中の文面を解除</button><button type="button" id="btn-clear-all" class="secondary danger">すべてクリア</button><button type="button" id="btn-cancel" class="secondary">閉じる</button></div>
  </form>
  <aside class="preview-pane" aria-label="プレビュー"><h2>Discord プレビュー（サンプル値）</h2><div class="discord"><div class="msg"><div class="avatar" id="pv-avatar" aria-hidden="true"></div><div class="body"><div class="head"><span id="pv-user" class="user">DPI-Bot</span><span class="bot">BOT</span></div><div id="pv-content" class="content"></div><div id="pv-embed" class="embed" hidden><div id="pv-title" class="embed-title"></div><div id="pv-description" class="embed-desc"></div><div id="pv-footer" class="embed-footer"></div></div></div></div></div><h2 class="split-heading">分割プレビュー</h2><p id="split-preview" class="split-preview"></p><p class="muted">テキスト／Embed の文字数上限を超えた場合は別メッセージへ自動分割します（最大10通）。実際の配信では電文の値に置き換わります。</p></aside>
  </div>
