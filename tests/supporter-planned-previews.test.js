@@ -18,17 +18,51 @@ const planned = [
  ['planned-amedas', 'planned-amedas-temperature.png', 'アメダスの分布図', 'Plus以上'],
 ];
 
-test('追加画像配信のPlus・Pro境界とBasicの追加購入を表示する', async () => {
+test('各画像区分のPlus・Pro境界とBasicの対象外表示を示す', async () => {
  const html = await read('site/supporter/plans.html');
- for (const label of ['雷レーダー','アメダス','気象衛星（ひまわり）','台風の進路予想図','記録的短時間大雨情報の図','火山（噴火警報・噴火速報・降灰予報）の図','今後の雨（15時間先までの予想）','天気分布予報']) assert.ok(html.includes(label), label);
+ for (const label of ['雷レーダー','アメダス','気象衛星（ひまわり）','台風','進路予想図','記録的短時間大雨情報の図','火山','噴火警報・噴火速報・降灰予報の図','今後の雨（15時間先までの予想）','天気分布予報']) assert.ok(html.includes(label), label);
  assert.match(html, />地方指定<\/th><td>—<\/td><td>—<\/td><td>○<\/td>/);
- assert.match(html, />今後の雨（15時間先までの予想）<\/th><td>追加購入<\/td><td>—<\/td><td>○<\/td>/);
+ assert.match(html, />今後の雨（15時間先までの予想）<\/th><td>—<\/td><td>—<\/td><td>○<\/td>/);
+ assert.match(html, /<th scope="rowgroup" rowspan="1" class="comparison-kind">火山<\/th>/);
+ assert.match(html, /<th scope="rowgroup" rowspan="1" class="comparison-kind">台風<\/th>/);
+ assert.match(html, /<th scope="rowgroup" rowspan="2" class="comparison-kind">気象衛星・天気分布<\/th>/);
+ assert.doesNotMatch(html, /追加購入|追加画像配信/);
+});
+
+test('画像配信の比較表と見本をルール設定と同じ6大枠の順で示す', async () => {
+ const html = await read('site/supporter/plans.html');
+ const table = html.match(/<h3 class="comparison-subtitle">画像配信<\/h3>[\s\S]*?<table class="comparison-table comparison-table-grouped">([\s\S]*?)<\/table>/)?.[1] || '';
+ const categories = [...table.matchAll(/<tbody class="comparison-category">\s*<tr><th scope="rowgroup" colspan="7">([^<]+)<\/th><\/tr>\s*<\/tbody>/g)].map(match => match[1]);
+ assert.deepEqual(categories, ['緊急地震速報', '地震・津波関連', '気象警報・注意報関連', '気象情報関連', '火山関連', '気象関連（その他）']);
+ for (const [category, members] of [
+  ['地震・津波関連', ['地震情報の図', '津波']],
+  ['気象情報関連', ['記録的短時間大雨情報']],
+  ['火山関連', ['火山']],
+  ['気象関連（その他）', ['雨雲レーダー（簡略版）', '雨雲レーダー（高解像度版）', '雷レーダー', '台風', '気象衛星・天気分布', 'アメダス']],
+ ]) {
+  const start = table.indexOf(`>${category}</th>`);
+  const next = table.indexOf('<tbody class="comparison-category">', start + 1);
+  const section = table.slice(start, next < 0 ? undefined : next);
+  for (const member of members) assert.ok(section.includes(`>${member}`), `${category}: ${member}`);
+ }
+ const existingPreviews = html.match(/<section class="comparison-previews"[\s\S]*?<div class="preview-gallery">([\s\S]*?)<\/div>\s*<div class="planned-previews">/)?.[1] || '';
+ assert.deepEqual([...existingPreviews.matchAll(/data-preview-type="([^"]+)"/g)].map(match => match[1]), [
+  'eew-map', 'earthquake-map', 'tsunami-map', 'tsunami-map', 'tsunami-map',
+  'weather-map', 'weather-map', 'weather-map', 'warning-table', 'warning-table', 'warning-timeseries',
+  'weather-map', 'hires-radar', 'hires-radar', 'hires-radar',
+ ]);
+ assert.deepEqual([...html.matchAll(/data-preview-type="(planned-[^"]+)"/g)].map(match => match[1]), [
+  'planned-estimated-intensity', 'planned-rain-disaster', 'planned-volcano', 'planned-volcano',
+  'planned-thunder', 'planned-typhoon', 'planned-rain-forecast', 'planned-himawari',
+  'planned-weather-distribution', 'planned-amedas',
+ ]);
 });
 
 test('追加画像の見本は遅延読み込みで、画像ファイルと対象プランが揃う', async () => {
  const html = await read('site/supporter/plans.html');
  const section = html.match(/<div class="planned-previews">([\s\S]*?)<\/section>/)?.[1] || '';
- assert.match(section, /対象プランは上の比較表のとおりです。/);
+ assert.match(section, /<h3>各画像配信の見本<\/h3>/);
+ assert.match(section, /対象プランは上の比較表の各区分をご確認ください。/);
  const figures = [...section.matchAll(/<figure class="preview-thumb" data-preview-type="([^"]+)" data-preview-file="([^"]+)" data-preview-plan="([^"]+)">([\s\S]*?)<\/figure>/g)];
  assert.equal(figures.length, planned.length);
  assert.equal(new Set(figures.map(([, type]) => type)).size, 9);

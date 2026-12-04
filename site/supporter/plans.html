@@ -43,17 +43,18 @@
   <header class="comparison-hero">
    <p class="comparison-eyebrow">DPI-BOT SUPPORTER PLANS</p>
    <h1>有料プラン（β版）の機能比較</h1>
-   <p>通知先の規模や配信条件に合わせて、Basic・Plus・Pro<span data-feature-gate="ultra" hidden>・Ultra</span>・カスタムの違いを確認できます。</p>
+   <p>通知先の規模や配信条件に合わせて、Basic・Plus・Pro・Ultra・カスタムの違いを確認できます。</p>
    <a class="comparison-main-link" href="/site/supporter/#billing">契約・プラン変更はこちら</a>
   </header>
   <section aria-labelledby="comparison-title">
    <h2 id="comparison-title">プラン別の利用できる機能</h2>
-   <p id="comparison-help">○は利用できる機能、—は対象外です。カスタムはBasicの機能をすべて含み、「契約による」の項目は契約ごとに設定します。※を押すと、選べる内容の詳細を表示します。</p>
+   <p id="comparison-help">○は利用できる機能、—は対象外です。—の機能は、利用中のプランによっては<a href="#additional-options-title">追加オプション</a>で追加できます。カスタムはBasicの機能をすべて含み、「契約による」の項目は契約ごとに設定します。※を押すと、選べる内容の詳細を表示します。</p>
+   <aside class="ultra-soon-note" role="note"><strong>Ultra</strong><span>現在はまだ購入できません。公開時はこの案内を外します。</span></aside>
    <h3 class="comparison-subtitle">料金・上限</h3>
    <div class="comparison-table-scroll" role="region" tabindex="0" aria-label="料金・上限">
     <table class="comparison-table comparison-table-simple plan-limits-table">
      <thead>
-      <tr><th scope="col">項目</th><th scope="col">Basic</th><th scope="col">Plus</th><th scope="col" class="featured">Pro</th><th scope="col">Ultra</th><th scope="col">カスタム</th></tr>
+      <tr><th scope="col">項目</th><th scope="col">Basic</th><th scope="col">Plus</th><th scope="col" class="featured">Pro</th><th scope="col">Ultra <span class="plan-soon">（準備中）</span></th><th scope="col">カスタム</th></tr>
      </thead>
      <tbody>
       <tr><th scope="row">月額（税込）</th><td>300円</td><td>800円</td><td>1,280円</td><td>1,980円</td><td>個別</td></tr>
@@ -61,7 +62,7 @@
       <tr><th scope="row">チャンネル</th><td>2</td><td>10</td><td>20</td><td>無制限</td><td>契約による</td></tr>
       <tr><th scope="row">ルール</th><td>5</td><td>15</td><td>30</td><td>無制限</td><td>契約による</td></tr>
       <tr><th scope="row">追加（チャンネル3・サーバー2・ルール3）</th><td>各＋200円</td><td>各＋200円</td><td>各＋200円</td><td>サーバーのみ＋200円</td><td>個別</td></tr>
-      <tr class="compare-cta-row"><th scope="row">お申込み</th><td><a href="/site/supporter/?plan=supporter#billing">Basicを契約する</a></td><td><a href="/site/supporter/?plan=plus#billing">Plusを契約する</a></td><td><a href="/site/supporter/?plan=pro#billing">Proを契約する</a></td><td><a href="/site/supporter/?plan=ultra#billing">Ultraを契約する</a></td><td><a href="/site/supp/index.html?type=custom_plan">カスタムを相談する</a><br><a href="/site/supporter/custom/" data-feature-gate="customRequests" hidden>カスタムプランを申請</a></td></tr>
+      <tr class="compare-cta-row"><th scope="row">お申込み</th><td><a href="/site/supporter/?plan=supporter#billing">Basicを契約する</a></td><td><a href="/site/supporter/?plan=plus#billing">Plusを契約する</a></td><td><a href="/site/supporter/?plan=pro#billing">Proを契約する</a></td><td><span class="plan-unavailable">現在は購入できません</span></td><td><a href="/site/supp/index.html?type=custom_plan">カスタムを相談する</a><br><a href="/site/supporter/custom/" data-feature-gate="customRequests" hidden>カスタムプランを申請</a></td></tr>
      </tbody>
     </table>
    </div>
@@ -69,40 +70,40 @@
    <div class="comparison-table-scroll" role="region" tabindex="0" aria-label="テキスト配信">
     <table class="comparison-table comparison-table-grouped">
      <thead>
-      <tr><th scope="col">種類</th><th scope="col">設定</th><th scope="col">Basic</th><th scope="col">Plus</th><th scope="col" class="featured">Pro</th><th scope="col">カスタム</th></tr>
+      <tr><th scope="col">種類</th><th scope="col">設定</th><th scope="col">Basic</th><th scope="col">Plus</th><th scope="col" class="featured">Pro</th><th scope="col">Ultra</th><th scope="col">カスタム</th></tr>
      </thead>
      <tbody>
-      <tr><th scope="rowgroup" rowspan="6" class="comparison-kind">地震情報</th><th scope="row">情報の種類の選択<a class="detail-ref" href="#text-earthquake-detail" aria-label="情報の種類の選択の詳細を見る">※</a></th><td>○</td><td>○</td><td>○</td><td>○</td></tr>
-      <tr><th scope="row">全国・地方</th><td>○</td><td>○</td><td>○</td><td>○</td></tr>
-      <tr><th scope="row">震度・マグニチュードの条件</th><td>○</td><td>○</td><td>○</td><td>○</td></tr>
-      <tr><th scope="row">都道府県</th><td>—</td><td>○</td><td>○</td><td>契約による</td></tr>
-      <tr><th scope="row">市区町村</th><td>—</td><td>—</td><td>○</td><td>契約による</td></tr>
-      <tr><th scope="row">市区町村の本文だけを抽出</th><td>—</td><td>—</td><td>○</td><td>契約による</td></tr>
+      <tr><th scope="rowgroup" rowspan="6" class="comparison-kind">地震情報</th><th scope="row">情報の種類の選択<a class="detail-ref" href="#text-earthquake-detail" aria-label="情報の種類の選択の詳細を見る">※</a></th><td>○</td><td>○</td><td>○</td><td>○</td><td>○</td></tr>
+      <tr><th scope="row">全国・地方</th><td>○</td><td>○</td><td>○</td><td>○</td><td>○</td></tr>
+      <tr><th scope="row">震度・マグニチュードの条件</th><td>○</td><td>○</td><td>○</td><td>○</td><td>○</td></tr>
+      <tr><th scope="row">都道府県</th><td>—</td><td>○</td><td>○</td><td>○</td><td>契約による</td></tr>
+      <tr><th scope="row">市区町村</th><td>—</td><td>—</td><td>○</td><td>○</td><td>契約による</td></tr>
+      <tr><th scope="row">市区町村の本文だけを抽出</th><td>—</td><td>—</td><td>○</td><td>○</td><td>契約による</td></tr>
      </tbody>
      <tbody>
-      <tr><th scope="rowgroup" rowspan="4" class="comparison-kind">緊急地震速報（予報）<a class="detail-ref" href="#text-eew-forecast-detail" aria-label="緊急地震速報（予報）の詳細を見る">※</a></th><th scope="row">全国・地方</th><td>○</td><td>○</td><td>○</td><td>○</td></tr>
-      <tr><th scope="row">震度・マグニチュードの条件</th><td>○</td><td>○</td><td>○</td><td>○</td></tr>
-      <tr><th scope="row">最終報を送る／送らない</th><td>○</td><td>○</td><td>○</td><td>○</td></tr>
-      <tr><th scope="row">都道府県</th><td>—</td><td>○</td><td>○</td><td>契約による</td></tr>
+      <tr><th scope="rowgroup" rowspan="4" class="comparison-kind">緊急地震速報（予報）<a class="detail-ref" href="#text-eew-forecast-detail" aria-label="緊急地震速報（予報）の詳細を見る">※</a></th><th scope="row">全国・地方</th><td>○</td><td>○</td><td>○</td><td>○</td><td>○</td></tr>
+      <tr><th scope="row">震度・マグニチュードの条件</th><td>○</td><td>○</td><td>○</td><td>○</td><td>○</td></tr>
+      <tr><th scope="row">最終報を送る／送らない</th><td>○</td><td>○</td><td>○</td><td>○</td><td>○</td></tr>
+      <tr><th scope="row">都道府県</th><td>—</td><td>○</td><td>○</td><td>○</td><td>契約による</td></tr>
      </tbody>
      <tbody>
-      <tr><th scope="rowgroup" rowspan="5" class="comparison-kind">緊急地震速報（警報）<a class="detail-ref" href="#text-eew-warning-detail" aria-label="緊急地震速報（警報）の詳細を見る">※</a></th><th scope="row">全国・地方</th><td>○</td><td>○</td><td>○</td><td>○</td></tr>
-      <tr><th scope="row">警報の対象地方の条件</th><td>○</td><td>○</td><td>○</td><td>○</td></tr>
-      <tr><th scope="row">震度・マグニチュードの条件</th><td>○</td><td>○</td><td>○</td><td>○</td></tr>
-      <tr><th scope="row">最終報を送る／送らない</th><td>○</td><td>○</td><td>○</td><td>○</td></tr>
-      <tr><th scope="row">都道府県</th><td>—</td><td>○</td><td>○</td><td>契約による</td></tr>
+      <tr><th scope="rowgroup" rowspan="5" class="comparison-kind">緊急地震速報（警報）<a class="detail-ref" href="#text-eew-warning-detail" aria-label="緊急地震速報（警報）の詳細を見る">※</a></th><th scope="row">全国・地方</th><td>○</td><td>○</td><td>○</td><td>○</td><td>○</td></tr>
+      <tr><th scope="row">警報の対象地方の条件</th><td>○</td><td>○</td><td>○</td><td>○</td><td>○</td></tr>
+      <tr><th scope="row">震度・マグニチュードの条件</th><td>○</td><td>○</td><td>○</td><td>○</td><td>○</td></tr>
+      <tr><th scope="row">最終報を送る／送らない</th><td>○</td><td>○</td><td>○</td><td>○</td><td>○</td></tr>
+      <tr><th scope="row">都道府県</th><td>—</td><td>○</td><td>○</td><td>○</td><td>契約による</td></tr>
      </tbody>
      <tbody>
-      <tr><th scope="rowgroup" rowspan="6" class="comparison-kind">気象情報</th><th scope="row">情報の種類の選択<a class="detail-ref" href="#text-weather-detail" aria-label="情報の種類の選択の詳細を見る">※</a></th><td>○</td><td>○</td><td>○</td><td>○</td></tr>
-      <tr><th scope="row">全国・地方</th><td>○</td><td>○</td><td>○</td><td>○</td></tr>
-      <tr><th scope="row">警戒レベル・警報・注意報の条件</th><td>○</td><td>○</td><td>○</td><td>○</td></tr>
-      <tr><th scope="row">都道府県</th><td>—</td><td>○</td><td>○</td><td>契約による</td></tr>
-      <tr><th scope="row">市区町村</th><td>—</td><td>—</td><td>○</td><td>契約による</td></tr>
-      <tr><th scope="row">市区町村の本文だけを抽出</th><td>—</td><td>—</td><td>○</td><td>契約による</td></tr>
+      <tr><th scope="rowgroup" rowspan="6" class="comparison-kind">気象情報</th><th scope="row">情報の種類の選択<a class="detail-ref" href="#text-weather-detail" aria-label="情報の種類の選択の詳細を見る">※</a></th><td>○</td><td>○</td><td>○</td><td>○</td><td>○</td></tr>
+      <tr><th scope="row">全国・地方</th><td>○</td><td>○</td><td>○</td><td>○</td><td>○</td></tr>
+      <tr><th scope="row">警戒レベル・警報・注意報の条件</th><td>○</td><td>○</td><td>○</td><td>○</td><td>○</td></tr>
+      <tr><th scope="row">都道府県</th><td>—</td><td>○</td><td>○</td><td>○</td><td>契約による</td></tr>
+      <tr><th scope="row">市区町村</th><td>—</td><td>—</td><td>○</td><td>○</td><td>契約による</td></tr>
+      <tr><th scope="row">市区町村の本文だけを抽出</th><td>—</td><td>—</td><td>○</td><td>○</td><td>契約による</td></tr>
      </tbody>
      <tbody>
-      <tr><th scope="rowgroup" rowspan="2" class="comparison-kind">組み合わせ・配信先<a class="detail-ref" href="#text-common-detail" aria-label="組み合わせ・配信先の詳細を見る">※</a></th><th scope="row">AND・OR・追加条件（テキスト配信、雨雲レーダー（簡略版））</th><td>—</td><td>—</td><td>○</td><td>契約による</td></tr>
-      <tr><th scope="row">1つのルールから複数チャンネルへ配信（画像配信も可）</th><td>—</td><td>—</td><td>○</td><td>契約による</td></tr>
+      <tr><th scope="rowgroup" rowspan="2" class="comparison-kind">組み合わせ・配信先<a class="detail-ref" href="#text-common-detail" aria-label="組み合わせ・配信先の詳細を見る">※</a></th><th scope="row">AND・OR・追加条件（テキスト配信、雨雲レーダー（簡略版））</th><td>—</td><td>—</td><td>○</td><td>○</td><td>契約による</td></tr>
+      <tr><th scope="row">1つのルールから複数チャンネルへ配信（画像配信も可）</th><td>—</td><td>—</td><td>○</td><td>○</td><td>契約による</td></tr>
      </tbody>
     </table>
    </div>
@@ -110,68 +111,92 @@
    <div class="comparison-table-scroll" role="region" tabindex="0" aria-label="画像配信">
     <table class="comparison-table comparison-table-grouped">
      <thead>
-      <tr><th scope="col">種類</th><th scope="col">設定</th><th scope="col">Basic</th><th scope="col">Plus</th><th scope="col" class="featured">Pro</th><th scope="col">カスタム</th></tr>
+      <tr><th scope="col">種類</th><th scope="col">設定</th><th scope="col">Basic</th><th scope="col">Plus</th><th scope="col" class="featured">Pro</th><th scope="col">Ultra</th><th scope="col">カスタム</th></tr>
      </thead>
-     <tbody>
-      <tr><th scope="rowgroup" rowspan="2" class="comparison-kind">緊急地震速報（警報）の図<a class="detail-ref" href="#eew-map-detail" aria-label="緊急地震速報（警報）の図の詳細を見る">※</a></th><th scope="row">全国</th><td>○</td><td>○</td><td>○</td><td>○</td></tr>
-      <tr><th scope="row">地方</th><td>—</td><td>○</td><td>○</td><td>契約による</td></tr>
+     <tbody class="comparison-category">
+      <tr><th scope="rowgroup" colspan="7">緊急地震速報</th></tr>
      </tbody>
      <tbody>
-      <tr><th scope="rowgroup" rowspan="2" class="comparison-kind">気象警報・注意報の地図<a class="detail-ref" href="#weather-map-detail" aria-label="気象警報・注意報の地図の詳細を見る">※</a></th><th scope="row">全国・地方</th><td>—</td><td>○</td><td>○</td><td>契約による</td></tr>
-      <tr><th scope="row">都道府県・市区町村</th><td>—</td><td>—</td><td>○</td><td>契約による</td></tr>
+      <tr><th scope="rowgroup" rowspan="2" class="comparison-kind">緊急地震速報（警報）の図<a class="detail-ref" href="#eew-map-detail" aria-label="緊急地震速報（警報）の図の詳細を見る">※</a></th><th scope="row">全国</th><td>○</td><td>○</td><td>○</td><td>○</td><td>○</td></tr>
+      <tr><th scope="row">地方</th><td>—</td><td>○</td><td>○</td><td>○</td><td>契約による</td></tr>
+     </tbody>
+     <tbody class="comparison-category">
+      <tr><th scope="rowgroup" colspan="7">地震・津波関連</th></tr>
      </tbody>
      <tbody>
-      <tr><th scope="rowgroup" rowspan="3" class="comparison-kind">気象警報・注意報の表<a class="detail-ref" href="#warning-table-detail" aria-label="気象警報・注意報の表の詳細を見る">※</a></th><th scope="row">全国</th><td>—</td><td>○</td><td>○</td><td>契約による</td></tr>
-      <tr><th scope="row">地方</th><td>—</td><td>—</td><td>○</td><td>契約による</td></tr>
-      <tr><th scope="row">発表のたびに配信</th><td>—</td><td>—</td><td>○</td><td>契約による</td></tr>
+      <tr><th scope="rowgroup" rowspan="4" class="comparison-kind">地震情報の図<a class="detail-ref" href="#earthquake-map-detail" aria-label="地震情報の図の詳細を見る">※</a></th><th scope="row">全国</th><td>—</td><td>○</td><td>○</td><td>○</td><td>契約による</td></tr>
+      <tr><th scope="row">種類の選択（推計震度分布を含む）</th><td>—</td><td>○</td><td>○</td><td>○</td><td>契約による</td></tr>
+      <tr><th scope="row">震度のしきい値</th><td>—</td><td>—</td><td>○</td><td>○</td><td>契約による</td></tr>
+      <tr><th scope="row">地図の中心の指定</th><td>—</td><td>—</td><td>○</td><td>○</td><td>契約による</td></tr>
      </tbody>
      <tbody>
-      <tr><th scope="rowgroup" rowspan="2" class="comparison-kind">気象警報・注意報の時系列予想<a class="detail-ref" href="#warning-timeseries-detail" aria-label="気象警報・注意報の時系列予想の詳細を見る">※</a></th><th scope="row">地方</th><td>—</td><td>—</td><td>○</td><td>契約による</td></tr>
-      <tr><th scope="row">発表のたびに配信</th><td>—</td><td>—</td><td>○</td><td>契約による</td></tr>
+      <tr><th scope="rowgroup" rowspan="5" class="comparison-kind">津波<a class="detail-ref" href="#tsunami-map-detail" aria-label="津波の詳細を見る">※</a></th><th scope="row">地図（全国）</th><td>○</td><td>○</td><td>○</td><td>○</td><td>○</td></tr>
+      <tr><th scope="row">地図（地方）</th><td>—</td><td>○</td><td>○</td><td>○</td><td>契約による</td></tr>
+      <tr><th scope="row">表（満潮時刻を含む）</th><td>—</td><td>○</td><td>○</td><td>○</td><td>契約による</td></tr>
+      <tr><th scope="row">津波観測の表</th><td>—</td><td>○</td><td>○</td><td>○</td><td>契約による</td></tr>
+      <tr><th scope="row">発表地域の拡大図</th><td>—</td><td>—</td><td>○</td><td>○</td><td>契約による</td></tr>
+     </tbody>
+     <tbody class="comparison-category">
+      <tr><th scope="rowgroup" colspan="7">気象警報・注意報関連</th></tr>
      </tbody>
      <tbody>
-      <tr><th scope="rowgroup" rowspan="3" class="comparison-kind">雨雲レーダー（簡略版）<a class="detail-ref" href="#rain-radar-detail" aria-label="雨雲レーダー（簡略版）の詳細を見る">※</a></th><th scope="row">地方</th><td>○</td><td>○</td><td>○</td><td>○</td></tr>
-      <tr><th scope="row">配信頻度・降雨検知</th><td>○</td><td>○</td><td>○</td><td>○</td></tr>
-      <tr><th scope="row">降水量のしきい値</th><td>—</td><td>○</td><td>○</td><td>契約による</td></tr>
+      <tr><th scope="rowgroup" rowspan="2" class="comparison-kind">気象警報・注意報の地図<a class="detail-ref" href="#weather-map-detail" aria-label="気象警報・注意報の地図の詳細を見る">※</a></th><th scope="row">全国・地方</th><td>—</td><td>○</td><td>○</td><td>○</td><td>契約による</td></tr>
+      <tr><th scope="row">都道府県・市区町村</th><td>—</td><td>—</td><td>○</td><td>○</td><td>契約による</td></tr>
      </tbody>
      <tbody>
-      <tr><th scope="rowgroup" rowspan="6" class="comparison-kind">雨雲レーダー（高解像度版）<a class="detail-ref" href="#hires-radar-detail" aria-label="雨雲レーダー（高解像度版）の詳細を見る">※</a></th><th scope="row">全国・地方</th><td>—</td><td>○</td><td>○</td><td>契約による</td></tr>
-      <tr><th scope="row">配信頻度の選択</th><td>—</td><td>○</td><td>○</td><td>契約による</td></tr>
-      <tr><th scope="row">線状降水帯の解析時だけ配信</th><td>—</td><td>○</td><td>○</td><td>契約による</td></tr>
-      <tr><th scope="row">降水量のしきい値</th><td>—</td><td>—</td><td>○</td><td>契約による</td></tr>
-      <tr><th scope="row">1時間先までの予想（GIF）</th><td>—</td><td>—</td><td>○</td><td>契約による</td></tr>
-      <tr><th scope="row">配信頻度の自由な指定</th><td>—</td><td>—</td><td>○</td><td>契約による</td></tr>
+      <tr><th scope="rowgroup" rowspan="3" class="comparison-kind">気象警報・注意報の表<a class="detail-ref" href="#warning-table-detail" aria-label="気象警報・注意報の表の詳細を見る">※</a></th><th scope="row">全国</th><td>—</td><td>○</td><td>○</td><td>○</td><td>契約による</td></tr>
+      <tr><th scope="row">地方</th><td>—</td><td>—</td><td>○</td><td>○</td><td>契約による</td></tr>
+      <tr><th scope="row">発表のたびに配信</th><td>—</td><td>—</td><td>○</td><td>○</td><td>契約による</td></tr>
      </tbody>
      <tbody>
-      <tr><th scope="rowgroup" rowspan="5" class="comparison-kind">津波<a class="detail-ref" href="#tsunami-map-detail" aria-label="津波の詳細を見る">※</a></th><th scope="row">地図（全国）</th><td>○</td><td>○</td><td>○</td><td>○</td></tr>
-      <tr><th scope="row">地図（地方）</th><td>—</td><td>○</td><td>○</td><td>契約による</td></tr>
-      <tr><th scope="row">表（満潮時刻を含む）</th><td>—</td><td>○</td><td>○</td><td>契約による</td></tr>
-      <tr><th scope="row">津波観測の表</th><td>—</td><td>○</td><td>○</td><td>契約による</td></tr>
-      <tr><th scope="row">発表地域の拡大図</th><td>—</td><td>—</td><td>○</td><td>契約による</td></tr>
+      <tr><th scope="rowgroup" rowspan="2" class="comparison-kind">気象警報・注意報の時系列予想<a class="detail-ref" href="#warning-timeseries-detail" aria-label="気象警報・注意報の時系列予想の詳細を見る">※</a></th><th scope="row">地方</th><td>—</td><td>—</td><td>○</td><td>○</td><td>契約による</td></tr>
+      <tr><th scope="row">発表のたびに配信</th><td>—</td><td>—</td><td>○</td><td>○</td><td>契約による</td></tr>
+     </tbody>
+     <tbody class="comparison-category">
+      <tr><th scope="rowgroup" colspan="7">気象情報関連</th></tr>
      </tbody>
      <tbody>
-      <tr><th scope="rowgroup" rowspan="4" class="comparison-kind">地震情報の図<a class="detail-ref" href="#earthquake-map-detail" aria-label="地震情報の図の詳細を見る">※</a></th><th scope="row">全国</th><td>追加購入</td><td>○</td><td>○</td><td>契約による</td></tr>
-      <tr><th scope="row">種類の選択（推計震度分布を含む）</th><td>追加購入</td><td>○</td><td>○</td><td>契約による</td></tr>
-      <tr><th scope="row">震度のしきい値</th><td>—</td><td>—</td><td>○</td><td>契約による</td></tr>
-      <tr><th scope="row">地図の中心の指定</th><td>—</td><td>—</td><td>○</td><td>契約による</td></tr>
+      <tr><th scope="rowgroup" rowspan="1" class="comparison-kind">記録的短時間大雨情報</th><th scope="row">図</th><td>—</td><td>○</td><td>○</td><td>○</td><td>契約による</td></tr>
+     </tbody>
+     <tbody class="comparison-category">
+      <tr><th scope="rowgroup" colspan="7">火山関連</th></tr>
      </tbody>
      <tbody>
-      <tr><th scope="rowgroup" rowspan="4" class="comparison-kind">雷レーダー</th><th scope="row">全国</th><td>追加購入</td><td>○</td><td>○</td><td>契約による</td></tr>
-      <tr><th scope="row">地方指定</th><td>—</td><td>—</td><td>○</td><td>契約による</td></tr>
-      <tr><th scope="row">活動度のしきい値・配信頻度の自由指定</th><td>—</td><td>—</td><td>○</td><td>契約による</td></tr>
-      <tr><th scope="row">予想・履歴</th><td>—</td><td>—</td><td>○</td><td>契約による</td></tr>
+      <tr><th scope="rowgroup" rowspan="1" class="comparison-kind">火山</th><th scope="row">噴火警報・噴火速報・降灰予報の図</th><td>—</td><td>○</td><td>○</td><td>○</td><td>契約による</td></tr>
+     </tbody>
+     <tbody class="comparison-category">
+      <tr><th scope="rowgroup" colspan="7">気象関連（その他）</th></tr>
      </tbody>
      <tbody>
-      <tr><th scope="rowgroup" rowspan="2" class="comparison-kind">アメダス</th><th scope="row">全国</th><td>追加購入</td><td>○</td><td>○</td><td>契約による</td></tr>
-      <tr><th scope="row">地方指定・過去の実測</th><td>—</td><td>—</td><td>○</td><td>契約による</td></tr>
+      <tr><th scope="rowgroup" rowspan="3" class="comparison-kind">雨雲レーダー（簡略版）<a class="detail-ref" href="#rain-radar-detail" aria-label="雨雲レーダー（簡略版）の詳細を見る">※</a></th><th scope="row">地方</th><td>○</td><td>○</td><td>○</td><td>○</td><td>○</td></tr>
+      <tr><th scope="row">配信頻度・降雨検知</th><td>○</td><td>○</td><td>○</td><td>○</td><td>○</td></tr>
+      <tr><th scope="row">降水量のしきい値</th><td>—</td><td>○</td><td>○</td><td>○</td><td>契約による</td></tr>
      </tbody>
      <tbody>
-      <tr><th scope="rowgroup" rowspan="6" class="comparison-kind">追加画像配信</th><th scope="row">気象衛星（ひまわり）</th><td>追加購入</td><td>○</td><td>○</td><td>契約による</td></tr>
-      <tr><th scope="row">台風の進路予想図</th><td>追加購入</td><td>○</td><td>○</td><td>契約による</td></tr>
-      <tr><th scope="row">記録的短時間大雨情報の図</th><td>追加購入</td><td>○</td><td>○</td><td>契約による</td></tr>
-      <tr><th scope="row">火山（噴火警報・噴火速報・降灰予報）の図</th><td>追加購入</td><td>○</td><td>○</td><td>契約による</td></tr>
-      <tr><th scope="row">今後の雨（15時間先までの予想）</th><td>追加購入</td><td>—</td><td>○</td><td>契約による</td></tr>
-      <tr><th scope="row">天気分布予報</th><td>追加購入</td><td>—</td><td>○</td><td>契約による</td></tr>
+      <tr><th scope="rowgroup" rowspan="7" class="comparison-kind">雨雲レーダー（高解像度版）<a class="detail-ref" href="#hires-radar-detail" aria-label="雨雲レーダー（高解像度版）の詳細を見る">※</a></th><th scope="row">全国・地方</th><td>—</td><td>○</td><td>○</td><td>○</td><td>契約による</td></tr>
+      <tr><th scope="row">配信頻度の選択</th><td>—</td><td>○</td><td>○</td><td>○</td><td>契約による</td></tr>
+      <tr><th scope="row">線状降水帯の解析時だけ配信</th><td>—</td><td>○</td><td>○</td><td>○</td><td>契約による</td></tr>
+      <tr><th scope="row">降水量のしきい値</th><td>—</td><td>—</td><td>○</td><td>○</td><td>契約による</td></tr>
+      <tr><th scope="row">1時間先までの予想（GIF）</th><td>—</td><td>—</td><td>○</td><td>○</td><td>契約による</td></tr>
+      <tr><th scope="row">配信頻度の自由な指定</th><td>—</td><td>—</td><td>○</td><td>○</td><td>契約による</td></tr>
+      <tr><th scope="row">今後の雨（15時間先までの予想）</th><td>—</td><td>—</td><td>○</td><td>○</td><td>契約による</td></tr>
+     </tbody>
+     <tbody>
+      <tr><th scope="rowgroup" rowspan="4" class="comparison-kind">雷レーダー</th><th scope="row">全国</th><td>—</td><td>○</td><td>○</td><td>○</td><td>契約による</td></tr>
+      <tr><th scope="row">地方指定</th><td>—</td><td>—</td><td>○</td><td>○</td><td>契約による</td></tr>
+      <tr><th scope="row">活動度のしきい値・配信頻度の自由指定</th><td>—</td><td>—</td><td>○</td><td>○</td><td>契約による</td></tr>
+      <tr><th scope="row">予想・履歴</th><td>—</td><td>—</td><td>○</td><td>○</td><td>契約による</td></tr>
+     </tbody>
+     <tbody>
+      <tr><th scope="rowgroup" rowspan="1" class="comparison-kind">台風</th><th scope="row">進路予想図</th><td>—</td><td>○</td><td>○</td><td>○</td><td>契約による</td></tr>
+     </tbody>
+     <tbody>
+      <tr><th scope="rowgroup" rowspan="2" class="comparison-kind">気象衛星・天気分布</th><th scope="row">気象衛星（ひまわり）</th><td>—</td><td>○</td><td>○</td><td>○</td><td>契約による</td></tr>
+      <tr><th scope="row">天気分布予報</th><td>—</td><td>—</td><td>○</td><td>○</td><td>契約による</td></tr>
+     </tbody>
+     <tbody>
+      <tr><th scope="rowgroup" rowspan="2" class="comparison-kind">アメダス</th><th scope="row">全国</th><td>—</td><td>○</td><td>○</td><td>○</td><td>契約による</td></tr>
+      <tr><th scope="row">地方指定・過去の実測</th><td>—</td><td>—</td><td>○</td><td>○</td><td>契約による</td></tr>
      </tbody>
     </table>
    </div>
@@ -448,32 +473,32 @@
    <h2 id="previews-title">画像配信の見本</h2>
    <p>実際に配信する画像の例です。表示内容は発表された情報によって変わります。画像をクリック（タップ）すると拡大し、← / → で同じ種類の他の見本も見られます。</p>
    <div class="preview-gallery">
-    <figure class="preview-thumb" data-preview-type="earthquake-map" data-preview-file="earthquake-map-detail.png" data-preview-plan="Plus以上"><span class="preview-thumb-label">見本</span><img src="/site/supporter/previews/earthquake-map-detail.png" alt="見本：地震情報の図" loading="lazy" decoding="async"><figcaption>地震情報の図</figcaption></figure>
     <figure class="preview-thumb" data-preview-type="eew-map" data-preview-file="eew-map-national.png" data-preview-plan="Basic以上"><span class="preview-thumb-label">見本</span><img src="/site/supporter/previews/eew-map-national.png" alt="見本：緊急地震速報（警報）の図" loading="lazy" decoding="async"><figcaption>緊急地震速報（警報）の図</figcaption></figure>
-    <figure class="preview-thumb" data-preview-type="weather-map" data-preview-file="weather-map-national.png" data-preview-plan="Plus以上"><span class="preview-thumb-label">見本</span><img src="/site/supporter/previews/weather-map-national.png" alt="見本：気象警報・注意報の地図（全国）" loading="lazy" decoding="async"><figcaption>気象警報・注意報の地図（全国）</figcaption></figure>
-    <figure class="preview-thumb" data-preview-type="weather-map" data-preview-file="weather-map-region.png" data-preview-plan="Plus以上"><span class="preview-thumb-label">見本</span><img src="/site/supporter/previews/weather-map-region.png" alt="見本：気象警報・注意報の地図（地方）" loading="lazy" decoding="async"><figcaption>気象警報・注意報の地図（地方）</figcaption></figure>
-    <figure class="preview-thumb" data-preview-type="weather-map" data-preview-file="weather-map-municipality.png" data-preview-plan="Pro以上"><span class="preview-thumb-label">見本</span><img src="/site/supporter/previews/weather-map-municipality.png" alt="見本：気象警報・注意報の地図（市区町村ごとの詳細）" loading="lazy" decoding="async"><figcaption>気象警報・注意報の地図（市区町村ごとの詳細）</figcaption></figure>
-    <figure class="preview-thumb" data-preview-type="weather-map" data-preview-file="weather-map-tornado.png" data-preview-plan="Plus以上"><span class="preview-thumb-label">見本</span><img src="/site/supporter/previews/weather-map-tornado.png" alt="見本：竜巻注意情報・線状降水帯の図" loading="lazy" decoding="async"><figcaption>竜巻注意情報・線状降水帯の図</figcaption></figure>
-    <figure class="preview-thumb" data-preview-type="warning-table" data-preview-file="warning-table-national.png" data-preview-plan="Plus以上"><span class="preview-thumb-label">見本</span><img src="/site/supporter/previews/warning-table-national.png" alt="見本：気象警報・注意報の表（全国）" loading="lazy" decoding="async"><figcaption>気象警報・注意報の表（全国）</figcaption></figure>
-    <figure class="preview-thumb" data-preview-type="warning-table" data-preview-file="warning-table-regional.png" data-preview-plan="Pro以上"><span class="preview-thumb-label">見本</span><img src="/site/supporter/previews/warning-table-regional.png" alt="見本：気象警報・注意報の表（地方）" loading="lazy" decoding="async"><figcaption>気象警報・注意報の表（地方）</figcaption></figure>
-    <figure class="preview-thumb" data-preview-type="warning-timeseries" data-preview-file="warning-timeseries-1.png" data-preview-plan="Pro以上"><span class="preview-thumb-label">見本</span><img src="/site/supporter/previews/warning-timeseries-1.png" alt="見本：気象警報・注意報の時系列予想" loading="lazy" decoding="async"><figcaption>気象警報・注意報の時系列予想</figcaption></figure>
-    <figure class="preview-thumb" data-preview-type="hires-radar" data-preview-file="hires-radar-national.png" data-preview-plan="Plus以上"><span class="preview-thumb-label">見本</span><img src="/site/supporter/previews/hires-radar-national.png" alt="見本：雨雲レーダー（高解像度版・全国）" loading="lazy" decoding="async"><figcaption>雨雲レーダー（高解像度版・全国）</figcaption></figure>
-    <figure class="preview-thumb" data-preview-type="hires-radar" data-preview-file="hires-radar-region.png" data-preview-plan="Plus以上"><span class="preview-thumb-label">見本</span><img src="/site/supporter/previews/hires-radar-region.png" alt="見本：雨雲レーダー（高解像度版・地方）" loading="lazy" decoding="async"><figcaption>雨雲レーダー（高解像度版・地方）</figcaption></figure>
-    <figure class="preview-thumb" data-preview-type="hires-radar" data-preview-file="hires-radar-forecast.gif" data-preview-plan="Pro以上"><span class="preview-thumb-label">見本</span><img src="/site/supporter/previews/hires-radar-forecast.gif" alt="見本：雨雲レーダー（高解像度版）の予想" loading="lazy" decoding="async"><figcaption>雨雲レーダー（高解像度版）の予想（GIF）</figcaption></figure>
+    <figure class="preview-thumb" data-preview-type="earthquake-map" data-preview-file="earthquake-map-detail.png" data-preview-plan="Plus以上"><span class="preview-thumb-label">見本</span><img src="/site/supporter/previews/earthquake-map-detail.png" alt="見本：地震情報の図" loading="lazy" decoding="async"><figcaption>地震情報の図</figcaption></figure>
     <figure class="preview-thumb" data-preview-type="tsunami-map" data-preview-file="tsunami-map-map.png" data-preview-plan="Basic以上"><span class="preview-thumb-label">見本</span><img src="/site/supporter/previews/tsunami-map-map.png" alt="見本：津波警報・注意報の図（全国）" loading="lazy" decoding="async"><figcaption>津波警報・注意報の図（全国）</figcaption></figure>
     <figure class="preview-thumb" data-preview-type="tsunami-map" data-preview-file="tsunami-map-enlarged.png" data-preview-plan="Pro以上"><span class="preview-thumb-label">見本</span><img src="/site/supporter/previews/tsunami-map-enlarged.png" alt="見本：津波警報・注意報の図（地方の拡大図）" loading="lazy" decoding="async"><figcaption>津波警報・注意報の図（地方の拡大図）</figcaption></figure>
     <figure class="preview-thumb" data-preview-type="tsunami-map" data-preview-file="tsunami-map-table.png" data-preview-plan="Plus以上"><span class="preview-thumb-label">見本</span><img src="/site/supporter/previews/tsunami-map-table.png" alt="見本：津波警報・注意報の表" loading="lazy" decoding="async"><figcaption>津波警報・注意報の表</figcaption></figure>
+    <figure class="preview-thumb" data-preview-type="weather-map" data-preview-file="weather-map-national.png" data-preview-plan="Plus以上"><span class="preview-thumb-label">見本</span><img src="/site/supporter/previews/weather-map-national.png" alt="見本：気象警報・注意報の地図（全国）" loading="lazy" decoding="async"><figcaption>気象警報・注意報の地図（全国）</figcaption></figure>
+    <figure class="preview-thumb" data-preview-type="weather-map" data-preview-file="weather-map-region.png" data-preview-plan="Plus以上"><span class="preview-thumb-label">見本</span><img src="/site/supporter/previews/weather-map-region.png" alt="見本：気象警報・注意報の地図（地方）" loading="lazy" decoding="async"><figcaption>気象警報・注意報の地図（地方）</figcaption></figure>
+    <figure class="preview-thumb" data-preview-type="weather-map" data-preview-file="weather-map-municipality.png" data-preview-plan="Pro以上"><span class="preview-thumb-label">見本</span><img src="/site/supporter/previews/weather-map-municipality.png" alt="見本：気象警報・注意報の地図（市区町村ごとの詳細）" loading="lazy" decoding="async"><figcaption>気象警報・注意報の地図（市区町村ごとの詳細）</figcaption></figure>
+    <figure class="preview-thumb" data-preview-type="warning-table" data-preview-file="warning-table-national.png" data-preview-plan="Plus以上"><span class="preview-thumb-label">見本</span><img src="/site/supporter/previews/warning-table-national.png" alt="見本：気象警報・注意報の表（全国）" loading="lazy" decoding="async"><figcaption>気象警報・注意報の表（全国）</figcaption></figure>
+    <figure class="preview-thumb" data-preview-type="warning-table" data-preview-file="warning-table-regional.png" data-preview-plan="Pro以上"><span class="preview-thumb-label">見本</span><img src="/site/supporter/previews/warning-table-regional.png" alt="見本：気象警報・注意報の表（地方）" loading="lazy" decoding="async"><figcaption>気象警報・注意報の表（地方）</figcaption></figure>
+    <figure class="preview-thumb" data-preview-type="warning-timeseries" data-preview-file="warning-timeseries-1.png" data-preview-plan="Pro以上"><span class="preview-thumb-label">見本</span><img src="/site/supporter/previews/warning-timeseries-1.png" alt="見本：気象警報・注意報の時系列予想" loading="lazy" decoding="async"><figcaption>気象警報・注意報の時系列予想</figcaption></figure>
+    <figure class="preview-thumb" data-preview-type="weather-map" data-preview-file="weather-map-tornado.png" data-preview-plan="Plus以上"><span class="preview-thumb-label">見本</span><img src="/site/supporter/previews/weather-map-tornado.png" alt="見本：竜巻注意情報・線状降水帯の図" loading="lazy" decoding="async"><figcaption>竜巻注意情報・線状降水帯の図</figcaption></figure>
+    <figure class="preview-thumb" data-preview-type="hires-radar" data-preview-file="hires-radar-national.png" data-preview-plan="Plus以上"><span class="preview-thumb-label">見本</span><img src="/site/supporter/previews/hires-radar-national.png" alt="見本：雨雲レーダー（高解像度版・全国）" loading="lazy" decoding="async"><figcaption>雨雲レーダー（高解像度版・全国）</figcaption></figure>
+    <figure class="preview-thumb" data-preview-type="hires-radar" data-preview-file="hires-radar-region.png" data-preview-plan="Plus以上"><span class="preview-thumb-label">見本</span><img src="/site/supporter/previews/hires-radar-region.png" alt="見本：雨雲レーダー（高解像度版・地方）" loading="lazy" decoding="async"><figcaption>雨雲レーダー（高解像度版・地方）</figcaption></figure>
+    <figure class="preview-thumb" data-preview-type="hires-radar" data-preview-file="hires-radar-forecast.gif" data-preview-plan="Pro以上"><span class="preview-thumb-label">見本</span><img src="/site/supporter/previews/hires-radar-forecast.gif" alt="見本：雨雲レーダー（高解像度版）の予想" loading="lazy" decoding="async"><figcaption>雨雲レーダー（高解像度版）の予想（GIF）</figcaption></figure>
    </div>
    <div class="planned-previews">
-    <h3>追加画像配信の見本</h3>
-    <p>各画像はロールアウト後に利用できます。対象プランは上の比較表のとおりです。</p>
+    <h3>各画像配信の見本</h3>
+    <p>雷レーダー、地震情報、火山、台風、気象衛星・天気分布などの画像は、ロールアウト後に利用できます。対象プランは上の比較表の各区分をご確認ください。</p>
     <div class="preview-gallery">
-     <figure class="preview-thumb" data-preview-type="planned-thunder" data-preview-file="planned-thunder-national.png" data-preview-plan="Plus以上"><span class="preview-thumb-label">Plus以上</span><img src="/site/supporter/previews/planned-thunder-national.png" alt="全国の雷の分布を示す雷レーダー" loading="lazy" decoding="async"><figcaption>雷レーダー（全国）</figcaption></figure>
      <figure class="preview-thumb" data-preview-type="planned-estimated-intensity" data-preview-file="planned-estimated-intensity.png" data-preview-plan="Plus以上"><span class="preview-thumb-label">Plus以上</span><img src="/site/supporter/previews/planned-estimated-intensity.png" alt="地震による推計震度の分布図" loading="lazy" decoding="async"><figcaption>地震情報の図（推計震度分布）</figcaption></figure>
-     <figure class="preview-thumb" data-preview-type="planned-typhoon" data-preview-file="planned-typhoon.png" data-preview-plan="Plus以上"><span class="preview-thumb-label">Plus以上</span><img src="/site/supporter/previews/planned-typhoon.png" alt="台風の現在位置と進路の予想図" loading="lazy" decoding="async"><figcaption>台風の進路予想図</figcaption></figure>
      <figure class="preview-thumb" data-preview-type="planned-rain-disaster" data-preview-file="planned-record-rain.png" data-preview-plan="Plus以上"><span class="preview-thumb-label">Plus以上</span><img src="/site/supporter/previews/planned-record-rain.png" alt="記録的短時間大雨情報の発表地域を示す図" loading="lazy" decoding="async"><figcaption>記録的短時間大雨情報の図</figcaption></figure>
      <figure class="preview-thumb" data-preview-type="planned-volcano" data-preview-file="planned-volcano-warning.png" data-preview-plan="Plus以上"><span class="preview-thumb-label">Plus以上</span><img src="/site/supporter/previews/planned-volcano-warning.png" alt="火山の噴火警報と噴火速報を示す図" loading="lazy" decoding="async"><figcaption>火山（噴火警報・噴火速報）の図</figcaption></figure>
      <figure class="preview-thumb" data-preview-type="planned-volcano" data-preview-file="planned-volcano-ash.png" data-preview-plan="Plus以上"><span class="preview-thumb-label">Plus以上</span><img src="/site/supporter/previews/planned-volcano-ash.png" alt="火山の降灰予報を示す図" loading="lazy" decoding="async"><figcaption>火山（降灰予報）の図</figcaption></figure>
+     <figure class="preview-thumb" data-preview-type="planned-thunder" data-preview-file="planned-thunder-national.png" data-preview-plan="Plus以上"><span class="preview-thumb-label">Plus以上</span><img src="/site/supporter/previews/planned-thunder-national.png" alt="全国の雷の分布を示す雷レーダー" loading="lazy" decoding="async"><figcaption>雷レーダー（全国）</figcaption></figure>
+     <figure class="preview-thumb" data-preview-type="planned-typhoon" data-preview-file="planned-typhoon.png" data-preview-plan="Plus以上"><span class="preview-thumb-label">Plus以上</span><img src="/site/supporter/previews/planned-typhoon.png" alt="台風の現在位置と進路の予想図" loading="lazy" decoding="async"><figcaption>台風の進路予想図</figcaption></figure>
      <figure class="preview-thumb" data-preview-type="planned-rain-forecast" data-preview-file="planned-rain-forecast.gif" data-preview-plan="Pro以上"><span class="preview-thumb-label">Pro以上</span><img src="/site/supporter/previews/planned-rain-forecast.gif" alt="15時間先までの雨の予想を示すアニメーション" loading="lazy" decoding="async"><figcaption>今後の雨（15時間先までの予想）</figcaption></figure>
      <figure class="preview-thumb" data-preview-type="planned-himawari" data-preview-file="planned-himawari-ir.png" data-preview-plan="Plus以上"><span class="preview-thumb-label">Plus以上</span><img src="/site/supporter/previews/planned-himawari-ir.png" alt="気象衛星ひまわりによる赤外画像" loading="lazy" decoding="async"><figcaption>気象衛星（ひまわり・赤外）</figcaption></figure>
      <figure class="preview-thumb" data-preview-type="planned-weather-distribution" data-preview-file="planned-weather-distribution.png" data-preview-plan="Pro以上"><span class="preview-thumb-label">Pro以上</span><img src="/site/supporter/previews/planned-weather-distribution.png" alt="地域ごとの天気の予報を示す分布図" loading="lazy" decoding="async"><figcaption>天気分布予報</figcaption></figure>
@@ -481,31 +506,28 @@
     </div>
    </div>
   </section>
-  <section class="image-options-comparison" data-feature-gate="imageOptions" hidden aria-labelledby="image-options-title">
-   <h2 id="image-options-title">画像配信の追加オプション</h2>
-   <p>どの有料プランにも追加でき、選んだ種類については、その画像に該当するすべての機能（地方・市区町村などの絞り込み、しきい値、配信間隔など、Pro で使える機能）を利用できます。既にプランに含まれる種類は申し込めません。</p>
-   <div class="comparison-table-scroll" role="region" tabindex="0" aria-label="画像配信の追加オプションの料金">
-    <table class="comparison-table comparison-table-simple image-options-table">
-     <thead><tr><th scope="col">種類</th><th scope="col">月額（税込）</th></tr></thead>
-     <tbody>
-      <tr data-image-option="eew-map"><th scope="row">緊急地震速報（警報）の図</th><td>200円</td></tr>
-      <tr data-image-option="earthquake-map"><th scope="row">地震情報の図</th><td>400円</td></tr>
-      <tr data-image-option="tsunami-map"><th scope="row">津波警報・注意報の図・表</th><td>400円</td></tr>
-      <tr data-image-option="weather-map"><th scope="row">気象警報・注意報の地図</th><td>400円</td></tr>
-      <tr data-image-option="warning-table"><th scope="row">気象警報・注意報の表</th><td>200円</td></tr>
-      <tr data-image-option="hires-radar"><th scope="row">雨雲レーダー（高解像度版）</th><td>300円</td></tr>
-      <tr data-image-option="thunder-radar" data-feature-gate="thunderRadar" hidden><th scope="row">雷レーダー（全国）</th><td>300円</td></tr>
-      <tr data-image-option="upcoming-rain"><th scope="row">今後の雨</th><td>300円</td></tr>
-      <tr data-image-option="himawari"><th scope="row">気象衛星ひまわり</th><td>200円</td></tr>
-      <tr data-image-option="weather-distribution"><th scope="row">天気分布予報</th><td>200円</td></tr>
-      <tr data-image-option="amedas"><th scope="row">アメダス（全国）</th><td>200円</td></tr>
-      <tr data-image-option="volcano"><th scope="row">火山情報の図</th><td>300円</td></tr>
-      <tr data-image-option="typhoon"><th scope="row">台風の進路予想図</th><td>300円</td></tr>
-      <tr data-image-option="record-heavy-rain"><th scope="row">記録的短時間大雨情報の図</th><td>200円</td></tr>
-     </tbody>
-    </table>
-   </div>
-   <p><strong>画像配信だけ使いたい場合：</strong>Basic（300円）＋使いたい画像のオプションを選べます。</p>
+  <section class="additional-options" aria-labelledby="additional-options-title">
+   <h2 id="additional-options-title">追加オプション</h2>
+   <article class="additional-option-card">
+    <h3>容量の追加</h3>
+    <ul class="capacity-options">
+     <li><strong>チャンネル＋3</strong><span>月額＋200円</span></li>
+     <li><strong>サーバー＋2</strong><span>月額＋200円</span></li>
+     <li><strong>ルール＋3</strong><span>月額＋200円</span></li>
+    </ul>
+    <p>Ultraはチャンネルとルールが無制限のため、サーバーのみ追加できます。</p>
+   </article>
+   <article class="additional-option-card" aria-labelledby="image-options-title">
+    <h3 id="image-options-title">画像の追加</h3>
+    <p>選んだ画像について、その画像に該当するすべての機能を利用できます。既にプランに含まれる画像には追加不要です。</p>
+    <div class="comparison-table-scroll" role="region" tabindex="0" aria-label="画像の追加オプションの料金と対象プラン">
+     <table class="comparison-table comparison-table-simple image-options-table">
+      <thead><tr><th scope="col">画像名</th><th scope="col">月額（税込）</th><th scope="col">追加が必要なプラン</th></tr></thead>
+      <tbody id="image-options-body"></tbody>
+     </table>
+    </div>
+    <p><strong>画像だけ使いたい場合：</strong>Basic（300円）と必要な画像を選べます。</p>
+   </article>
   </section>
   <section class="comparison-notices" aria-labelledby="comparison-notes-heading">
    <h2 id="comparison-notes-heading">選択前にご確認ください</h2>
@@ -555,6 +577,7 @@
   </main>
  </div>
  <script src="../../script.js"></script>
+ <script type="module" src="plans-comparison.js"></script>
  <script type="module" src="plans-previews.js"></script>
 </body>
 </html>
