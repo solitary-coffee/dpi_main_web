@@ -6,16 +6,16 @@ const root = new URL('../', import.meta.url);
 const read = path => readFile(new URL(path, root), 'utf8');
 
 const planned = [
- ['planned-thunder', 'planned-thunder-national.png', '雷レーダー', 'Plus以上'],
- ['planned-estimated-intensity', 'planned-estimated-intensity.png', '推計震度分布', 'Plus以上'],
- ['planned-typhoon', 'planned-typhoon.png', '台風の進路予想図', 'Plus以上'],
- ['planned-rain-disaster', 'planned-record-rain.png', '記録的短時間大雨情報の図', 'Plus以上'],
- ['planned-volcano', 'planned-volcano-warning.png', '火山（噴火警報・噴火速報・降灰予報）の図', 'Plus以上'],
- ['planned-volcano', 'planned-volcano-ash.png', '火山（噴火警報・噴火速報・降灰予報）の図', 'Plus以上'],
- ['planned-rain-forecast', 'planned-rain-forecast.gif', '今後の雨（15時間先までの予想）', 'Pro以上'],
- ['planned-himawari', 'planned-himawari-ir.png', '気象衛星（ひまわり）', 'Plus以上'],
- ['planned-weather-distribution', 'planned-weather-distribution.png', '天気分布予報', 'Pro以上'],
- ['planned-amedas', 'planned-amedas-temperature.png', 'アメダスの分布図', 'Plus以上'],
+ ['planned-thunder', 'planned-thunder-national.png', '雷レーダー', '見本'],
+ ['planned-estimated-intensity', 'planned-estimated-intensity.png', '推計震度分布', '見本'],
+ ['planned-typhoon', 'planned-typhoon.png', '台風の進路予想図', '見本'],
+ ['planned-rain-disaster', 'planned-record-rain.png', '記録的短時間大雨情報の図', '見本'],
+ ['planned-volcano', 'planned-volcano-warning.png', '火山（噴火警報・噴火速報・降灰予報）の図', '見本'],
+ ['planned-volcano', 'planned-volcano-ash.png', '火山（噴火警報・噴火速報・降灰予報）の図', '見本'],
+ ['planned-rain-forecast', 'planned-rain-forecast.gif', '今後の雨（15時間先までの予想）', '見本'],
+ ['planned-himawari', 'planned-himawari-ir.png', '気象衛星（ひまわり）', '見本'],
+ ['planned-weather-distribution', 'planned-weather-distribution.png', '天気分布予報', '見本'],
+ ['planned-amedas', 'planned-amedas-temperature.png', 'アメダスの分布図', '見本'],
 ];
 
 test('各画像区分のPlus・Pro境界とBasicの対象外表示を示す', async () => {
