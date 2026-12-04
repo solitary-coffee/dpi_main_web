@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { CATEGORIES, categoryOf, typeChoices } from '../site/supporter/rule-categories.js';
 
-const CURRENT = ['earthquake', 'eew', 'weather', 'rain-radar', 'hires-radar', 'tsunami-map', 'weather-map', 'earthquake-map',
+const CURRENT = ['earthquake', 'eew', 'weather', 'rain-radar', 'hires-radar', 'tsunami-map', 'weather-map', 'weather-bulletin', 'earthquake-map',
  'eew-map', 'warning-table', 'warning-timeseries'];
 
 test('今ある種類はすべてどこかの大枠に入る', () => {
@@ -17,6 +17,7 @@ test('categoryOf は種類から大枠を求める', () => {
  assert.equal(categoryOf('eew-map'), 'eew');
  assert.equal(categoryOf('tsunami-map'), 'earthquake');
  assert.equal(categoryOf('warning-timeseries'), 'warning');
+ assert.equal(categoryOf('weather-bulletin'), 'weather');
  assert.equal(categoryOf('hires-radar'), 'radar');
 });
 

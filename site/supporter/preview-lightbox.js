@@ -9,6 +9,7 @@ export const MANIFEST_URL = `${PREVIEW_BASE}manifest.json`;
 // 見本の種類（manifest.json のキー）と、拡大表示の見出しに使う名前
 export const PREVIEW_TYPES = Object.freeze({
  'earthquake-map': '地震情報の図',
+ 'weather-bulletin': '気象防災速報',
  'weather-map': '気象警報・注意報の地図',
  'warning-table': '気象警報・注意報の表',
  'warning-timeseries': '気象警報・注意報の時系列予想',

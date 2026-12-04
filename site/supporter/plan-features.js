@@ -87,6 +87,7 @@ export const IMAGE_TYPE_FEATURES = Object.freeze({
  'hires-radar': Object.freeze(['hiresRadar']),
  'tsunami-map': Object.freeze(['tsunamiMap', 'tsunamiMapNational']),
  'weather-map': Object.freeze(['weatherMap']),
+ 'weather-bulletin': Object.freeze(['weatherMap']),
  'earthquake-map': Object.freeze(['earthquakeMap']),
  'warning-table': Object.freeze(['warningTableNational', 'warningTableRegional']),
  'warning-timeseries': Object.freeze(['warningTableTimeseries']),

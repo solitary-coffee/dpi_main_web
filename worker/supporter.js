@@ -508,6 +508,7 @@ function imageRuleAdminDetails(rule, type) {
   ];
  }
  const products=Array.isArray(rule?.products)?rule.products.map(id=>optionLabel(WEATHER_MAP_PRODUCTS,clean(id))).join('、'):'';
+ if(type==='weather-bulletin')return [{label:'配信する気象防災速報',value:products||'未設定'}];
  const details=[
   {label:'対象の警報・注意報',value:products||'未設定'},
   {label:'配信基準',value:optionLabel(WEATHER_MAP_SEVERITIES,clean(rule?.minSeverity)||'warning')},

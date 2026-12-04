@@ -175,15 +175,17 @@
    "caption": "市区町村ごとの詳細（沖縄本島地方大雨警報・注意報）",
    "plan": "Pro以上",
    "group": "municipality"
-  },
+  }
+ ],
+ "weather-bulletin": [
   {
-   "file": "weather-map-tornado.png",
+   "file": "weather-bulletin-tornado.png",
    "caption": "竜巻注意情報（埼玉県気象防災速報（竜巻目撃））",
    "plan": "Plus以上",
    "group": "alert"
   },
   {
-   "file": "weather-map-rainband.png",
+   "file": "weather-bulletin-rainband.png",
    "caption": "線状降水帯（千葉県気象防災速報（線状降水帯発生））",
    "plan": "Plus以上",
    "group": "alert"

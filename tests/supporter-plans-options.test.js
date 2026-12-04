@@ -20,6 +20,7 @@ test('Ultraは比較表の全区分に準備中として表示し、購入導線
   const rows = [...table.matchAll(/<tr>([\s\S]*?)<\/tr>/g)].map(match => match[1]);
   for (const row of rows.filter(value => value.includes('<td>'))) {
    assert.equal((row.match(/<td>/g) || []).length, 5, row.slice(0, 80));
+   if(row.includes('（準備中）')){assert.match(row, /(?:<td>—<\/td>){5}$/);continue;}
    assert.match(row, /<td>○<\/td><td>(?:○|契約による)<\/td>$/);
   }
  }

@@ -1,4 +1,4 @@
-// Paid image delivery rules (snapshot schemaVersion 4): hires-radar / tsunami-map / weather-map /
+// Paid image delivery rules (snapshot schemaVersion 4, weather-bulletin requires 5): hires-radar / tsunami-map / weather-map /
 // earthquake-map / eew-map / warning-table, plus warning-timeseries (site only: delivered as warning-table).
 // The home server (dpi_code Di/supporter_image_rules.py) re-validates every field and re-checks
 // the paid options against `features` (sorted feature names of the owner, see plan-features.js)
@@ -6,7 +6,7 @@
 import { PREFECTURES } from './supporter-geo.js';
 import { hasFeature, imageTypeAllowed, featureList } from '../site/supporter/plan-features.js';
 
-export const IMAGE_RULE_TYPES = Object.freeze(['hires-radar', 'thunder-radar', 'tsunami-map', 'weather-map', 'earthquake-map', 'eew-map', 'warning-table', 'warning-timeseries', 'upcoming-rain', 'himawari', 'weather-distribution', 'amedas', 'volcano', 'typhoon', 'record-heavy-rain']);
+export const IMAGE_RULE_TYPES = Object.freeze(['hires-radar', 'thunder-radar', 'tsunami-map', 'weather-map', 'weather-bulletin', 'earthquake-map', 'eew-map', 'warning-table', 'warning-timeseries', 'upcoming-rain', 'himawari', 'weather-distribution', 'amedas', 'volcano', 'typhoon', 'record-heavy-rain']);
 export const IMAGE_RULE_TYPE_SET = new Set(IMAGE_RULE_TYPES);
 // Types that need a home server and AWS Lambda that know them (SUPPORTER_IMAGE_RULES_V2_ENABLED).
 export const IMAGE_RULE_TYPES_V2 = Object.freeze(['eew-map', 'warning-table', 'warning-timeseries']);
@@ -19,6 +19,7 @@ export const IMAGE_RULE_TYPE_OPTIONS = Object.freeze([
  ['thunder-radar', '雷レーダー'],
  ['tsunami-map', '津波警報・注意報・津波観測（地図・表）'],
  ['weather-map', '気象警報・注意報の地図'],
+ ['weather-bulletin', '気象防災速報'],
  ['earthquake-map', '地震情報（図）'],
  ['eew-map', '緊急地震速報（警報）の図'],
  ['warning-table', '気象警報・注意報の表'],
@@ -71,8 +72,14 @@ export const WEATHER_MAP_PRODUCTS = Object.freeze([
  // Opt-in extras (Plus+): never part of the default selection. VPWW61 is delivered as a
  // table; VPHW50 (VPHW51 sightings included) and VPBS50 are delivered as maps.
  ['VPWW61', 'その他注意報（一覧表）'],
+ // 保存済み weather-map ルールとの互換用。新規画面では WEATHER_MAP_CHOICES だけを表示する。
  ['VPHW50', '竜巻注意情報（気象防災速報）'],
- ['VPBS50', '線状降水帯（発生・直前予測）'],
+ ['VPBS50', '線状降水帯（発生・直前予想を含む）'],
+]);
+export const WEATHER_MAP_CHOICES = Object.freeze(WEATHER_MAP_PRODUCTS.filter(([id]) => !['VPHW50', 'VPBS50'].includes(id)));
+export const WEATHER_BULLETIN_PRODUCTS = Object.freeze([
+ ['VPHW50', '竜巻注意情報'],
+ ['VPBS50', '線状降水帯（発生・直前予想を含む）'],
 ]);
 // Initial selection for a new weather-map rule: the VPWW55..VPWW60 warning maps only.
 export const WEATHER_MAP_DEFAULT_PRODUCTS = Object.freeze(['VPWW55', 'VPWW56', 'VPWW57', 'VPWW58', 'VPWW59', 'VPWW60']);
@@ -124,6 +131,8 @@ export const savedRadarContents = rule => {
 };
 const PRODUCTS = WEATHER_MAP_PRODUCTS.map(([id]) => id);
 const PRODUCT_SET = new Set(PRODUCTS);
+const BULLETIN_PRODUCTS = WEATHER_BULLETIN_PRODUCTS.map(([id]) => id);
+const BULLETIN_PRODUCT_SET = new Set(BULLETIN_PRODUCTS);
 const SEVERITIES = new Set(WEATHER_MAP_SEVERITIES.map(([id]) => id));
 const EQ_PRODUCTS = EARTHQUAKE_MAP_PRODUCTS.map(([id]) => id);
 // Legacy hidden option: VXSE43（緊急地震速報（警報））inside earthquake-map. Never offered any more
@@ -169,7 +178,7 @@ export function imageRuleOptions(v2 = false, availability = {}) {
  const thunder = availability.thunderRadar === true;
  const extraImages = availability.extraImages === true;
  return {
-  imageRuleTypes: IMAGE_RULE_TYPE_OPTIONS.filter(([id]) => (v2 || !V2_TYPE_SET.has(id)) && (id !== 'thunder-radar' || thunder) && (!['upcoming-rain','himawari','weather-distribution','amedas','volcano','typhoon','record-heavy-rain'].includes(id) || extraImages)),
+  imageRuleTypes: IMAGE_RULE_TYPE_OPTIONS.filter(([id]) => id !== 'record-heavy-rain' && (v2 || !V2_TYPE_SET.has(id)) && (id !== 'thunder-radar' || thunder) && (!['upcoming-rain','himawari','weather-distribution','amedas','volcano','typhoon'].includes(id) || extraImages)),
   tsunamiMapOutputs: TSUNAMI_MAP_OUTPUTS,
   warningTableKinds: WARNING_TABLE_KINDS.filter(([id]) => id !== 'timeseries'),
   warningTableDeliverOn: WARNING_TABLE_DELIVER_ON,
@@ -180,9 +189,10 @@ export function imageRuleOptions(v2 = false, availability = {}) {
   hiresRadarIntervals: HIRES_RADAR_INTERVALS,
   hiresRadarLimits: HIRES_RADAR_LIMITS,
   hiresRadarContents: HIRES_RADAR_CONTENTS,
-  weatherMapProducts: WEATHER_MAP_PRODUCTS,
+  weatherMapProducts: WEATHER_MAP_CHOICES,
   weatherMapDefaultProducts: WEATHER_MAP_DEFAULT_PRODUCTS,
   weatherMapSeverities: WEATHER_MAP_SEVERITIES,
+  weatherBulletinProducts: WEATHER_BULLETIN_PRODUCTS,
   maxWeatherMunicipalities: MAX_WEATHER_MUNICIPALITIES,
   earthquakeMapProducts: EARTHQUAKE_MAP_PRODUCTS,
   earthquakeMapIntensities: EARTHQUAKE_MAP_INTENSITIES,
@@ -421,6 +431,11 @@ export function normalizeImageRuleFields(rule, type, limits = {}, catalogue = nu
   if (enlargedArea && !hasFeature(limits, 'tsunamiEnlarged')) reject('津波の発表地域拡大版はPro以上のプランで利用できます。');
   return {region, ...tsunamiOutputFields(outputs), enlargedArea};
  }
+ if (type === 'weather-bulletin') {
+  const requested = Array.isArray(rule?.products) ? rule.products.map(clean) : [];
+  if (!requested.length || requested.some(id => !BULLETIN_PRODUCT_SET.has(id))) reject('気象防災速報を1つ以上選択してください。');
+  return {region, products: BULLETIN_PRODUCTS.filter(id => requested.includes(id))};
+ }
  if (['upcoming-rain','himawari','weather-distribution','amedas','volcano','typhoon','record-heavy-rain'].includes(type)) {
   return {region, ...(type === 'record-heavy-rain' ? {products: ['VPOA50']} : {})};
  }
@@ -512,6 +527,10 @@ function imageRuleSnapshotFieldsOnly(rule, features, tier, availability) {
   }
   if (!outputs.length) return null;
   return {region, tier, ...tsunamiOutputFields(outputs), enlargedArea: rule?.enlargedArea === true && outputs.includes('map') && hasFeature(features, 'tsunamiEnlarged')};
+ }
+ if (type === 'weather-bulletin') {
+  const products = Array.isArray(rule?.products) ? BULLETIN_PRODUCTS.filter(id => rule.products.includes(id)) : [];
+  return products.length ? {region, tier, products} : null;
  }
  if (['upcoming-rain','himawari','weather-distribution','amedas','volcano','typhoon','record-heavy-rain'].includes(type)) {
   return {region, tier, ...(type === 'record-heavy-rain' ? {products: ['VPOA50']} : {})};

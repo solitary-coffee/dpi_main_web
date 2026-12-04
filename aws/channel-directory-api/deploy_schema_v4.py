@@ -39,6 +39,7 @@ NAME = "dpi-channel-directory-api"
 REGION = "ap-northeast-1"
 VALIDATOR = "_validate_supporter_snapshot"
 V4_CHECK = 'int(value.get("schemaVersion", 0)) not in (1, 2, 3, 4)'
+V5_CHECK = 'int(value.get("schemaVersion", 0)) not in (1, 2, 3, 4, 5)'
 # Validator shapes this script knows how to upgrade (v1-only, the v3 patch, and the first v4
 # validator that predates earthquake-map).
 KNOWN_CHECKS = (
@@ -67,6 +68,11 @@ def function_source(source, name):
 
 def target_validator():
     validator = function_source(LOCAL_SOURCE.read_text(encoding="utf-8"), VALIDATOR)
+    # v5 以降の作業ツリーでも、履歴用の v4 パッチは v4 の検証器だけを生成する。
+    if V5_CHECK in validator:
+        validator = validator.replace(V5_CHECK, V4_CHECK).replace(', "weather-bulletin"', '')
+        validator = validator.replace(
+            '            or (_clean(rule.get("type"), 30) == "weather-bulletin" and int(value["schemaVersion"]) < 5)\n', '')
     if V4_CHECK not in validator or '"hires-radar"' not in validator or not all(m in validator for m in CURRENT_MARKERS):
         raise RuntimeError("Local lambda_function.py is not the v4 validator")
     return validator
@@ -75,6 +81,8 @@ def target_validator():
 def patch(source, validator=None):
     validator = validator or target_validator()
     live = function_source(source, VALIDATOR)
+    if V5_CHECK in live and '"weather-bulletin"' in live:
+        return source, False
     if V4_CHECK in live and '"hires-radar"' in live and all(m in live for m in CURRENT_MARKERS):
         return source, False
     if sum(check in live for check in KNOWN_CHECKS) != 1 or '"rain-radar"' not in live:

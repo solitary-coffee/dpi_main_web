@@ -44,6 +44,8 @@ RADAR = {"type": "hires-radar", "region": "kanto-koshin", "tier": "pro", "linear
 TSUNAMI = {"type": "tsunami-map", "region": "all", "tier": "plus", "includeTables": True, "enlargedArea": False}
 WEATHER = {"type": "weather-map", "region": "kanto-koshin", "tier": "custom", "products": ["VPWW55"],
            "minSeverity": "warning", "prefecture": "13", "municipalities": ["1310100"], "municipalityDetail": True}
+BULLETIN = {"type": "weather-bulletin", "region": "kanto-koshin", "tier": "plus",
+            "products": ["VPHW50", "VPBS50"]}
 QUAKE_MAP = {"type": "earthquake-map", "region": "all", "tier": "pro", "products": ["VXSE51", "VXSE53"],
              "minIntensity": "5-", "regionMinIntensity": {"kanto-koshin": "3"}, "centerMunicipality": "1310100"}
 
@@ -55,8 +57,7 @@ class RepositoryLambdaV4Tests(unittest.TestCase):
     def test_v1_to_v3_still_accepted(self):
         for version in (1, 2, 3):
             self.assertEqual(self.validate(snapshot(version, EARTHQUAKE), NOW)["schemaVersion"], version)
-        with self.assertRaises(ValueError):
-            self.validate(snapshot(5, EARTHQUAKE), NOW)
+        self.assertEqual(self.validate(snapshot(5, EARTHQUAKE), NOW)["schemaVersion"], 5)
 
     def test_v4_accepts_three_image_types_and_keeps_fields(self):
         result = self.validate(snapshot(4, RADAR, TSUNAMI, WEATHER, EARTHQUAKE), NOW)
@@ -74,6 +75,13 @@ class RepositoryLambdaV4Tests(unittest.TestCase):
         for value in bad:
             with self.assertRaises(ValueError):
                 self.validate(value, NOW)
+
+    def test_v5_accepts_weather_bulletin_and_v4_rejects_it(self):
+        result = self.validate(snapshot(5, BULLETIN, EARTHQUAKE), NOW)
+        self.assertEqual(result["schemaVersion"], 5)
+        self.assertEqual(result["rules"][0]["products"], ["VPHW50", "VPBS50"])
+        with self.assertRaises(ValueError):
+            self.validate(snapshot(4, BULLETIN), NOW)
 
 
     def test_v4_accepts_eew_map_and_warning_table(self):
@@ -118,7 +126,10 @@ def first_v4_source():
 def earthquake_map_v4_source():
     """The repository Lambda as deployed on 2026-11-18 (earthquake-map, no eew-map / warning-table)."""
     source = (ROOT / "aws/channel-directory-api/lambda_function.py").read_text(encoding="utf-8")
-    old = source.replace(', "eew-map", "warning-table"}', '}').replace(
+    old = source.replace('not in (1, 2, 3, 4, 5)', 'not in (1, 2, 3, 4)').replace(
+        ', "weather-bulletin"', '').replace(
+        '            or (_clean(rule.get("type"), 30) == "weather-bulletin" and int(value["schemaVersion"]) < 5)\n', '').replace(
+        ', "eew-map", "warning-table"}', '}').replace(
         '    basic_image_types = {"eew-map", "tsunami-map"}\n', '').replace(
         '''not in (
                 image_tiers | ({"supporter"} if _clean(rule.get("type"), 30) in basic_image_types else set()))''',
