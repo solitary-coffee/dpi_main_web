@@ -58,3 +58,9 @@
 .discord .embed-title.plain{color:#f2f3f5}
 .discord .embed-desc{white-space:pre-wrap;overflow-wrap:anywhere;font-size:.93rem;line-height:1.45}
 .discord .embed-footer{margin-top:8px;font-size:.78rem;color:#b5bac1;overflow-wrap:anywhere}
+.discord .md-code{background:#1e1f22;border-radius:3px;padding:0 4px;font-family:Consolas,monospace;font-size:.9em}
+.discord .md-underline{text-decoration:underline}
+.discord .md-spoiler{background:#1e1f22;color:transparent;border-radius:3px;cursor:pointer}
+.discord .md-spoiler.revealed{background:rgba(255,255,255,.1);color:inherit}
+.discord .md-quote{display:inline-block;border-left:4px solid #4e5058;padding-left:8px}
+button.danger{border-color:#c44;color:#f99}
