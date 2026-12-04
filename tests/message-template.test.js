@@ -86,3 +86,19 @@ test('別タブ編集UIはv2ピッカー・Markdown・分割プレビューを�
  assert.match(css,/\.discord \.embed\{[^}]*border-left:4px solid/u);
  assert.match(css,/\.discord \.loop-preview::before/u);
 });
+
+test('プレビューの見本は、選んだ詳細のタイトルと一致する（詳細ごとの head_title・headline）', async () => {
+  const { TEMPLATE_VARIABLES } = await import('../site/supporter/message-template.js');
+  const contract = JSON.parse(await (await import('node:fs/promises')).readFile(new URL('../site/supporter/message-template-variables.json', import.meta.url), 'utf8'));
+  for (const [type, details] of Object.entries(TEMPLATE_VARIABLES)) {
+    const heads = new Map();
+    for (const [detail, variables] of Object.entries(details)) {
+      const head = variables.find(item => item.name === 'head_title')?.sample;
+      const line = variables.find(item => item.name === 'headline')?.sample;
+      assert.ok(head && line, `${type}/${detail} の見本がありません`);
+      assert.ok(!heads.has(head), `${type}/${detail} の head_title が ${heads.get(head)} と同じです`);
+      heads.set(head, detail);
+      assert.ok(contract.types[type].details[detail], `${type}/${detail} が契約にありません`);
+    }
+  }
+});
