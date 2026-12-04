@@ -130,7 +130,7 @@ class World {
   world.mailTexts = [];
   world.adminMails = [];
   world.env = {SUPPORTER_BILLING_MODE: 'test', STRIPE_SECRET_KEY: KEY, STRIPE_WEBHOOK_SECRET: 'whsec_e2e', ...seedIds, STRIPE_PORTAL_CONFIG: portalId, SUPPORTER_PUBLIC_ORIGIN: 'https://dpi-bot.com',
-   SUPPORTER_PUBLIC_ENABLED: 'true', REUSE_DB: world.db, NOTICE_FROM_EMAIL: 'notice@dpi-bot.com', CONTACT_TO_EMAIL: 'admin@example.com', NOTICE_EMAIL: {send: async mail => {
+   SUPPORTER_PUBLIC_ENABLED: 'true', SUPPORTER_ULTRA_PUBLIC: 'true', SUPPORTER_IMAGE_OPTIONS_ENABLED: 'true', REUSE_DB: world.db, NOTICE_FROM_EMAIL: 'notice@dpi-bot.com', CONTACT_TO_EMAIL: 'admin@example.com', NOTICE_EMAIL: {send: async mail => {
     const admin = mail.to === world.env.CONTACT_TO_EMAIL;
     if (admin) world.adminMails.push(mail.subject); else { world.mails.push(mail.subject); world.mailTexts.push(mail.text); assert.match(mail.html, />契約・支払い方法の管理<\/a>/); }
     if (notify) await sendOnce(admin ? 'admin' : 'mail', kindOf(mail.subject), '/__mail', testMail(admin ? '管理者向け' : 'ユーザー向け', mail.subject, admin ? '運営担当者に届く重要通知です。利用者には送られません。' : '有料プランの利用者に届くメールです。', mail.text, mail.headers, mail.html));
@@ -215,9 +215,9 @@ class World {
   return {session, intent};
  }
  async subscribe(plan = 'supporter', packs = {}) {
-  const choice = billing.selection({plan, channelPacks: packs.channel || 0, serverPacks: packs.server || 0, rulePacks: packs.rule || 0});
+  const choice = billing.selection({plan, channelPacks: packs.channel || 0, serverPacks: packs.server || 0, rulePacks: packs.rule || 0, imageOptions: packs.imageOptions || []}, this.env);
   const schedule = billing.billingSchedule(Date.now());
-  const paid = await this.pay(choice.monthly * schedule.initialMonths, {dpi_checkout_kind: 'initial_subscription', dpi_plan: plan, dpi_channel_packs: String(choice.channelPacks), dpi_server_packs: String(choice.serverPacks), dpi_rule_packs: String(choice.rulePacks), dpi_billing_anchor: String(schedule.anchor)});
+  const paid = await this.pay(choice.monthly * schedule.initialMonths, {dpi_checkout_kind: 'initial_subscription', dpi_plan: plan, dpi_channel_packs: String(choice.channelPacks), dpi_server_packs: String(choice.serverPacks), dpi_rule_packs: String(choice.rulePacks), image_options: choice.imageOptions.join(','), dpi_billing_anchor: String(schedule.anchor)});
   await this.settle(2500);
   return {...paid, choice, schedule, sub: await this.sub()};
  }
@@ -409,6 +409,39 @@ test('変更: アップグレードは即時・差額、ダウングレードは
  assert.equal(sub.default_payment_method, method, '予約した切替で古いカードに戻っている');
  const last = (await stripe('GET', `invoices?customer=${world.customer}&limit=1`)).data[0];
  assert.equal(last.amount_paid, 800, `切替後の請求: ${last.amount_paid}`);
+});
+
+test('Ultra: 月1,980円で申し込み、26日の更新で1,980円が請求される', async () => {
+ const world = await World.create({start: jst(2026, 11, 10, 9)});
+ const {sub, choice, schedule} = await world.subscribe('ultra');
+ assert.ok(sub, 'Ultra の契約が作られていない'); assert.equal(choice.monthly, 1980);
+ assert.ok(sub.items.data.some(item => item.price.id === world.env.STRIPE_PRICE_ULTRA), 'Ultra の料金で契約されていない');
+ const state = (await world.act('status')).body.subscriptions[0];
+ assert.equal(state.planId, 'ultra'); assert.equal(await world.rules(), 1);
+ await world.advance(renewal(schedule.anchor)); await world.settle();
+ assert.equal((await stripe('GET', `invoices?customer=${world.customer}&limit=1`)).data[0].amount_paid, 1980);
+});
+
+test('画像オプション: 100円×個数で申し込み、個数を変え、解約できる', async () => {
+ const world = await World.create({start: jst(2026, 11, 10, 9)});
+ const {sub, choice, schedule} = await world.subscribe('plus', {imageOptions: ['himawari', 'amedas']});
+ assert.ok(sub, '契約が作られていない'); assert.equal(choice.imageOptionQuantity, 4); assert.equal(choice.monthly, 1200);
+ const item = sub.items.data.find(entry => entry.price.id === world.env.STRIPE_PRICE_IMAGE_OPTION);
+ assert.equal(item?.quantity, 4, '画像オプションの個数が違う');
+ let state = (await world.act('status')).body.subscriptions[0];
+ assert.deepEqual([...state.imageOptions].sort(), ['amedas', 'himawari']);
+ await world.advance(renewal(schedule.anchor)); await world.settle();
+ assert.equal((await stripe('GET', `invoices?customer=${world.customer}&limit=1`)).data[0].amount_paid, 1200);
+ const selection = {plan: 'plus', channelPacks: 0, serverPacks: 0, rulePacks: 0, imageOptions: ['himawari', 'amedas', 'weather-distribution']};
+ const preview = await world.act('preview-update', selection); assert.equal(preview.status, 200, JSON.stringify(preview.body));
+ const result = await world.act('update', {...selection, requestId: randomUUID(), prorationDate: preview.body.prorationDate, expectedCreditApplied: preview.body.creditApplied, useCredits: preview.body.creditApplied > 0});
+ assert.equal(result.status, 200, JSON.stringify(result.body)); await world.settle();
+ const live = await world.sub();
+ assert.equal(live.items.data.find(entry => entry.price.id === world.env.STRIPE_PRICE_IMAGE_OPTION)?.quantity, 6, '個数の変更が反映されていない');
+ state = (await world.act('status')).body.subscriptions[0];
+ assert.deepEqual([...state.imageOptions].sort(), ['amedas', 'himawari', 'weather-distribution']);
+ await stripe('POST', `subscriptions/${live.id}`, {cancel_at_period_end: 'true'}); await world.settle();
+ assert.equal((await world.act('status')).body.subscriptions[0].cancelAtPeriodEnd, true);
 });
 
 test('解約: 期間末まで配信し、終わったら止まる。再契約できる', async () => {
