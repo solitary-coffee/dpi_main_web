@@ -6,7 +6,7 @@ import * as lightbox from '../site/supporter/preview-lightbox.js';
 
 const root = new URL('../', import.meta.url);
 const read = path => readFile(new URL(path, root), 'utf8');
-const TYPES = ['earthquake-map', 'weather-map', 'warning-table', 'warning-timeseries', 'eew-map', 'tsunami-map', 'hires-radar'];
+const TYPES = ['earthquake-map', 'weather-map', 'weather-bulletin', 'warning-table', 'warning-timeseries', 'eew-map', 'tsunami-map', 'hires-radar'];
 const MAX_BYTES = 400 * 1024;
 const MAX_GIF_BYTES = 600 * 1024; // 動く見本（予想）
 const MAX_WIDTH = 1200;

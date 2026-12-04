@@ -269,9 +269,9 @@ def _handle_action(body):
 
 
 def _validate_supporter_snapshot(value, now=None):
-    # v4 adds paid image rules (hires-radar / tsunami-map / weather-map / earthquake-map / eew-map /
-    # warning-table); v1-v3 stay valid. eew-map and the national tsunami-map are also available on Basic.
-    if not isinstance(value, dict) or int(value.get("schemaVersion", 0)) not in (1, 2, 3, 4):
+    # v4 adds paid image rules; v5 adds weather-bulletin. v1-v4 stay valid.
+    # eew-map and the national tsunami-map are also available on Basic.
+    if not isinstance(value, dict) or int(value.get("schemaVersion", 0)) not in (1, 2, 3, 4, 5):
         raise ValueError("有料プラン配信設定の形式を確認してください。")
     version = _clean(value.get("version"), 128)
     generated_at = _integer(value.get("generatedAt"), 0)
@@ -286,9 +286,9 @@ def _validate_supporter_snapshot(value, now=None):
     rules = value.get("rules")
     if not isinstance(rules, list) or len(rules) > 10_000:
         raise ValueError("有料プラン配信ルール数を確認してください。")
-    allowed_types = {"earthquake", "eew", "weather", "rain-radar", "hires-radar", "tsunami-map", "weather-map",
+    allowed_types = {"earthquake", "eew", "weather", "rain-radar", "hires-radar", "tsunami-map", "weather-map", "weather-bulletin",
                      "earthquake-map", "eew-map", "warning-table"}
-    image_types = {"hires-radar", "tsunami-map", "weather-map", "earthquake-map", "eew-map", "warning-table"}
+    image_types = {"hires-radar", "tsunami-map", "weather-map", "weather-bulletin", "earthquake-map", "eew-map", "warning-table"}
     image_tiers = {"plus", "pro", "custom"}
     basic_image_types = {"eew-map", "tsunami-map"}
     image_regions = {"all", "hokkaido", "tohoku", "kanto-koshin", "hokuriku", "tokai", "kinki",
@@ -313,6 +313,7 @@ def _validate_supporter_snapshot(value, now=None):
             raise ValueError("有料プラン配信ルールの識別情報を確認してください。")
         if _clean(rule.get("type"), 30) in image_types and (
             int(value["schemaVersion"]) < 4
+            or (_clean(rule.get("type"), 30) == "weather-bulletin" and int(value["schemaVersion"]) < 5)
             or _clean(rule.get("tier"), 10) not in (
                 image_tiers | ({"supporter"} if _clean(rule.get("type"), 30) in basic_image_types else set()))
             or _clean(rule.get("region") or "all", 30) not in image_regions

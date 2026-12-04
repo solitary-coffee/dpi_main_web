@@ -69,7 +69,7 @@ test('image rule options are hidden and saving is rejected while the flag is off
  assert.equal(off.imageRulesEnabled,false);
  assert.equal(off.imageRuleTypes,undefined);
  const on=supporterOptions({SUPPORTER_IMAGE_RULES_ENABLED:'1'});
- assert.deepEqual(on.imageRuleTypes,[['hires-radar','雨雲レーダー（高解像度版）'],['tsunami-map','津波警報・注意報・津波観測（地図・表）'],['weather-map','気象警報・注意報の地図'],['earthquake-map','地震情報（図）']]);
+ assert.deepEqual(on.imageRuleTypes,[['hires-radar','雨雲レーダー（高解像度版）'],['tsunami-map','津波警報・注意報・津波観測（地図・表）'],['weather-map','気象警報・注意報の地図'],['weather-bulletin','気象防災速報'],['earthquake-map','地震情報（図）']]);
  for(const rule of [radar,tsunami,weather]){
   assert.throws(()=>normalizeSupporterRules([rule],guilds,limitsFor(active('pro'))),/準備中/);
   assert.throws(()=>normalizeSupporterRules([rule],guilds,limitsFor(active('pro')),null,{imageRules:false}),/準備中/);
@@ -184,6 +184,15 @@ test('snapshot keeps the v1-v3 behaviour when no image rule is published',async(
  assert.equal(v3.schemaVersion,3);
 });
 
+test('snapshot uses v5 only when weather-bulletin is published',async()=>{
+ const bulletin={...base,type:'weather-bulletin',region:'kanto-koshin',products:['VPBS50','VPHW50'],conditionLogic:'and',conditions:[]};
+ const snapshot=await build(active('plus'),undefined,[bulletin]);
+ assert.equal(snapshot.schemaVersion,5);
+ assert.deepEqual(snapshot.rules.map(rule=>rule.type),['weather-bulletin']);
+ assert.deepEqual(snapshot.rules[0].products,['VPHW50','VPBS50']);
+ assert.equal(snapshot.rules[0].region,'kanto-koshin');
+});
+
 test('downgrades exclude image rules instead of widening Pro-only filters',async()=>{
  const plus=await build(active('plus'));
  assert.equal(plus.schemaVersion,4);
@@ -228,7 +237,8 @@ test('comparison table lists the image delivery rows with the plan split (custom
  const C='契約による';
  for(const [kind,label,expected] of [
   ['緊急地震速報（警報）の図','全国',['○','○','○','○']],['緊急地震速報（警報）の図','地方',['—','○','○',C]],
-   ['気象警報・注意報の地図','全国・地方',['—','○','○',C]],['気象警報・注意報の地図','都道府県・市区町村',['—','—','○',C]],['記録的短時間大雨情報','図',['—','○','○',C]],
+   ['気象警報・注意報の地図','全国・地方',['—','○','○',C]],['気象警報・注意報の地図','都道府県・市区町村',['—','—','○',C]],
+  ['気象防災速報','竜巻注意情報',['—','○','○',C]],['気象防災速報','線状降水帯（発生・直前予想を含む）',['—','○','○',C]],['気象防災速報','記録的短時間大雨情報（準備中）',['—','—','—','—']],
   ['気象警報・注意報の表','全国',['—','○','○',C]],['気象警報・注意報の表','地方',['—','—','○',C]],['気象警報・注意報の表','発表のたびに配信',['—','—','○',C]],
   ['気象警報・注意報の時系列予想','地方',['—','—','○',C]],['気象警報・注意報の時系列予想','発表のたびに配信',['—','—','○',C]],
    ['雨雲レーダー（高解像度版）','配信頻度の選択',['—','○','○',C]],['雨雲レーダー（高解像度版）','線状降水帯の解析時だけ配信',['—','○','○',C]],['雨雲レーダー（高解像度版）','1時間先までの予想',['—','—','○',C]],['雨雲レーダー（高解像度版）','配信頻度の自由な指定',['—','—','○',C]],['雨雲レーダー（高解像度版）','今後の雨（15時間先までの予想）',['—','—','○',C]],
@@ -256,7 +266,7 @@ test('comparison table lists the image delivery rows with the plan split (custom
  assert.deepEqual(cell(rows.find(([,label])=>label==='月額（税込）')[2]).slice(0,4),['300円','800円','1,280円','1,980円']);
  // カスタムは、Basic で使えるものは○（必ず含む）、それ以外は契約による。
  for(const [,label,values] of rows){
-  if(['月額（税込）','サーバー','チャンネル','ルール'].includes(label)||label.startsWith('追加'))continue;
+  if(['月額（税込）','サーバー','チャンネル','ルール','記録的短時間大雨情報（準備中）'].includes(label)||label.startsWith('追加'))continue;
   assert.equal(cell(values)[4],cell(values)[0]==='○'?'○':C,label);
  }
  // 緊急地震速報は予報と警報を分け、予報に警報限定条件や市区町村を出さない

@@ -36,7 +36,7 @@ test('画像配信の比較表と見本をルール設定と同じ6大枠の順�
  assert.deepEqual(categories, ['緊急地震速報', '地震・津波関連', '気象警報・注意報関連', '気象情報関連', '火山関連', '気象関連（その他）']);
  for (const [category, members] of [
   ['地震・津波関連', ['地震情報の図', '津波']],
-  ['気象情報関連', ['記録的短時間大雨情報']],
+  ['気象情報関連', ['気象防災速報', '竜巻注意情報', '線状降水帯（発生・直前予想を含む）', '記録的短時間大雨情報（準備中）']],
   ['火山関連', ['火山']],
   ['気象関連（その他）', ['雨雲レーダー（簡略版）', '雨雲レーダー（高解像度版）', '雷レーダー', '台風', '気象衛星・天気分布', 'アメダス']],
  ]) {
@@ -49,7 +49,7 @@ test('画像配信の比較表と見本をルール設定と同じ6大枠の順�
  assert.deepEqual([...existingPreviews.matchAll(/data-preview-type="([^"]+)"/g)].map(match => match[1]), [
   'eew-map', 'earthquake-map', 'tsunami-map', 'tsunami-map', 'tsunami-map',
   'weather-map', 'weather-map', 'weather-map', 'warning-table', 'warning-table', 'warning-timeseries',
-  'weather-map', 'hires-radar', 'hires-radar', 'hires-radar',
+  'weather-bulletin', 'hires-radar', 'hires-radar', 'hires-radar',
  ]);
  assert.deepEqual([...html.matchAll(/data-preview-type="(planned-[^"]+)"/g)].map(match => match[1]), [
   'planned-estimated-intensity', 'planned-rain-disaster', 'planned-volcano', 'planned-volcano',
