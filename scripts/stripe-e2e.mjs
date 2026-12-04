@@ -424,15 +424,15 @@ test('Ultra: 月1,980円で申し込み、26日の更新で1,980円が請求さ�
 
 test('画像オプション: 100円×個数で申し込み、個数を変え、解約できる', async () => {
  const world = await World.create({start: jst(2026, 11, 10, 9)});
- const {sub, choice, schedule} = await world.subscribe('plus', {imageOptions: ['himawari', 'amedas']});
- assert.ok(sub, '契約が作られていない'); assert.equal(choice.imageOptionQuantity, 4); assert.equal(choice.monthly, 1200);
+ const {sub, choice, schedule} = await world.subscribe('supporter', {imageOptions: ['himawari', 'amedas']});
+ assert.ok(sub, '契約が作られていない'); assert.equal(choice.imageOptionQuantity, 4); assert.equal(choice.monthly, 700); // Basic 300円 + 100円×4（Plus 以上に含まれる画像は追加できない）
  const item = sub.items.data.find(entry => entry.price.id === world.env.STRIPE_PRICE_IMAGE_OPTION);
  assert.equal(item?.quantity, 4, '画像オプションの個数が違う');
  let state = (await world.act('status')).body.subscriptions[0];
  assert.deepEqual([...state.imageOptions].sort(), ['amedas', 'himawari']);
  await world.advance(renewal(schedule.anchor)); await world.settle();
- assert.equal((await stripe('GET', `invoices?customer=${world.customer}&limit=1`)).data[0].amount_paid, 1200);
- const selection = {plan: 'plus', channelPacks: 0, serverPacks: 0, rulePacks: 0, imageOptions: ['himawari', 'amedas', 'weather-distribution']};
+ assert.equal((await stripe('GET', `invoices?customer=${world.customer}&limit=1`)).data[0].amount_paid, 700);
+ const selection = {plan: 'supporter', channelPacks: 0, serverPacks: 0, rulePacks: 0, imageOptions: ['himawari', 'amedas', 'weather-distribution']};
  const preview = await world.act('preview-update', selection); assert.equal(preview.status, 200, JSON.stringify(preview.body));
  const result = await world.act('update', {...selection, requestId: randomUUID(), prorationDate: preview.body.prorationDate, expectedCreditApplied: preview.body.creditApplied, useCredits: preview.body.creditApplied > 0});
  assert.equal(result.status, 200, JSON.stringify(result.body)); await world.settle();
@@ -828,7 +828,7 @@ test('事例: 返金', async () => {
  world.raw.prepare(`INSERT INTO supporter_credit_topups(request_id,discord_user_id,customer_id,amount,currency,status,created_at,updated_at) VALUES(?,?,?,500,'jpy','pending',?,?)`).run(requestId, world.uid, world.customer, at, at);
  const topup = await world.pay(500, {dpi_checkout_kind: 'credit_topup', dpi_credit_amount: '500', dpi_topup_request_id: requestId});
  await stripe('POST', 'refunds', {payment_intent: topup.intent.id, amount: '200'}); await world.settle();
- const state = await financialState(world); assert.equal(state.subscriptions, 1); assertUniqueInvoices(state.invoices); assert.equal(state.credits, 300, 'チャージの一部返金だけ残高から差し引く');
+ const state = await financialState(world); assert.equal(state.subscriptions, 0, 'プランの支払いを全額返金したら契約は自動で解除される'); assertUniqueInvoices(state.invoices); assert.equal(state.credits, 300, 'チャージの一部返金だけ残高から差し引く');
 }, {browser: true});
 
 test('事例: 申込日の境目', async () => {
@@ -1104,16 +1104,22 @@ test('追加: 残高とカードの併用で申し込んだ後の、26日の更�
  const started = await world.act('checkout', {plan: 'supporter', channelPacks: 0, serverPacks: 0, rulePacks: 0, applyCredits: true, expectedCreditApplied: 200}); assert.equal(started.status, 200, JSON.stringify(started.body));
  await payInBrowser(started.body.url); await world.settle(6000);
  assert.equal(await only.credits(), 0); assert.equal(await world.rules(), 1);
- // カードで払った分（総額 - 200円）を返金しても、残高は勝手に増えず、契約と配信は続く
+ // カードで払った分（総額 - 200円）を全額返金すると、契約は自動で解除され配信は止まる。残高は勝手に増えない
  const shown = (await billing.customerInvoices(world.env, world.customer)).find(item => item.label === '初回利用料'); assert.equal(shown.total, total - 200);
  await billing.adminBillingAction(world.env, world.customer, world.uid, {action: 'refund_latest', amount: total - 200, requestId: randomUUID(), reason: '併用の返金の試験'}); await world.settle();
- assert.equal(await only.credits(), 0, '返金で残高が増えた'); assert.equal(await world.rules(), 1);
+ assert.equal(await only.credits(), 0, '返金で残高が増えた'); assert.equal(await world.rules(), 0, '全額返金で契約は解除され配信が止まる');
  await assert.rejects(() => billing.adminBillingAction(world.env, world.customer, world.uid, {action: 'refund_latest', amount: 1, requestId: randomUUID(), reason: '併用の返金の試験'}));
+ // 全額返金で契約が解除されたため、26日の更新は新しく申し込み直した別の契約で確かめる
+ const world2 = await World.create(), only2 = creditOnly(world2);
+ await only2.grant(200);
+ const started2 = await world2.act('checkout', {plan: 'supporter', channelPacks: 0, serverPacks: 0, rulePacks: 0, applyCredits: true, expectedCreditApplied: 200}); assert.equal(started2.status, 200, JSON.stringify(started2.body));
+ await payInBrowser(started2.body.url); await world2.settle(6000);
+ assert.equal(await only2.credits(), 0); assert.equal(await world2.rules(), 1);
  // 26日の更新: 残高 100円 → 足りない 200円だけをカードに請求
- await only.grant(100);
- await world.advance(renewal((await world.sub()).items.data[0].current_period_end)); await world.settle();
- const renewed = (await only.invoices()).filter(item => item.billing_reason === 'subscription_cycle'); assert.equal(renewed.length, 1);
- assert.equal(renewed[0].status, 'paid'); assert.equal(renewed[0].amount_paid, 200); assert.equal(await only.credits(), 0); assert.equal(await world.rules(), 1);
+ await only2.grant(100);
+ await world2.advance(renewal((await world2.sub()).items.data[0].current_period_end)); await world2.settle();
+ const renewed = (await only2.invoices()).filter(item => item.billing_reason === 'subscription_cycle'); assert.equal(renewed.length, 1);
+ assert.equal(renewed[0].status, 'paid'); assert.equal(renewed[0].amount_paid, 200); assert.equal(await only2.credits(), 0); assert.equal(await world2.rules(), 1);
 }, {browser: true});
 
 test('追加: 更新で差額が50円未満', async () => {
