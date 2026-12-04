@@ -1,4 +1,4 @@
-// Paid image delivery rules (snapshot schemaVersion 4, weather-bulletin requires 5): hires-radar / tsunami-map / weather-map /
+// Paid image delivery rules (snapshot schemaVersion 4; weather-bulletin / river-flood require 5): hires-radar / tsunami-map / weather-map /
 // earthquake-map / eew-map / warning-table, plus warning-timeseries (site only: delivered as warning-table).
 // The home server (dpi_code Di/supporter_image_rules.py) re-validates every field and re-checks
 // the paid options against `features` (sorted feature names of the owner, see plan-features.js)
@@ -6,7 +6,7 @@
 import { PREFECTURES } from './supporter-geo.js';
 import { hasFeature, imageTypeAllowed, featureList } from '../site/supporter/plan-features.js';
 
-export const IMAGE_RULE_TYPES = Object.freeze(['hires-radar', 'thunder-radar', 'tsunami-map', 'weather-map', 'weather-bulletin', 'earthquake-map', 'eew-map', 'warning-table', 'warning-timeseries', 'upcoming-rain', 'himawari', 'weather-distribution', 'amedas', 'volcano', 'typhoon', 'record-heavy-rain']);
+export const IMAGE_RULE_TYPES = Object.freeze(['hires-radar', 'thunder-radar', 'tsunami-map', 'weather-map', 'weather-bulletin', 'river-flood', 'earthquake-map', 'eew-map', 'warning-table', 'warning-timeseries', 'upcoming-rain', 'himawari', 'weather-distribution', 'amedas', 'volcano', 'typhoon', 'record-heavy-rain']);
 export const IMAGE_RULE_TYPE_SET = new Set(IMAGE_RULE_TYPES);
 // Types that need a home server and AWS Lambda that know them (SUPPORTER_IMAGE_RULES_V2_ENABLED).
 export const IMAGE_RULE_TYPES_V2 = Object.freeze(['eew-map', 'warning-table', 'warning-timeseries']);
@@ -20,6 +20,7 @@ export const IMAGE_RULE_TYPE_OPTIONS = Object.freeze([
  ['tsunami-map', '津波警報・注意報・津波観測（地図・表）'],
  ['weather-map', '気象警報・注意報の地図'],
  ['weather-bulletin', '気象防災速報'],
+ ['river-flood', '指定河川洪水予報'],
  ['earthquake-map', '地震情報（図）'],
  ['eew-map', '緊急地震速報（警報）の図'],
  ['warning-table', '気象警報・注意報の表'],
@@ -346,6 +347,7 @@ function tsunamiOutputs(rule) {
 
 const TYPE_UPGRADE_MESSAGE = Object.freeze({
  'eew-map': '緊急地震速報（警報）の図は現在の契約では利用できません。',
+ 'river-flood': '指定河川洪水予報はPro以上のプランで利用できます。',
  'warning-table': '気象警報・注意報の表はPlus以上のプランで利用できます。',
  'warning-timeseries': '気象警報・注意報の時系列予想はPro以上のプランで利用できます。',
 });
@@ -436,6 +438,7 @@ export function normalizeImageRuleFields(rule, type, limits = {}, catalogue = nu
   if (!requested.length || requested.some(id => !BULLETIN_PRODUCT_SET.has(id))) reject('気象防災速報を1つ以上選択してください。');
   return {region, products: BULLETIN_PRODUCTS.filter(id => requested.includes(id))};
  }
+ if (type === 'river-flood') return {region};
  if (['upcoming-rain','himawari','weather-distribution','amedas','volcano','typhoon','record-heavy-rain'].includes(type)) {
   return {region, ...(type === 'record-heavy-rain' ? {products: ['VPOA50']} : {})};
  }
@@ -532,6 +535,7 @@ function imageRuleSnapshotFieldsOnly(rule, features, tier, availability) {
   const products = Array.isArray(rule?.products) ? BULLETIN_PRODUCTS.filter(id => rule.products.includes(id)) : [];
   return products.length ? {region, tier, products} : null;
  }
+ if (type === 'river-flood') return {region, tier};
  if (['upcoming-rain','himawari','weather-distribution','amedas','volcano','typhoon','record-heavy-rain'].includes(type)) {
   return {region, tier, ...(type === 'record-heavy-rain' ? {products: ['VPOA50']} : {})};
  }

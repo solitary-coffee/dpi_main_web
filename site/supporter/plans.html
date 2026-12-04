@@ -68,6 +68,7 @@
    </div>
    <h3 class="comparison-subtitle">テキスト配信</h3>
    <div class="comparison-table-scroll" role="region" tabindex="0" aria-label="テキスト配信">
+    <p class="pending-note"><strong class="pending-badge">準備中</strong> 火山（噴火警報・噴火速報・降灰予報）・今後の雨・雷レーダー・台風・気象衛星・天気分布・アメダス・記録的短時間大雨情報は準備中です。表の○は公開後の対象プランで、画像は「各画像配信の見本」で確認できます。</p>
     <table class="comparison-table comparison-table-grouped">
      <thead>
       <tr><th scope="col">種類</th><th scope="col">設定</th><th scope="col">Basic</th><th scope="col">Plus</th><th scope="col" class="featured">Pro</th><th scope="col">Ultra</th><th scope="col">カスタム</th></tr>
@@ -159,6 +160,9 @@
       <tr><th scope="rowgroup" rowspan="3" class="comparison-kind">気象防災速報</th><th scope="row">竜巻注意情報</th><td>—</td><td>○</td><td>○</td><td>○</td><td>契約による</td></tr>
       <tr><th scope="row">線状降水帯（発生・直前予想を含む）</th><td>—</td><td>○</td><td>○</td><td>○</td><td>契約による</td></tr>
       <tr><th scope="row">記録的短時間大雨情報（準備中）</th><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td></tr>
+     </tbody>
+     <tbody>
+      <tr><th scope="rowgroup" rowspan="1" class="comparison-kind">指定河川洪水予報<a class="detail-ref" href="#river-flood-detail" aria-label="指定河川洪水予報の詳細を見る">※</a></th><th scope="row">全国・地方</th><td>—</td><td>—</td><td>○</td><td>○</td><td>契約による</td></tr>
      </tbody>
      <tbody class="comparison-category">
       <tr><th scope="rowgroup" colspan="7">火山関連</th></tr>
@@ -430,6 +434,14 @@
      </ul>
      <p class="detail-back"><a href="#comparison-title">表に戻る</a></p>
     </details>
+    <details class="delivery-category" id="river-flood-detail">
+     <summary>指定河川洪水予報 <span class="delivery-count">画像配信・Pro以上</span></summary>
+     <ul>
+      <li>Pro：全国・地方（選んだ地方が発表対象に含まれるときに配信）</li>
+      <li>対象電文：VXKO50〜VXKO89</li>
+     </ul>
+     <p class="detail-back"><a href="#comparison-title">表に戻る</a></p>
+    </details>
     <details class="delivery-category" id="rain-radar-detail">
      <summary>雨雲レーダー（簡略版） <span class="delivery-count">画像配信・Basic以上</span></summary>
      <ul>
@@ -495,16 +507,16 @@
     <h3>各画像配信の見本</h3>
     <p>雷レーダー、地震情報、火山、台風、気象衛星・天気分布などの画像は、ロールアウト後に利用できます。対象プランは上の比較表の各区分をご確認ください。</p>
     <div class="preview-gallery">
-     <figure class="preview-thumb" data-preview-type="planned-estimated-intensity" data-preview-file="planned-estimated-intensity.png" data-preview-plan="Plus以上"><span class="preview-thumb-label">Plus以上</span><img src="/site/supporter/previews/planned-estimated-intensity.png" alt="地震による推計震度の分布図" loading="lazy" decoding="async"><figcaption>地震情報の図（推計震度分布）</figcaption></figure>
-     <figure class="preview-thumb" data-preview-type="planned-rain-disaster" data-preview-file="planned-record-rain.png" data-preview-plan="Plus以上"><span class="preview-thumb-label">Plus以上</span><img src="/site/supporter/previews/planned-record-rain.png" alt="記録的短時間大雨情報の発表地域を示す図" loading="lazy" decoding="async"><figcaption>記録的短時間大雨情報の図</figcaption></figure>
-     <figure class="preview-thumb" data-preview-type="planned-volcano" data-preview-file="planned-volcano-warning.png" data-preview-plan="Plus以上"><span class="preview-thumb-label">Plus以上</span><img src="/site/supporter/previews/planned-volcano-warning.png" alt="火山の噴火警報と噴火速報を示す図" loading="lazy" decoding="async"><figcaption>火山（噴火警報・噴火速報）の図</figcaption></figure>
-     <figure class="preview-thumb" data-preview-type="planned-volcano" data-preview-file="planned-volcano-ash.png" data-preview-plan="Plus以上"><span class="preview-thumb-label">Plus以上</span><img src="/site/supporter/previews/planned-volcano-ash.png" alt="火山の降灰予報を示す図" loading="lazy" decoding="async"><figcaption>火山（降灰予報）の図</figcaption></figure>
-     <figure class="preview-thumb" data-preview-type="planned-thunder" data-preview-file="planned-thunder-national.png" data-preview-plan="Plus以上"><span class="preview-thumb-label">Plus以上</span><img src="/site/supporter/previews/planned-thunder-national.png" alt="全国の雷の分布を示す雷レーダー" loading="lazy" decoding="async"><figcaption>雷レーダー（全国）</figcaption></figure>
-     <figure class="preview-thumb" data-preview-type="planned-typhoon" data-preview-file="planned-typhoon.png" data-preview-plan="Plus以上"><span class="preview-thumb-label">Plus以上</span><img src="/site/supporter/previews/planned-typhoon.png" alt="台風の現在位置と進路の予想図" loading="lazy" decoding="async"><figcaption>台風の進路予想図</figcaption></figure>
-     <figure class="preview-thumb" data-preview-type="planned-rain-forecast" data-preview-file="planned-rain-forecast.gif" data-preview-plan="Pro以上"><span class="preview-thumb-label">Pro以上</span><img src="/site/supporter/previews/planned-rain-forecast.gif" alt="15時間先までの雨の予想を示すアニメーション" loading="lazy" decoding="async"><figcaption>今後の雨（15時間先までの予想）</figcaption></figure>
-     <figure class="preview-thumb" data-preview-type="planned-himawari" data-preview-file="planned-himawari-ir.png" data-preview-plan="Plus以上"><span class="preview-thumb-label">Plus以上</span><img src="/site/supporter/previews/planned-himawari-ir.png" alt="気象衛星ひまわりによる赤外画像" loading="lazy" decoding="async"><figcaption>気象衛星（ひまわり・赤外）</figcaption></figure>
-     <figure class="preview-thumb" data-preview-type="planned-weather-distribution" data-preview-file="planned-weather-distribution.png" data-preview-plan="Pro以上"><span class="preview-thumb-label">Pro以上</span><img src="/site/supporter/previews/planned-weather-distribution.png" alt="地域ごとの天気の予報を示す分布図" loading="lazy" decoding="async"><figcaption>天気分布予報</figcaption></figure>
-     <figure class="preview-thumb" data-preview-type="planned-amedas" data-preview-file="planned-amedas-temperature.png" data-preview-plan="Plus以上"><span class="preview-thumb-label">Plus以上</span><img src="/site/supporter/previews/planned-amedas-temperature.png" alt="アメダス観測地点の気温を示す分布図" loading="lazy" decoding="async"><figcaption>アメダスの分布図（気温）</figcaption></figure>
+     <figure class="preview-thumb" data-preview-type="planned-estimated-intensity" data-preview-file="planned-estimated-intensity.png" data-preview-plan="見本"><span class="preview-thumb-label">見本</span><img src="/site/supporter/previews/planned-estimated-intensity.png" alt="地震による推計震度の分布図" loading="lazy" decoding="async"><figcaption>地震情報の図（推計震度分布）</figcaption></figure>
+     <figure class="preview-thumb" data-preview-type="planned-rain-disaster" data-preview-file="planned-record-rain.png" data-preview-plan="見本"><span class="preview-thumb-label">見本</span><img src="/site/supporter/previews/planned-record-rain.png" alt="記録的短時間大雨情報の発表地域を示す図" loading="lazy" decoding="async"><figcaption>記録的短時間大雨情報の図</figcaption></figure>
+     <figure class="preview-thumb" data-preview-type="planned-volcano" data-preview-file="planned-volcano-warning.png" data-preview-plan="見本"><span class="preview-thumb-label">見本</span><img src="/site/supporter/previews/planned-volcano-warning.png" alt="火山の噴火警報と噴火速報を示す図" loading="lazy" decoding="async"><figcaption>火山（噴火警報・噴火速報）の図</figcaption></figure>
+     <figure class="preview-thumb" data-preview-type="planned-volcano" data-preview-file="planned-volcano-ash.png" data-preview-plan="見本"><span class="preview-thumb-label">見本</span><img src="/site/supporter/previews/planned-volcano-ash.png" alt="火山の降灰予報を示す図" loading="lazy" decoding="async"><figcaption>火山（降灰予報）の図</figcaption></figure>
+     <figure class="preview-thumb" data-preview-type="planned-thunder" data-preview-file="planned-thunder-national.png" data-preview-plan="見本"><span class="preview-thumb-label">見本</span><img src="/site/supporter/previews/planned-thunder-national.png" alt="全国の雷の分布を示す雷レーダー" loading="lazy" decoding="async"><figcaption>雷レーダー（全国）</figcaption></figure>
+     <figure class="preview-thumb" data-preview-type="planned-typhoon" data-preview-file="planned-typhoon.png" data-preview-plan="見本"><span class="preview-thumb-label">見本</span><img src="/site/supporter/previews/planned-typhoon.png" alt="台風の現在位置と進路の予想図" loading="lazy" decoding="async"><figcaption>台風の進路予想図</figcaption></figure>
+     <figure class="preview-thumb" data-preview-type="planned-rain-forecast" data-preview-file="planned-rain-forecast.gif" data-preview-plan="見本"><span class="preview-thumb-label">見本</span><img src="/site/supporter/previews/planned-rain-forecast.gif" alt="15時間先までの雨の予想を示すアニメーション" loading="lazy" decoding="async"><figcaption>今後の雨（15時間先までの予想）</figcaption></figure>
+     <figure class="preview-thumb" data-preview-type="planned-himawari" data-preview-file="planned-himawari-ir.png" data-preview-plan="見本"><span class="preview-thumb-label">見本</span><img src="/site/supporter/previews/planned-himawari-ir.png" alt="気象衛星ひまわりによる赤外画像" loading="lazy" decoding="async"><figcaption>気象衛星（ひまわり・赤外）</figcaption></figure>
+     <figure class="preview-thumb" data-preview-type="planned-weather-distribution" data-preview-file="planned-weather-distribution.png" data-preview-plan="見本"><span class="preview-thumb-label">見本</span><img src="/site/supporter/previews/planned-weather-distribution.png" alt="地域ごとの天気の予報を示す分布図" loading="lazy" decoding="async"><figcaption>天気分布予報</figcaption></figure>
+     <figure class="preview-thumb" data-preview-type="planned-amedas" data-preview-file="planned-amedas-temperature.png" data-preview-plan="見本"><span class="preview-thumb-label">見本</span><img src="/site/supporter/previews/planned-amedas-temperature.png" alt="アメダス観測地点の気温を示す分布図" loading="lazy" decoding="async"><figcaption>アメダスの分布図（気温）</figcaption></figure>
     </div>
    </div>
   </section>

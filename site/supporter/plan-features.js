@@ -20,6 +20,7 @@ export const FEATURE_SECTIONS = Object.freeze([
  ['text', '文字の通知ルール'],
  ['eew-map', '緊急地震速報（警報）の図'],
  ['weather-map', '気象警報・注意報の地図'],
+ ['river-flood', '指定河川洪水予報'],
  ['warning-table', '気象警報・注意報の表'],
  ['warning-timeseries', '気象警報・注意報の時系列予想'],
  ['hires-radar', '雨雲レーダー（高解像度版）'],
@@ -42,6 +43,8 @@ export const FEATURE_DEFINITIONS = Object.freeze([
  // --- weather-map: 気象警報・注意報の地図 ---
  {name: 'weatherMap', section: 'weather-map', plan: 'plus', label: '全国・地方の選択'},
  {name: 'weatherMunicipality', section: 'weather-map', plan: 'pro', label: '都道府県・市区町村の指定と市区町村の詳細', requires: ['weatherMap']},
+ // --- river-flood: 指定河川洪水予報 (VXKO50-VXKO89) ---
+ {name: 'riverFlood', section: 'river-flood', plan: 'pro', label: '全国・地方の選択'},
  // --- warning-table: 気象警報・注意報の表 (VPWS50) ---
  {name: 'warningTableNational', section: 'warning-table', plan: 'plus', label: '全国の表'},
  {name: 'warningTableRegional', section: 'warning-table', plan: 'pro', label: '地方の表（地方を選ぶ）'},
@@ -88,6 +91,7 @@ export const IMAGE_TYPE_FEATURES = Object.freeze({
  'tsunami-map': Object.freeze(['tsunamiMap', 'tsunamiMapNational']),
  'weather-map': Object.freeze(['weatherMap']),
  'weather-bulletin': Object.freeze(['weatherMap']),
+ 'river-flood': Object.freeze(['riverFlood']),
  'earthquake-map': Object.freeze(['earthquakeMap']),
  'warning-table': Object.freeze(['warningTableNational', 'warningTableRegional']),
  'warning-timeseries': Object.freeze(['warningTableTimeseries']),
@@ -109,7 +113,7 @@ export function sortFeatureNames(names) {
 // Feature names of a legacy custom contract (saved before per-contract feature flags existed):
 // every image feature (custom used to match Pro) plus the rainfall threshold, and the text
 // features its old columns allowed. migrations/0032 writes exactly this list into features_json.
-const AFTER_LEGACY = new Set(['messageTemplate', 'tsunamiMapNational', 'hiresRadarRainbandOnly', 'hiresRadarInterval', 'hiresRadarForecast', 'thunderRadar', 'thunderRadarRegion', 'thunderRadarThreshold', 'thunderRadarInterval', 'thunderRadarForecast', 'upcomingRain', 'himawari', 'weatherDistribution', 'amedas', 'amedasRegion', 'volcano', 'typhoon', 'recordHeavyRain']);
+const AFTER_LEGACY = new Set(['messageTemplate', 'tsunamiMapNational', 'hiresRadarRainbandOnly', 'hiresRadarInterval', 'hiresRadarForecast', 'riverFlood', 'thunderRadar', 'thunderRadarRegion', 'thunderRadarThreshold', 'thunderRadarInterval', 'thunderRadarForecast', 'upcomingRain', 'himawari', 'weatherDistribution', 'amedas', 'amedasRegion', 'volcano', 'typhoon', 'recordHeavyRain']);
 export function legacyCustomFeatureNames(flags = {}) {
  const branching = flags.municipalityBranching === true;
  // 後から増えた機能（AFTER_LEGACY）は含めない（従来のカスタム契約の一覧 = migrations/0032 は変えない）

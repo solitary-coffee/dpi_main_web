@@ -40,7 +40,7 @@ const status = text => { $('status').textContent = text; };
 const INTENSITIES = [['1','1'],['2','2'],['3','3'],['4','4'],['5-','5弱'],['5+','5強'],['6-','6弱'],['6+','6強'],['7','7']];
 const TYPES = [['earthquake','地震情報'],['eew','緊急地震速報'],['tsunami','津波情報'],['weather','気象情報'],['rain-radar','雨雲レーダー（簡略版）']];
 // Paid image rules; offered only when /api/supporter/options reports imageRulesEnabled.
-const IMAGE_TYPES = [['hires-radar','雨雲レーダー（高解像度版）'],['thunder-radar','雷レーダー'],['tsunami-map','津波警報・注意報・津波観測（地図・表）'],['weather-map','気象警報・注意報の地図'],['weather-bulletin','気象防災速報'],['earthquake-map','地震情報（図）'],['eew-map','緊急地震速報（警報）の図'],['warning-table','気象警報・注意報の表'],['warning-timeseries','気象警報・注意報の時系列予想'],['upcoming-rain','今後の雨'],['himawari','気象衛星ひまわり'],['weather-distribution','天気分布予報'],['amedas','アメダス'],['volcano','火山情報の図'],['typhoon','台風の進路予想図'],['record-heavy-rain','記録的短時間大雨情報の図']];
+const IMAGE_TYPES = [['hires-radar','雨雲レーダー（高解像度版）'],['thunder-radar','雷レーダー'],['tsunami-map','津波警報・注意報・津波観測（地図・表）'],['weather-map','気象警報・注意報の地図'],['weather-bulletin','気象防災速報'],['river-flood','指定河川洪水予報'],['earthquake-map','地震情報（図）'],['eew-map','緊急地震速報（警報）の図'],['warning-table','気象警報・注意報の表'],['warning-timeseries','気象警報・注意報の時系列予想'],['upcoming-rain','今後の雨'],['himawari','気象衛星ひまわり'],['weather-distribution','天気分布予報'],['amedas','アメダス'],['volcano','火山情報の図'],['typhoon','台風の進路予想図'],['record-heavy-rain','記録的短時間大雨情報の図']];
 // warning-table: which feature allows each table (plan-features.js).
 const AREA_NOTE = '選んだ地域が発表の対象に含まれないときは配信されません。';
 const RADAR_CONTENT_IDS = ['current','forecast'];
@@ -62,7 +62,7 @@ const LEGACY_WEATHER_MAP_BULLETINS = [['VPHW50','竜巻注意情報（保存済�
 const EARTHQUAKE_MAP_PRODUCT_IDS = ['VXSE51','VXSE52','VXSE53','VXSE62','EIM'];
 // Legacy hidden option (緊急地震速報（警報）inside earthquake-map): kept on saved rules, never offered.
 const EARTHQUAKE_MAP_LEGACY_PRODUCT_IDS = [...EARTHQUAKE_MAP_PRODUCT_IDS,'VXSE43'];
-const defaultProducts = type => type==='earthquake-map'?(options?.earthquakeMapProducts||[]).map(([id])=>id):type==='weather-bulletin'?[...WEATHER_BULLETIN_PRODUCT_IDS]:[...WEATHER_MAP_DEFAULT_PRODUCT_IDS];
+const defaultProducts = type => type==='earthquake-map'?(options?.earthquakeMapProducts||[]).map(([id])=>id):type==='weather-bulletin'?[...WEATHER_BULLETIN_PRODUCT_IDS]:type==='river-flood'?[]:[...WEATHER_MAP_DEFAULT_PRODUCT_IDS];
 // Client mirror of the server entitlements; the feature table itself is shared (plan-features.js).
 function featureEntitlements(active){
  const features=planFeatures(active);
@@ -354,7 +354,7 @@ function normalizeRule(rule) {
   rainbandOnly: rule.rainbandOnly===true,
   includeTables: rule.includeTables!==false,
   enlargedArea: rule.enlargedArea===true,
-  products: Array.isArray(rule.products)&&rule.products.length?rule.products.filter(id=>(type==='earthquake-map'?EARTHQUAKE_MAP_LEGACY_PRODUCT_IDS:type==='weather-bulletin'?WEATHER_BULLETIN_PRODUCT_IDS:WEATHER_MAP_PRODUCT_IDS).includes(id)):defaultProducts(type),
+  products: Array.isArray(rule.products)&&rule.products.length?rule.products.filter(id=>(type==='earthquake-map'?EARTHQUAKE_MAP_LEGACY_PRODUCT_IDS:type==='weather-bulletin'?WEATHER_BULLETIN_PRODUCT_IDS:type==='river-flood'?[]:WEATHER_MAP_PRODUCT_IDS).includes(id)):defaultProducts(type),
   // 画像ルールでは従来どおり画像対象地方、非画像ルールでは複数対象地方を保持する。
   regions,
   tables: Array.isArray(rule.tables)&&rule.tables.length?rule.tables.filter(id=>id in WARNING_TABLE_FEATURES):defaultWarningTables(),
@@ -779,6 +779,10 @@ function imageRuleFields(article,rule){
   checkboxGroup(box,'配信する気象防災速報（1つ以上）',options.weatherBulletinProducts||[],rule.products,next=>{rule.products=next;});
   helpNote(box,'竜巻注意情報（VPHW50）と、線状降水帯の発生情報・直前予想（VPBS50）を図で配信します。記録的短時間大雨情報は準備中です。');
   previewImages(box,rulePreviews(rule));
+  return;
+ }
+ if(rule.type==='river-flood'){
+  helpNote(box,'指定した地方が対象に含まれる指定河川洪水予報（VXKO50〜VXKO89）を配信します。');
   return;
  }
  if(rule.type==='hires-radar'){

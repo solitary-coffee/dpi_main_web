@@ -89,3 +89,5 @@
 .pre-release-notice[hidden]{display:none}
 
 .plan-limits-table tbody th{min-width:150px}.plan-limits-table td a{white-space:normal;padding-left:8px;padding-right:8px}
+
+.pending-note{margin:10px 0;font-size:.92em}.pending-badge{display:inline-block;margin-right:6px;padding:1px 8px;border-radius:999px;background:#fff3cd;color:#7a5200;font-size:.85em}

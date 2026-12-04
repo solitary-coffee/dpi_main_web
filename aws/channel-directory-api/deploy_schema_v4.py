@@ -70,9 +70,14 @@ def target_validator():
     validator = function_source(LOCAL_SOURCE.read_text(encoding="utf-8"), VALIDATOR)
     # v5 以降の作業ツリーでも、履歴用の v4 パッチは v4 の検証器だけを生成する。
     if V5_CHECK in validator:
-        validator = validator.replace(V5_CHECK, V4_CHECK).replace(', "weather-bulletin"', '')
+        validator = validator.replace(V5_CHECK, V4_CHECK).replace(', "weather-bulletin", "river-flood"', '')
         validator = validator.replace(
-            '            or (_clean(rule.get("type"), 30) == "weather-bulletin" and int(value["schemaVersion"]) < 5)\n', '')
+            '            or (_clean(rule.get("type"), 30) in {"weather-bulletin", "river-flood"} and int(value["schemaVersion"]) < 5)\n', '')
+        validator = validator.replace(
+            '            or (_clean(rule.get("type"), 30) == "river-flood" and _clean(rule.get("tier"), 10) not in {"pro", "custom"})\n', '')
+        validator = validator.replace(
+            '            or (_clean(rule.get("type"), 30) == "river-flood" and (\n'
+            '                not isinstance(rule.get("features"), list) or "riverFlood" not in rule["features"]))\n', '')
     if V4_CHECK not in validator or '"hires-radar"' not in validator or not all(m in validator for m in CURRENT_MARKERS):
         raise RuntimeError("Local lambda_function.py is not the v4 validator")
     return validator

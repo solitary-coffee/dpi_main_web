@@ -46,6 +46,8 @@ WEATHER = {"type": "weather-map", "region": "kanto-koshin", "tier": "custom", "p
            "minSeverity": "warning", "prefecture": "13", "municipalities": ["1310100"], "municipalityDetail": True}
 BULLETIN = {"type": "weather-bulletin", "region": "kanto-koshin", "tier": "plus",
             "products": ["VPHW50", "VPBS50"]}
+RIVER_FLOOD = {"type": "river-flood", "region": "tohoku", "tier": "pro",
+               "features": ["riverFlood"]}
 QUAKE_MAP = {"type": "earthquake-map", "region": "all", "tier": "pro", "products": ["VXSE51", "VXSE53"],
              "minIntensity": "5-", "regionMinIntensity": {"kanto-koshin": "3"}, "centerMunicipality": "1310100"}
 
@@ -82,6 +84,15 @@ class RepositoryLambdaV4Tests(unittest.TestCase):
         self.assertEqual(result["rules"][0]["products"], ["VPHW50", "VPBS50"])
         with self.assertRaises(ValueError):
             self.validate(snapshot(4, BULLETIN), NOW)
+
+    def test_v5_accepts_pro_river_flood_and_rejects_v4_or_plus(self):
+        result = self.validate(snapshot(5, RIVER_FLOOD, EARTHQUAKE), NOW)
+        self.assertEqual(result["rules"][0]["type"], "river-flood")
+        self.assertEqual(result["rules"][0]["region"], "tohoku")
+        for bad in (snapshot(4, RIVER_FLOOD), snapshot(5, {**RIVER_FLOOD, "tier": "plus"}),
+                    snapshot(5, {key: value for key, value in RIVER_FLOOD.items() if key != "features"})):
+            with self.assertRaises(ValueError):
+                self.validate(bad, NOW)
 
 
     def test_v4_accepts_eew_map_and_warning_table(self):
@@ -127,8 +138,11 @@ def earthquake_map_v4_source():
     """The repository Lambda as deployed on 2026-11-18 (earthquake-map, no eew-map / warning-table)."""
     source = (ROOT / "aws/channel-directory-api/lambda_function.py").read_text(encoding="utf-8")
     old = source.replace('not in (1, 2, 3, 4, 5)', 'not in (1, 2, 3, 4)').replace(
-        ', "weather-bulletin"', '').replace(
-        '            or (_clean(rule.get("type"), 30) == "weather-bulletin" and int(value["schemaVersion"]) < 5)\n', '').replace(
+        ', "weather-bulletin", "river-flood"', '').replace(
+        '            or (_clean(rule.get("type"), 30) in {"weather-bulletin", "river-flood"} and int(value["schemaVersion"]) < 5)\n', '').replace(
+        '            or (_clean(rule.get("type"), 30) == "river-flood" and _clean(rule.get("tier"), 10) not in {"pro", "custom"})\n', '').replace(
+        '            or (_clean(rule.get("type"), 30) == "river-flood" and (\n'
+        '                not isinstance(rule.get("features"), list) or "riverFlood" not in rule["features"]))\n', '').replace(
         ', "eew-map", "warning-table"}', '}').replace(
         '    basic_image_types = {"eew-map", "tsunami-map"}\n', '').replace(
         '''not in (

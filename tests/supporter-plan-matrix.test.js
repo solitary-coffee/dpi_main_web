@@ -35,6 +35,7 @@ test('the entitlement matrix per standard plan',()=>{
   warningTableNational:[false,true,true], warningTableRegional:[false,false,true],
   warningTableTimeseries:[false,false,true], warningTableEvery:[false,false,true],
   weatherMap:[false,true,true], weatherMunicipality:[false,false,true],
+  riverFlood:[false,false,true],
   tsunamiMapNational:[true,true,true], tsunamiMap:[false,true,true], tsunamiEnlarged:[false,false,true],
   earthquakeMap:[false,true,true], earthquakeMapFilter:[false,false,true],
   rainfallThreshold:[false,true,true], prefectureScope:[false,true,true],
@@ -59,7 +60,7 @@ test('the entitlement matrix per standard plan',()=>{
  for(const [name,expected] of Object.entries(matrix))assert.deepEqual(['supporter','plus','pro'].map(plan=>yes(plan,name)),expected,name);
  for(const item of FEATURE_DEFINITIONS)assert.ok(item.label&&item.section,item.name);
  // Basic: the eew-map and (national map only) the tsunami-map type.
- assert.deepEqual(['eew-map','hires-radar','tsunami-map','weather-map','weather-bulletin','earthquake-map','warning-table','warning-timeseries'].filter(type=>imageTypeAllowed(PLAN_FEATURES.supporter,type)),['eew-map','tsunami-map']);
+ assert.deepEqual(['eew-map','hires-radar','tsunami-map','weather-map','weather-bulletin','river-flood','earthquake-map','warning-table','warning-timeseries'].filter(type=>imageTypeAllowed(PLAN_FEATURES.supporter,type)),['eew-map','tsunami-map']);
  assert.equal(imageTier([active('supporter')]),'supporter');
  // Dependencies of every preset are consistent.
  for(const names of Object.values(PLAN_FEATURE_NAMES))assert.equal(missingFeatureDependency(names),null);
