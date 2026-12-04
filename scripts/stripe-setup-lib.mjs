@@ -20,6 +20,8 @@ export const PRICES = [
  ['STRIPE_PRICE_PLUS', 'dpi_supporter_plus_monthly', 'DPI-Bot Plus プラン', 800],
  ['STRIPE_PRICE_PRO', 'dpi_supporter_pro_monthly', 'DPI-Bot Pro プラン', 1280],
  ['STRIPE_PRICE_ADDON', 'dpi_supporter_addon_monthly', 'DPI-Bot 追加オプション（1パック）', 200],
+ ['STRIPE_PRICE_ULTRA', 'dpi_supporter_ultra_monthly', 'DPI-Bot Ultra プラン', 1980],
+ ['STRIPE_PRICE_IMAGE_OPTION', 'dpi_supporter_image_option_monthly', 'DPI-Bot 画像配信の追加オプション（100円単位）', 100],
 ];
 export const PORTAL_PARAMS = {
  'business_profile[headline]': 'DPI-Bot 有料プランの契約管理',
