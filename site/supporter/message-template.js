@@ -1,4 +1,5 @@
 import TEMPLATE_VARIABLE_CONTRACT from './message-template-variables.json' with { type: 'json' };
+import DETAIL_SAMPLES from './message-template-samples.json' with { type: 'json' };
 
 export const SAMPLE_MESSAGES={earthquake:'地震情報が発表されました。',eew:'緊急地震速報が発表されました。',tsunami:'津波情報が発表されました。',weather:'気象情報が発表されました。'};
 export const DATE_FORMATS=Object.freeze({jp:'12月3日 18時05分30秒',jp_short:'12月3日 18時05分',date_jp:'2026年12月3日',time_jp:'18時05分30秒',hm:'18:05'});
@@ -6,12 +7,13 @@ export const LOOP_COLLECTIONS=Object.freeze(TEMPLATE_VARIABLE_CONTRACT.collectio
 const DATE_FILTERS=new Set(Object.keys(DATE_FORMATS));
 const MAX_SOURCE_LENGTH=4000;
 
-function variablesFor(typeDefinition,detail){
+function variablesFor(typeDefinition,detail,type){
  const common=Array.isArray(typeDefinition?.commonVariables)?typeDefinition.commonVariables:[];
  const specific=Array.isArray(typeDefinition?.details?.[detail]?.variables)?typeDefinition.details[detail].variables:[];
- return [...common,...specific].map(({name,desc,sample})=>({name,desc,sample,category:specific.some(item=>item.name===name)?'詳細':'共通'}));
+ const samples=DETAIL_SAMPLES[type]?.[detail]||{};
+ return [...common,...specific].map(({name,desc,sample})=>({name,desc,sample:samples[name]??sample,category:specific.some(item=>item.name===name)?'詳細':'共通'}));
 }
-export const TEMPLATE_VARIABLES=Object.freeze(Object.fromEntries(Object.entries(TEMPLATE_VARIABLE_CONTRACT.types).map(([type,definition])=>[type,Object.freeze(Object.fromEntries(Object.keys(definition.details).filter(detail=>detail!=='all').map(detail=>[detail,Object.freeze(variablesFor(definition,detail))])))])));
+export const TEMPLATE_VARIABLES=Object.freeze(Object.fromEntries(Object.entries(TEMPLATE_VARIABLE_CONTRACT.types).map(([type,definition])=>[type,Object.freeze(Object.fromEntries(Object.keys(definition.details).filter(detail=>detail!=='all').map(detail=>[detail,Object.freeze(variablesFor(definition,detail,type))])))])));
 
 export function availableCollections(type,detail){
  const names=TEMPLATE_VARIABLE_CONTRACT.engineVariables?.[type]?.[detail]||[];
