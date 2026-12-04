@@ -13,12 +13,12 @@ const UID='123456789012345678',OTHER='223456789012345678';
 const ID='11111111-1111-4111-8111-111111111111';
 const requestInput=()=>({
  email:'User@Example.com',contact:'Discord DM',budget:'月額3,000円程度',servers:2,channels:5,rules:10,
- wants:{eewMap:'yes',estimatedIntensity:'maybe'},wantNotes:{estimatedIntensity:'準備中でも相談したい'},
+ wants:{eewMap:'yes',rainForecast:'maybe'},wantNotes:{rainForecast:'準備中でも相談したい'},
  request:'複数サーバーへ配信したいです。',
 });
 const answerInput=()=>({
  estimator:'運営',amount:'月額3,000円',memo:'対応できます。',servers:2,channels:5,rules:10,
- marks:{eewMap:'yes',estimatedIntensity:'partial'},notes:{estimatedIntensity:'提供時期は要相談'},
+ marks:{eewMap:'yes',rainForecast:'partial'},notes:{rainForecast:'提供時期は要相談'},
 });
 
 async function database(){
@@ -57,7 +57,7 @@ test('連絡用のメールアドレスは必須で、形を確かめて小文�
 
 test('要望と回答は機能キー、値、文字数、依存関係を共通検証する',()=>{
  const normalized=normalizeCustomRequest(requestInput());
- assert.equal(normalized.wants.estimatedIntensity,'maybe');
+ assert.equal(normalized.wants.rainForecast,'maybe');
  assert.ok(CUSTOM_PLANNED_ITEMS.some(item=>item.name==='amedas'&&item.label));
  assert.throws(()=>normalizeCustomRequest({...requestInput(),servers:101}),/servers/);
  assert.throws(()=>normalizeCustomRequest({...requestInput(),wants:{unknown:'yes'}}),/不明な機能/);
@@ -114,7 +114,7 @@ test('古いrevisionによる利用者・管理者の更新は409になる',asyn
 test('回答のyesとpartialから公開済み機能だけを契約入力へ変換する',async()=>{
  const {raw,db}=await database();
  await createCustomRequest(db,UID,requestInput(),{id:ID,now:100000});
- const answer={...answerInput(),marks:{eewMap:'partial',eewMapRegion:'yes',estimatedIntensity:'yes'}};
+ const answer={...answerInput(),marks:{eewMap:'partial',eewMapRegion:'yes',rainForecast:'yes'}};
  await answerCustomRequest(db,ID,answer,0,{now:100010});
  const row=await decideCustomRequest(db,UID,ID,'accept',1,{now:100020});
  assert.deepEqual(customRequestFeatures(row),{

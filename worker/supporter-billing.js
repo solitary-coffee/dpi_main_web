@@ -57,7 +57,8 @@ export const PLAN_CATALOG=Object.freeze({
  plus:Object.freeze({id:'plus',name:'Plus',yen:800,channels:10,servers:3,rules:15,complexConditions:false,multiDestination:false,priceEnv:'STRIPE_PRICE_PLUS',features:PLAN_FEATURES.plus}),
  pro:Object.freeze({id:'pro',name:'Pro',yen:1280,channels:20,servers:5,rules:30,complexConditions:true,multiDestination:true,priceEnv:'STRIPE_PRICE_PRO',features:PLAN_FEATURES.pro}),
 });
-export const ULTRA_PLAN=Object.freeze({id:'ultra',name:'Ultra',yen:1980,channels:40,servers:10,rules:60,complexConditions:true,multiDestination:true,priceEnv:'STRIPE_PRICE_ULTRA',features:PLAN_FEATURES.ultra});
+// Stripe・DB・既存画面の整数前提を保つため従来の数値も残し、専用フラグで上限検査を無効化する。
+export const ULTRA_PLAN=Object.freeze({id:'ultra',name:'Ultra',yen:1980,channels:40,servers:20,rules:60,unlimitedChannels:true,unlimitedRules:true,complexConditions:true,multiDestination:true,priceEnv:'STRIPE_PRICE_ULTRA',features:PLAN_FEATURES.ultra});
 export function ultraPublic(env){return clean(env?.SUPPORTER_ULTRA_PUBLIC).toLowerCase()==='true';}
 function availablePlan(env,plan){return PLAN_CATALOG[plan]||(plan==='ultra'&&ultraPublic(env)?ULTRA_PLAN:null);}
 // 契約（初回・カスタム）の都度払い。請求書が作られないため、明細と返金ではこの Checkout を直接調べる。
@@ -685,9 +686,10 @@ export function selection(input,env={}){
  const rulePacks=input.rulePacks??0;
  const definition=availablePlan(env,input.plan);
  if(!definition||!Number.isInteger(channelPacks)||channelPacks<0||channelPacks>5||!Number.isInteger(serverPacks)||serverPacks<0||serverPacks>5||!Number.isInteger(rulePacks)||rulePacks<0||rulePacks>5)fail('プランまたは追加オプション数が不正です。');
+ if((definition.unlimitedChannels&&channelPacks)||(definition.unlimitedRules&&rulePacks))fail('Ultraのチャンネルとルールに追加オプションは必要ありません。');
  const imageOptions=normalizeImageOptions(input.imageOptions,definition,env);
  const imageOptionMonthly=imageOptionsMonthly(imageOptions);
- return {plan:input.plan,packs:channelPacks,channelPacks,serverPacks,rulePacks,imageOptions,imageOptionMonthly,imageOptionQuantity:imageOptionMonthly/100,baseMonthly:definition.yen,monthly:definition.yen+200*(channelPacks+serverPacks+rulePacks)+imageOptionMonthly,channels:definition.channels+3*channelPacks,servers:definition.servers+2*serverPacks,rules:definition.rules+3*rulePacks,complexConditions:definition.complexConditions,multiDestination:definition.multiDestination};
+ return {plan:input.plan,packs:channelPacks,channelPacks,serverPacks,rulePacks,imageOptions,imageOptionMonthly,imageOptionQuantity:imageOptionMonthly/100,baseMonthly:definition.yen,monthly:definition.yen+200*(channelPacks+serverPacks+rulePacks)+imageOptionMonthly,channels:definition.channels+3*channelPacks,servers:definition.servers+2*serverPacks,rules:definition.rules+3*rulePacks,unlimitedChannels:definition.unlimitedChannels===true,unlimitedRules:definition.unlimitedRules===true,complexConditions:definition.complexConditions,multiDestination:definition.multiDestination};
 }
 export function billingSchedule(now=Date.now()){
  const jst=new Date(Number(now)+9*60*60*1000);
@@ -1138,13 +1140,13 @@ export function subscriptionSummary(subscription,env={}){
  const image=imageOptionSummary(metadata,imageOptionQuantity,definition);
  const recognizedPlan=!!planId&&options.valid;
  const choice=recognizedPlan?{...definition,channels:definition.channels+3*channelPacks,servers:definition.servers+2*serverPacks,rules:definition.rules+3*rulePacks}:{channels:0,servers:0,rules:0,complexConditions:false,multiDestination:false};
- return {subscriptionId:subscription.id||'',prepaidRenewalAt,customId:clean(metadata.dpi_custom_id),customRevision:Number(metadata.dpi_custom_revision)||0,status:subscription.status||'unknown',cancelAtPeriodEnd:cancelScheduled(subscription),pauseCollection:!!subscription.pause_collection,servicePause:metadata.dpi_service_pause==='dunning',startedAt:unix(subscription.start_date)||unix(subscription.created),currentPeriodStart,nextRenewalAt,amount:items.reduce((sum,item)=>sum+item.subtotal,0),currency,plan:definition?.name||'確認が必要な契約',planId,recognizedPlan,configurationValid:options.valid&&image.valid,channelPacks,serverPacks,rulePacks,imageOptions:image.imageOptions,imageOptionQuantity:image.imageOptionQuantity,imageOptionMonthly:image.imageOptionMonthly,channels:choice.channels,servers:choice.servers,rules:choice.rules,complexConditions:choice.complexConditions,multiDestination:choice.multiDestination,items,scheduledChange:null};
+ return {subscriptionId:subscription.id||'',prepaidRenewalAt,customId:clean(metadata.dpi_custom_id),customRevision:Number(metadata.dpi_custom_revision)||0,status:subscription.status||'unknown',cancelAtPeriodEnd:cancelScheduled(subscription),pauseCollection:!!subscription.pause_collection,servicePause:metadata.dpi_service_pause==='dunning',startedAt:unix(subscription.start_date)||unix(subscription.created),currentPeriodStart,nextRenewalAt,amount:items.reduce((sum,item)=>sum+item.subtotal,0),currency,plan:definition?.name||'確認が必要な契約',planId,recognizedPlan,configurationValid:options.valid&&image.valid,channelPacks,serverPacks,rulePacks,imageOptions:image.imageOptions,imageOptionQuantity:image.imageOptionQuantity,imageOptionMonthly:image.imageOptionMonthly,channels:choice.channels,servers:choice.servers,rules:choice.rules,unlimitedChannels:choice.unlimitedChannels===true,unlimitedRules:choice.unlimitedRules===true,complexConditions:choice.complexConditions,multiDestination:choice.multiDestination,items,scheduledChange:null};
 }
 export function reconcileRulesForLimits(settingsJson,limits={}){
  let settings;
  try{settings=JSON.parse(settingsJson||'{}');}catch{return{changed:false,invalidSettings:true,rules:[],removedRules:0,removedDestinations:0,simplifiedRules:0,settingsJson};}
  if(!settings||typeof settings!=='object'||Array.isArray(settings)||!Array.isArray(settings.rules))return{changed:false,invalidSettings:true,rules:[],removedRules:0,removedDestinations:0,simplifiedRules:0,settingsJson};
- const ruleLimit=Math.max(0,Number(limits.rules)||0),serverLimit=Math.max(0,Number(limits.servers)||0),channelLimit=Math.max(0,Number(limits.channels)||0);
+ const ruleLimit=limits.unlimitedRules===true?Infinity:Math.max(0,Number(limits.rules)||0),serverLimit=Math.max(0,Number(limits.servers)||0),channelLimit=limits.unlimitedChannels===true?Infinity:Math.max(0,Number(limits.channels)||0);
  const kept=[],guilds=new Set(),channels=new Set();let removedRules=0,removedDestinations=0,simplifiedRules=0;
  for(const source of settings.rules){
   if(kept.length>=ruleLimit){removedRules+=1;continue;}
@@ -1174,7 +1176,7 @@ export function reconcileRulesForLimits(settingsJson,limits={}){
  return{changed:true,invalidSettings:false,rules:kept,removedRules,removedDestinations,simplifiedRules,settingsJson:JSON.stringify({...settings,rules:kept})};
 }
 function combinedLimits(summaries){
- return summaries.reduce((limits,item)=>({servers:Math.max(limits.servers,Number(item.servers)||0),channels:Math.max(limits.channels,Number(item.channels)||0),rules:Math.max(limits.rules,Number(item.rules)||0),complexConditions:limits.complexConditions||item.complexConditions===true,multiDestination:limits.multiDestination||item.multiDestination===true}),{servers:0,channels:0,rules:0,complexConditions:false,multiDestination:false});
+ return summaries.reduce((limits,item)=>({servers:Math.max(limits.servers,Number(item.servers)||0),channels:Math.max(limits.channels,Number(item.channels)||0),rules:Math.max(limits.rules,Number(item.rules)||0),unlimitedChannels:limits.unlimitedChannels||item.unlimitedChannels===true,unlimitedRules:limits.unlimitedRules||item.unlimitedRules===true,complexConditions:limits.complexConditions||item.complexConditions===true,multiDestination:limits.multiDestination||item.multiDestination===true}),{servers:0,channels:0,rules:0,unlimitedChannels:false,unlimitedRules:false,complexConditions:false,multiDestination:false});
 }
 export async function reconcileStoredRulesForCustomer(db,customer,limits){
  const customerId=typeof customer==='string'?customer:customer?.id;
@@ -1209,9 +1211,9 @@ export function scheduledChangeSummary(schedule,env,currentSummary){
  const definition=planId==='ultra'?ULTRA_PLAN:PLAN_CATALOG[planId];
  const image=imageOptionSummary(metadata,Number(imageItem?.quantity||0),definition);
  if(!image.valid)return null;
- const choice={plan:planId,channelPacks,serverPacks,rulePacks,imageOptions:image.imageOptions,monthly:definition.yen+200*(channelPacks+serverPacks+rulePacks)+image.imageOptionMonthly,channels:definition.channels+3*channelPacks,servers:definition.servers+2*serverPacks,rules:definition.rules+3*rulePacks};
+ const choice={plan:planId,channelPacks,serverPacks,rulePacks,imageOptions:image.imageOptions,monthly:definition.yen+200*(channelPacks+serverPacks+rulePacks)+image.imageOptionMonthly,channels:definition.channels+3*channelPacks,servers:definition.servers+2*serverPacks,rules:definition.rules+3*rulePacks,unlimitedChannels:definition.unlimitedChannels===true,unlimitedRules:definition.unlimitedRules===true};
  if(choice.plan===currentSummary.planId&&choice.channelPacks===currentSummary.channelPacks&&choice.serverPacks===currentSummary.serverPacks&&choice.rulePacks===currentSummary.rulePacks&&JSON.stringify(choice.imageOptions)===JSON.stringify(currentSummary.imageOptions||[]))return null;
- return {effectiveAt:unix(phase.start_date),plan:definition.name,planId,monthly:choice.monthly,channels:choice.channels,servers:choice.servers,rules:choice.rules,channelPacks,serverPacks,rulePacks,imageOptions:choice.imageOptions};
+ return {effectiveAt:unix(phase.start_date),plan:definition.name,planId,monthly:choice.monthly,channels:choice.channels,servers:choice.servers,rules:choice.rules,unlimitedChannels:choice.unlimitedChannels,unlimitedRules:choice.unlimitedRules,channelPacks,serverPacks,rulePacks,imageOptions:choice.imageOptions};
 }
 async function summaryWithSchedule(env,subscription){
  const summary=subscriptionSummary(subscription,env);
@@ -1558,8 +1560,8 @@ async function previewSubscriptionUpdate(env,customer,current,choice,requestedPr
  const hasPaymentMethod=paymentMethodRegistered(customerObject,current);
  return {
   prorationDate,expiresAt:prorationDate+600,billingDay:26,
-  current:{plan:currentSummary.plan,planId:currentSummary.planId,monthly:currentSummary.amount,channels:currentSummary.channels,servers:currentSummary.servers,rules:currentSummary.rules,imageOptions:currentSummary.imageOptions},
-  next:{plan:availablePlan(env,choice.plan).name,planId:choice.plan,monthly:choice.monthly,channels:choice.channels,servers:choice.servers,rules:choice.rules,complexConditions:choice.complexConditions,multiDestination:choice.multiDestination,imageOptions:choice.imageOptions},
+  current:{plan:currentSummary.plan,planId:currentSummary.planId,monthly:currentSummary.amount,channels:currentSummary.channels,servers:currentSummary.servers,rules:currentSummary.rules,unlimitedChannels:currentSummary.unlimitedChannels,unlimitedRules:currentSummary.unlimitedRules,imageOptions:currentSummary.imageOptions},
+  next:{plan:availablePlan(env,choice.plan).name,planId:choice.plan,monthly:choice.monthly,channels:choice.channels,servers:choice.servers,rules:choice.rules,unlimitedChannels:choice.unlimitedChannels,unlimitedRules:choice.unlimitedRules,complexConditions:choice.complexConditions,multiDestination:choice.multiDestination,imageOptions:choice.imageOptions},
   monthlyDifference:choice.monthly-currentSummary.amount,
   planChanged,changeTiming,effectiveAt:changeTiming==='next_period'?currentSummary.nextRenewalAt:null,planProration,planProrationBreakdown,
   creditApplied:creditUse.totalCreditApplied,immediateCreditApplied:creditUse.immediateCreditApplied,nextInvoiceCreditApplied:creditUse.nextInvoiceCreditApplied,

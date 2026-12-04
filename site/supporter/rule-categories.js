@@ -7,7 +7,7 @@ export const CATEGORIES = [
  {
   id: 'earthquake',
   name: '地震・津波関連',
-  types: [['earthquake', '地震情報'], ['earthquake-map', '地震情報（図）'], ['pending:estimated-intensity', '推計震度分布（準備中）'], ['tsunami', '津波情報'], ['tsunami-map', '津波警報・注意報・津波観測（地図・表）']]
+  types: [['earthquake', '地震情報'], ['earthquake-map', '地震情報（図・推計震度分布を含む）'], ['tsunami', '津波情報'], ['tsunami-map', '津波警報・注意報・津波観測（地図・表）']]
  },
  {
   id: 'warning',

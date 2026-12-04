@@ -5,7 +5,7 @@ import {selection,paidCheckoutSubscriptionParams,creditSignupSubscriptionParams,
 import {normalizeSupporterRules} from '../worker/supporter.js';
 import {buildSupporterSnapshot} from '../worker/supporter-snapshot.js';
 
-const env={STRIPE_PRICE_SUPPORTER:'price_basic',STRIPE_PRICE_PLUS:'price_plus',STRIPE_PRICE_PRO:'price_pro',STRIPE_PRICE_ADDON:'price_addon'};
+const env={STRIPE_PRICE_SUPPORTER:'price_basic',STRIPE_PRICE_PLUS:'price_plus',STRIPE_PRICE_PRO:'price_pro',STRIPE_PRICE_ULTRA:'price_ultra',STRIPE_PRICE_ADDON:'price_addon',SUPPORTER_ULTRA_PUBLIC:'true'};
 const guildId='12345678901234567',channelId='98765432109876543';
 const rainRule={name:'札幌レーダー',guildId,channelId,channelIds:[channelId],type:'rain-radar',detail:'all',region:'hokkaido',radarCondition:'rainfall-threshold',rainfallThresholdMmPerHour:2,deliveryIntervalHours:1};
 const limit={servers:1,channels:2,rules:5,complexConditions:false,multiDestination:false,rainfallThreshold:false};
@@ -15,6 +15,17 @@ test('2 servers and 3 rules per 200 JPY pack are priced server-side',()=>{
  assert.equal(selection({plan:'plus',channelPacks:0,serverPacks:2,rulePacks:1}).monthly,1400);
  assert.equal(selection({plan:'pro'}).rulePacks,0);
  for(const value of [-1,1.5,6,'1'])assert.throws(()=>selection({plan:'pro',rulePacks:value}));
+});
+test('Ultraはサーバー20、チャンネルとルールだけ無制限',()=>{
+ const selected=selection({plan:'ultra',serverPacks:0},env);
+ assert.deepEqual({servers:selected.servers,unlimitedChannels:selected.unlimitedChannels,unlimitedRules:selected.unlimitedRules},{servers:20,unlimitedChannels:true,unlimitedRules:true});
+ assert.throws(()=>selection({plan:'ultra',channelPacks:1},env),/必要ありません/);
+ assert.throws(()=>selection({plan:'ultra',rulePacks:1},env),/必要ありません/);
+ const summary=subscriptionSummary({status:'active',metadata:{dpi_channel_packs:'0',dpi_server_packs:'0',dpi_rule_packs:'0'},items:{data:[{quantity:1,price:{id:'price_ultra',unit_amount:1980,currency:'jpy'}}]}},env);
+ assert.deepEqual({servers:summary.servers,unlimitedChannels:summary.unlimitedChannels,unlimitedRules:summary.unlimitedRules},{servers:20,unlimitedChannels:true,unlimitedRules:true});
+ const rules=[1,2].map((index)=>({name:`rule-${index}`,guildId,channelId:String(Number(channelId)+index),channelIds:[String(Number(channelId)+index)],type:'earthquake',detail:'all',region:'all',conditionLogic:'and',conditions:[]}));
+ assert.equal(normalizeSupporterRules(rules,[{id:guildId}],{servers:1,channels:1,rules:1,unlimitedChannels:true,unlimitedRules:true,complexConditions:false,multiDestination:false}).length,2);
+ assert.throws(()=>normalizeSupporterRules([...rules,{...rules[0],guildId:'22345678901234567'}],[{id:guildId},{id:'22345678901234567'}],{servers:1,channels:1,rules:1,unlimitedChannels:true,unlimitedRules:true,complexConditions:false,multiDestination:false}),/1サーバー/);
 });
 test('initial paid and credit-funded subscriptions preserve rule pack metadata and addon quantity',()=>{
  const choice=selection({plan:'plus',channelPacks:1,serverPacks:1,rulePacks:2});

@@ -24,7 +24,7 @@ test('準備中は選べず、今の画面に無い種類は出ない', () => {
  const available = [['earthquake', '地震情報']];
  const choices = typeChoices('earthquake', available);
  assert.deepEqual(choices.filter(c => !c[2]).map(c => c[0]), ['earthquake']);         // earthquake-map・tsunami-map は無い
- assert.ok(choices.some(([value, , disabled]) => value === 'pending:estimated-intensity' && disabled));
+ assert.equal(choices.some(([value]) => value === 'pending:estimated-intensity'), false);
  assert.ok(typeChoices('volcano', available).every(([, , disabled]) => disabled));     // 火山関連はすべて準備中
  assert.ok(typeChoices('volcano', available).every(([value]) => value.startsWith('pending:')));
 });

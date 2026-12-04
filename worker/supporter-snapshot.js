@@ -2,7 +2,7 @@ import { geographicEntitlements, geographicRuleAllowed } from './supporter-geo.j
 import { enrichCustomGroup } from './supporter-custom.js';
 import { billingReady } from './supporter-billing.js';
 import { planFeatures, hasFeature, imageTier } from '../site/supporter/plan-features.js';
-import { IMAGE_RULE_TYPES, isImageRuleType, isImageRuleV2Type, deliveredImageType, imageRulesEnabled, imageRulesV2Enabled, thunderRadarEnabled, estimatedIntensityEnabled, extraImageTypesEnabled, imageRuleSnapshotFields } from './supporter-image-rules.js';
+import { IMAGE_RULE_TYPES, isImageRuleType, isImageRuleV2Type, deliveredImageType, imageRulesEnabled, imageRulesV2Enabled, thunderRadarEnabled, extraImageTypesEnabled, imageRuleSnapshotFields } from './supporter-image-rules.js';
 import { developerSubscriptionSummary, isSupporterDeveloper, supporterDeveloperIds } from './supporter-developer.js';
 export const ACTIVE_SUBSCRIPTION_STATUSES = new Set(['active', 'trialing', 'past_due', 'unpaid', 'paused']);
 const ALLOWED_RULE_TYPES = new Set(['earthquake', 'eew', 'tsunami', 'weather', 'rain-radar', ...IMAGE_RULE_TYPES]);
@@ -109,7 +109,7 @@ export async function buildSupporterSnapshot(db, env, loadSubscriptions, nowMs =
     const imagesEnabled = imageRulesEnabled(env);
     // eew-map / warning-table: only once every home server and the AWS Lambda know them.
     const imagesV2Enabled = imagesEnabled && imageRulesV2Enabled(env);
-    const imageAvailability = {thunderRadar: imagesEnabled && thunderRadarEnabled(env), estimatedIntensity: imagesEnabled && estimatedIntensityEnabled(env), extraImages: imagesEnabled && extraImageTypesEnabled(env)};
+    const imageAvailability = {thunderRadar: imagesEnabled && thunderRadarEnabled(env), extraImages: imagesEnabled && extraImageTypesEnabled(env)};
     for (const row of accounts) {
         const developer = isSupporterDeveloper(env, row.discord_user_id);
         const subscriptions = developer ? [developerSubscriptionSummary()] : (grouped.get(row.customer_id) || []);

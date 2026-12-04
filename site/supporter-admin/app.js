@@ -376,7 +376,7 @@ function subscriptionCard(subscription) {
  card.append(element('h4','',subscription.plan||'契約中プラン'));
  const list=element('dl');
  const status=`${STATUS_LABELS[subscription.status]||subscription.status}${subscription.cancelAtPeriodEnd?'（期間末で終了）':''}`;
- const entries=[['状態',status],['支払い開始',unixDate(subscription.startedAt)],['現在期間の開始',unixDate(subscription.currentPeriodStart)],[subscription.cancelAtPeriodEnd?'終了予定':'次回更新',unixDate(subscription.nextRenewalAt)],['月額',money(subscription.amount,subscription.currency)],['チャンネル上限',subscription.unlimited?'無制限':`${subscription.channels||'—'}チャンネル`],['サーバー上限',subscription.unlimited?'無制限':`${subscription.servers||'—'}サーバー`],['画像配信の追加オプション',(subscription.imageOptions||[]).join('、')||'なし'],['固定請求日','毎月26日']];
+ const entries=[['状態',status],['支払い開始',unixDate(subscription.startedAt)],['現在期間の開始',unixDate(subscription.currentPeriodStart)],[subscription.cancelAtPeriodEnd?'終了予定':'次回更新',unixDate(subscription.nextRenewalAt)],['月額',money(subscription.amount,subscription.currency)],['チャンネル上限',subscription.unlimited||subscription.unlimitedChannels?'無制限':`${subscription.channels||'—'}チャンネル`],['サーバー上限',subscription.unlimited?'無制限':`${subscription.servers||'—'}サーバー`],['ルール上限',subscription.unlimited||subscription.unlimitedRules?'無制限':`${subscription.rules||'—'}件`],['画像配信の追加オプション',(subscription.imageOptions||[]).join('、')||'なし'],['固定請求日','毎月26日']];
  for(const [term,value] of entries){list.append(element('dt','',term),element('dd','',value));}
  card.append(list);return card;
 }

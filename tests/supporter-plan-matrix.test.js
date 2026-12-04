@@ -12,6 +12,7 @@ import {
  FEATURE_NAMES, FEATURE_DEFINITIONS, PLAN_FEATURES, PLAN_FEATURE_NAMES, planFeatures, featureList,
  imageTypeAllowed, legacyCustomFeatureNames, missingFeatureDependency, imageTier,
 } from '../site/supporter/plan-features.js';
+import {IMAGE_OPTIONS, optionNeeded} from '../site/supporter/image-options.js';
 
 const guilds=[{id:'12345678901234567',name:'DPI Test'}];
 const CHANNEL='98765432109876543';
@@ -40,18 +41,19 @@ test('the entitlement matrix per standard plan',()=>{
   municipalityScope:[false,false,true], strictMunicipality:[false,false,true],
   complexConditions:[false,false,true], multiDestination:[false,false,true],
   messageTemplate:[false,false,false],
-  // 追加画像は Ultra だけ（Basic・Plus・Pro は追加オプションで加える）
-  thunderRadar:[false,false,false],
-  thunderRadarThreshold:[false,false,false],
-  thunderRadarInterval:[false,false,false],
-  thunderRadarForecast:[false,false,false],
-  upcomingRain:[false,false,false],
-  himawari:[false,false,false],
-  weatherDistribution:[false,false,false],
-  amedas:[false,false,false],
-  volcano:[false,false,false],
-  typhoon:[false,false,false],
-  recordHeavyRain:[false,false,false],
+  thunderRadar:[false,true,true],
+  thunderRadarRegion:[false,false,true],
+  thunderRadarThreshold:[false,false,true],
+  thunderRadarInterval:[false,false,true],
+  thunderRadarForecast:[false,false,true],
+  upcomingRain:[false,false,true],
+  himawari:[false,true,true],
+  weatherDistribution:[false,false,true],
+  amedas:[false,true,true],
+  amedasRegion:[false,false,true],
+  volcano:[false,true,true],
+  typhoon:[false,true,true],
+  recordHeavyRain:[false,true,true],
  };
  assert.deepEqual(Object.keys(matrix).sort(),[...FEATURE_NAMES].sort());
  for(const [name,expected] of Object.entries(matrix))assert.deepEqual(['supporter','plus','pro'].map(plan=>yes(plan,name)),expected,name);
@@ -64,6 +66,28 @@ test('the entitlement matrix per standard plan',()=>{
  assert.deepEqual(missingFeatureDependency(['strictMunicipality','prefectureScope']),{name:'strictMunicipality',requires:['municipalityScope']});
  assert.equal(missingFeatureDependency(['warningTableEvery','warningTableTimeseries']),null);
  assert.equal(missingFeatureDependency(['warningTableEvery'])?.name,'warningTableEvery');
+});
+
+test('画像追加オプションはBasicだけに必要で、雷・アメダスは全国権限だけを付与する',()=>{
+ const thunder=IMAGE_OPTIONS.find(option=>option.id==='thunder-radar');
+ const amedas=IMAGE_OPTIONS.find(option=>option.id==='amedas');
+ assert.deepEqual(thunder.features,['thunderRadar']);
+ assert.deepEqual(amedas.features,['amedas']);
+ assert.equal(optionNeeded(PLAN_FEATURES.supporter,thunder),true);
+ assert.equal(optionNeeded(PLAN_FEATURES.plus,thunder),false);
+ assert.equal(optionNeeded(PLAN_FEATURES.pro,amedas),false);
+});
+
+test('雷レーダーとアメダスの地方指定はProだけで、それ以外は全国に丸める',()=>{
+ const availability={imageRules:true,thunderRadar:true,extraImages:true};
+ const thunder={...base,type:'thunder-radar',region:'tohoku',radarCondition:'scheduled',radarContents:['current'],deliveryIntervalMinutes:60};
+ const amedas={...base,type:'amedas',region:'tohoku'};
+ const plus=save([thunder,amedas],limitsFor(active('plus')),availability);
+ assert.deepEqual(plus.map(rule=>rule.region),['all','all']);
+ const pro=save([thunder,amedas],limitsFor(active('pro')),availability);
+ assert.deepEqual(pro.map(rule=>rule.region),['tohoku','tohoku']);
+ assert.equal(imageRuleSnapshotFields({...plus[0],region:'tohoku'},PLAN_FEATURES.plus,'plus',{thunderRadar:true}).region,'all');
+ assert.equal(imageRuleSnapshotFields({...plus[1],region:'tohoku'},PLAN_FEATURES.plus,'plus',{extraImages:true}).region,'all');
 });
 
 test('Basic saves only the national 緊急地震速報（警報）の図',()=>{
