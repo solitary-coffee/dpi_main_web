@@ -16,6 +16,11 @@ const planned = [
  ['planned-himawari', 'planned-himawari-ir.png', '気象衛星（ひまわり）', '見本'],
  ['planned-weather-distribution', 'planned-weather-distribution.png', '天気分布予報', '見本'],
  ['planned-amedas', 'planned-amedas-temperature.png', 'アメダスの分布図', '見本'],
+ ['planned-thunder', 'planned-thunder-kanto.png', '雷レーダー', '見本'],
+ ['planned-rain-disaster', 'planned-dosha-alert.png', '記録的短時間大雨情報の図', '見本'],
+ ['planned-himawari', 'planned-himawari-tc.png', '気象衛星（ひまわり）', '見本'],
+ ['planned-weather-distribution', 'planned-wdist-temperature.png', '天気分布予報', '見本'],
+ ['planned-amedas', 'planned-amedas-wind.png', 'アメダスの分布図', '見本'],
 ];
 
 test('各画像区分のPlus・Pro境界とBasicの対象外表示を示す', async () => {
@@ -52,9 +57,9 @@ test('画像配信の比較表と見本をルール設定と同じ6大枠の順�
   'weather-bulletin', 'hires-radar', 'hires-radar', 'hires-radar',
  ]);
  assert.deepEqual([...html.matchAll(/data-preview-type="(planned-[^"]+)"/g)].map(match => match[1]), [
-  'planned-estimated-intensity', 'planned-rain-disaster', 'planned-volcano', 'planned-volcano',
-  'planned-thunder', 'planned-typhoon', 'planned-rain-forecast', 'planned-himawari',
-  'planned-weather-distribution', 'planned-amedas',
+  'planned-estimated-intensity', 'planned-rain-disaster', 'planned-rain-disaster', 'planned-volcano', 'planned-volcano',
+  'planned-thunder', 'planned-thunder', 'planned-typhoon', 'planned-rain-forecast', 'planned-himawari', 'planned-himawari',
+  'planned-weather-distribution', 'planned-weather-distribution', 'planned-amedas', 'planned-amedas',
  ]);
 });
 
