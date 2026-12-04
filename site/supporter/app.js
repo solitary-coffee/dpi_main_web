@@ -764,7 +764,11 @@ function imageRuleFields(article,rule){
   previewImages(box,rulePreviews(rule));
   return;
  }
- field(box,rule,'region','対象地方（全国・地方）',options.regions);
+ const regionFeature=rule.type==='thunder-radar'?'thunderRadarRegion':rule.type==='amedas'?'amedasRegion':'';
+ if(regionFeature&&!entitlements[regionFeature]){
+  rule.region='all';
+  helpNote(box,`${rule.type==='thunder-radar'?'雷レーダー':'アメダス'}の地方指定はPro以上で使えます。現在の契約では全国を配信します。`);
+ }else field(box,rule,'region','対象地方（全国・地方）',options.regions);
  if(rule.region!=='all')helpNote(box,!['hires-radar','thunder-radar'].includes(rule.type)?AREA_NOTE
   :rule.type==='thunder-radar'?(rule.radarCondition==='lightning-threshold'?'選んだ地方で閾値以上の雷活動度を観測していないときは配信されません。':'定時配信は、雷の有無にかかわらず選んだ地方の図を配信します。')
   :rule.radarCondition==='rainfall-threshold'?'選んだ地方で閾値以上の雨を観測していないときは配信されません。':'定時配信は、雨の有無にかかわらず選んだ地方の図を配信します。');
@@ -1117,7 +1121,7 @@ function run(fn) {
 $('reload').onclick = run(load);
 $('add').onclick = run(async () => {
  if(!hasConfigurableContract)return status('通知設定は有料プランの契約後に利用できます。');
- if (rules.length >= entitlements.rules) return status(`現在のプランでは通知ルールは${entitlements.rules}件までです。`);
+ if (!entitlements.unlimitedRules&&rules.length >= entitlements.rules) return status(`現在のプランでは通知ルールは${entitlements.rules}件までです。`);
  const guildId = rules[0]?.guildId || session.guilds[0]?.id || '';
  rules.push(normalizeRule({name:'新しいルール',guildId,channelId:'',type:'earthquake'}));
  render();
@@ -1274,9 +1278,10 @@ const creditPaymentHelp=document.createElement('p');
 creditPaymentDetails.append(creditPaymentHelp);
 const focusTopup=amount=>{topupAmount.value=String(Math.max(500,Number(amount)||500));creditPanel.scrollIntoView({behavior:'smooth',block:'start'});topupAmount.focus({preventScroll:true});};
 const updatePricePreview=()=>{const monthly=planPrice(plan.value)+200*(Number(channelPacks.value)+Number(serverPacks.value)+Number(rulePacks.value))+imageOptionsMonthly(selectedImageOptionIds());const terms=initialTerms();const initial=monthly*terms.months;const payment=creditFirstPayment(initial,availableCredits,creditBalanceLoaded);pricePreview.textContent=`月額 ${monthly.toLocaleString('ja-JP')}円／新規申込時 ${initial.toLocaleString('ja-JP')}円（${terms.label}）`;checkoutSummary.replaceChildren();const rows=[['申込みプラン',planLabel(plan.value)],['画像配信の追加オプション',imageOptionLabels(selectedImageOptionIds()).join('、')||'なし'],['初回支払額',`${initial.toLocaleString('ja-JP')}円`]];if(payment.state==='checking')rows.push(['事前チャージの残高','確認中']);if(payment.state==='split'||payment.state==='credits')rows.push(['事前チャージの残高から',`${payment.creditApplied.toLocaleString('ja-JP')}円`],['カードへの請求',payment.cardCharge?`${payment.cardCharge.toLocaleString('ja-JP')}円`:'ありません'],['支払い後の残高',`${payment.remainingCredits.toLocaleString('ja-JP')}円`]);rows.push([terms.nextLabel,`${monthly.toLocaleString('ja-JP')}円`],['提供開始','決済確認後'],['解約','契約管理画面から手続きし、期間末で終了。支払済み料金の返金なし']);for(const [term,value] of rows){const dt=document.createElement('dt');dt.textContent=term;const dd=document.createElement('dd');dd.textContent=value;checkoutSummary.append(dt,dd);}creditPaymentDetails.hidden=payment.state==='card';creditPaymentHelp.textContent=payment.state==='checking'?'事前チャージの残高を確認しています。':payment.state==='credits'?'残高だけで申し込めます（カードへの請求はありません）。':payment.state==='split'?`カードを使わない場合は、あと${payment.topupNeeded.toLocaleString('ja-JP')}円チャージすると残高だけで申し込めます（チャージは500円から）。`:'';updateCheckoutAvailability();};
-plan.addEventListener('change',()=>{updateImageOptionAvailability();updatePricePreview();});
+const updateUnlimitedPlanOptions=()=>{const unlimited=plan.value==='ultra';if(unlimited){channelPacks.value='0';rulePacks.value='0';}channelPacks.disabled=unlimited;rulePacks.disabled=unlimited;};
+plan.addEventListener('change',()=>{updateUnlimitedPlanOptions();updateImageOptionAvailability();updatePricePreview();});
 for(const input of [channelPacks,serverPacks,rulePacks,...[...imageOptionInputs.values()].map(item=>item.input)])input.addEventListener('change',updatePricePreview);
-updateImageOptionAvailability();updatePricePreview();application.append(optionGrid,imageOptionsFieldset,pricePreview,checkoutSummary,creditPaymentDetails);
+updateUnlimitedPlanOptions();updateImageOptionAvailability();updatePricePreview();application.append(optionGrid,imageOptionsFieldset,pricePreview,checkoutSummary,creditPaymentDetails);
 
 function initialTerms(now=new Date()){
  const day=new Date(now.getTime()+9*60*60*1000).getUTCDate();
@@ -1491,7 +1496,7 @@ function renderContracts(subscriptions,dunning={},customPlan=null,customCheckout
   return;
  }
  const active=subscriptions.filter(item=>item.recognizedPlan!==false&&['active','trialing','past_due','unpaid','paused'].includes(item.status));
- entitlements=developerMode?{servers:Infinity,channels:Infinity,rules:Infinity,unlimited:true,complexConditions:true,multiDestination:true,...featureEntitlements(active)}:{...active.reduce((limits,item)=>({servers:Math.max(limits.servers,Number(item.servers)||1),channels:Math.max(limits.channels,Number(item.channels)||2),rules:Math.max(limits.rules,Number(item.rules)||5),complexConditions:limits.complexConditions||item.complexConditions===true,multiDestination:limits.multiDestination||item.multiDestination===true}),{servers:1,channels:2,rules:5,complexConditions:false,multiDestination:false}),...featureEntitlements(active)};
+ entitlements=developerMode?{servers:Infinity,channels:Infinity,rules:Infinity,unlimited:true,unlimitedChannels:true,unlimitedRules:true,complexConditions:true,multiDestination:true,...featureEntitlements(active)}:{...active.reduce((limits,item)=>({servers:Math.max(limits.servers,Number(item.servers)||1),channels:Math.max(limits.channels,Number(item.channels)||2),rules:Math.max(limits.rules,Number(item.rules)||5),unlimitedChannels:limits.unlimitedChannels||item.unlimitedChannels===true,unlimitedRules:limits.unlimitedRules||item.unlimitedRules===true,complexConditions:limits.complexConditions||item.complexConditions===true,multiDestination:limits.multiDestination||item.multiDestination===true}),{servers:1,channels:2,rules:5,unlimitedChannels:false,unlimitedRules:false,complexConditions:false,multiDestination:false}),...featureEntitlements(active)};
  const current=active[0]||subscriptions[0];
  if(dunning?.usageSuspended){const warning=document.createElement('p');warning.className='billing-suspension';warning.textContent=dunning.reason==='dispute'?'お支払いへの異議申立てを確認中のため、有料プランの通知設定は利用停止中です。停止中は新しい月額料金を請求しません。お問い合わせください。':'お支払いを確認できなかったため、有料プランの通知設定は利用停止中です。未払いの請求書をすべてお支払いいただくと再開します。停止中は新しい月額料金を請求しません。停止から1か月間お支払いを確認できない場合は、自動的に解約します。';contract.append(warning);}
  if(current){
@@ -1516,9 +1521,9 @@ function renderContracts(subscriptions,dunning={},customPlan=null,customCheckout
    ['現在の期間開始',dateText(subscription.currentPeriodStart)],
    [subscription.cancelAtPeriodEnd ? '契約終了予定' : '次回更新日',dateText(subscription.nextRenewalAt)],
    ['月額合計',moneyText(subscription.amount,subscription.currency)],
-   ['チャンネル上限',subscription.unlimited?'無制限':subscription.recognizedPlan===false?'確認が必要':`${subscription.channels}チャンネル`],
+   ['チャンネル上限',subscription.unlimited||subscription.unlimitedChannels?'無制限':subscription.recognizedPlan===false?'確認が必要':`${subscription.channels}チャンネル`],
    ['サーバー上限',subscription.unlimited?'無制限':subscription.recognizedPlan===false?'確認が必要':`${subscription.servers}サーバー`],
-   ['通知ルール上限',subscription.unlimited?'無制限':subscription.recognizedPlan===false?'確認が必要':`${subscription.rules}件`],
+   ['通知ルール上限',subscription.unlimited||subscription.unlimitedRules?'無制限':subscription.recognizedPlan===false?'確認が必要':`${subscription.rules}件`],
    ['画像配信の追加オプション',imageOptionLabels(subscription.imageOptions).join('、')||'なし'],
    ['固定請求日','毎月26日'],
   ];
@@ -1589,9 +1594,9 @@ function showBillingPreview(result,requested){
   ['次回26日のお支払い見込み',moneyText(result.nextInvoiceDue,'jpy')],
   ['適用後の残高',moneyText(result.remainingCreditsAfterNext,'jpy')],
   ['次回更新日',dateText(result.nextRenewalAt)],
-  ['チャンネル上限',`${result.current.channels} → ${result.next.channels}`],
+  ['チャンネル上限',`${result.current.unlimitedChannels?'無制限':result.current.channels} → ${result.next.unlimitedChannels?'無制限':result.next.channels}`],
   ['サーバー上限',`${result.current.servers} → ${result.next.servers}`],
-  ['通知ルール上限',`${result.current.rules} → ${result.next.rules}`],
+  ['通知ルール上限',`${result.current.unlimitedRules?'無制限':result.current.rules} → ${result.next.unlimitedRules?'無制限':result.next.rules}`],
  );
  if(result.creditGenerated)rows.push(['差額から残高に加わる額',moneyText(result.creditGenerated,'jpy')]);
  for(const [term,value] of rows){const dt=document.createElement('dt');dt.textContent=term;const dd=document.createElement('dd');dd.textContent=value;data.append(dt,dd);}

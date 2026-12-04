@@ -25,15 +25,13 @@ const PRO_FIELDS=['minIntensity','regionMinIntensity','centerMunicipality'];
 
 test('earthquake-map ids match what the home server parser accepts',()=>{
  // dpi_code Di/supporter_image_rules.py: EARTHQUAKE_PRODUCTS / EARTHQUAKE_INTENSITIES / REGION_IDS.
- // EIM（推計震度分布）は受信側が受け付けるまで、準備中の切り替え（availability.estimatedIntensity）で閉じる。
- // 受信側（EARTHQUAKE_PRODUCTS）に EIM を足すまでは、切り替えを開けないこと。
- assert.deepEqual(EARTHQUAKE_MAP_PRODUCTS.map(([id])=>id).filter(id=>id!=='EIM'),['VXSE51','VXSE52','VXSE53','VXSE62']);
+ assert.deepEqual(EARTHQUAKE_MAP_PRODUCTS.map(([id])=>id),['VXSE51','VXSE52','VXSE53','VXSE62','EIM']);
  assert.deepEqual(EARTHQUAKE_MAP_LG_CLASSES.map(([id])=>id),['1','2','3','4']);
  assert.deepEqual(EARTHQUAKE_MAP_INTENSITIES.map(([id])=>id),['1','2','3','4','5-','5+','6-','6+','7']);
  assert.deepEqual([...EARTHQUAKE_MAP_REGION_IDS],['hokkaido','tohoku','kanto-koshin','hokuriku','tokai','kinki','chugoku','shikoku','kyushu-north','kyushu-south-amami','okinawa']);
  const options=supporterOptions({SUPPORTER_IMAGE_RULES_ENABLED:'1'});
  assert.deepEqual(options.imageRuleTypes.at(-1),['earthquake-map','地震情報（図）']);
- assert.deepEqual(options.earthquakeMapProducts,EARTHQUAKE_MAP_PRODUCTS.filter(([id])=>id!=='EIM'));   // 推計震度は準備中の切り替えが閉じている間は出さない
+ assert.deepEqual(options.earthquakeMapProducts,EARTHQUAKE_MAP_PRODUCTS);
  assert.equal(options.earthquakeMapIntensities,EARTHQUAKE_MAP_INTENSITIES);
  assert.equal(options.earthquakeMunicipalitiesPath,EARTHQUAKE_MUNICIPALITIES_PATH);
  assert.equal(supporterOptions({}).earthquakeMapProducts,undefined);
@@ -45,7 +43,7 @@ test('earthquake-map ids match what the home server parser accepts',()=>{
 test('Plus saves earthquake-map kinds only; region is fixed to all',()=>{
  const limits=limitsFor(active('plus'));
  const [all,picked]=normalizeSupporterRules([quake(),quake({products:['VXSE53','VXSE51'],minIntensity:'',regionMinIntensity:{tohoku:''},centerMunicipality:''})],guilds,limits,catalogue,ENABLED);
- assert.deepEqual([all.region,all.products,all.minIntensity,all.regionMinIntensity,all.minLgInt,all.centerMunicipality],['all',['VXSE51','VXSE52','VXSE53','VXSE62'],null,{},null,null]);
+ assert.deepEqual([all.region,all.products,all.minIntensity,all.regionMinIntensity,all.minLgInt,all.centerMunicipality],['all',['VXSE51','VXSE52','VXSE53','VXSE62','EIM'],null,{},null,null]);
  assert.deepEqual([all.conditionLogic,all.conditions],['and',[]]);
  assert.deepEqual(picked.products,['VXSE51','VXSE53']);
  for(const extra of [{minIntensity:'3'},{regionMinIntensity:{tohoku:'4'}},{minLgInt:'2'},{centerMunicipality:'1310100'}])
@@ -169,7 +167,7 @@ test('dashboard and comparison page describe the earthquake maps with the Plus/P
  assert.match(app,/Pro限定の設定を解除する/);
  for(const key of ['earthquakeMapProducts','earthquakeMapIntensities','earthquakeMapRegions','earthquakeMunicipalitiesPath','centerMunicipality','regionMinIntensity','minIntensity'])assert.ok(app.includes(key),key);
  const row=(kind,label)=>{const body=html.match(new RegExp(`<th scope="rowgroup"[^>]*>${kind}(?:<a[^>]*>※</a>)?</th>[\\s\\S]*?</tbody>`))?.[0]||'';return body.match(new RegExp(`<th scope="row">${label}[^<]*(?:<a[^>]*>※</a>)?</th>((?:<td>[^<]*</td>){4})`))?.[1].match(/<td>([^<]*)<\/td>/g).map(cell=>cell.replace(/<\/?td>/g,''));};
- assert.deepEqual(row('地震情報の図','全国'),['—','○','○','契約による']);
+ assert.deepEqual(row('地震情報の図','全国'),['追加購入','○','○','契約による']);
  assert.deepEqual(row('地震情報の図','震度のしきい値'),['—','—','○','契約による']);
  assert.match(html,/id="earthquake-map-detail"/);
  // Still private: no donation / payment wording added, no public switch flipped.

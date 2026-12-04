@@ -61,18 +61,20 @@ export const FEATURE_DEFINITIONS = Object.freeze([
  // --- earthquake-map: 地震情報の図 ---
  {name: 'earthquakeMap', section: 'earthquake-map', plan: 'plus', label: 'すべての地震情報（種類を選択）'},
  {name: 'earthquakeMapFilter', section: 'earthquake-map', plan: 'pro', label: '震度・長周期地震動階級のしきい値と地図の中心の指定', requires: ['earthquakeMap']},
- // --- Ultra standard images / add-ons for every paid plan ---
- {name: 'thunderRadar', section: 'extra-images', plan: 'ultra', label: '雷レーダー'},
- {name: 'thunderRadarThreshold', section: 'extra-images', plan: 'ultra', label: '雷活動度のしきい値', requires: ['thunderRadar']},
- {name: 'thunderRadarInterval', section: 'extra-images', plan: 'ultra', label: '雷レーダーの配信頻度を自由に指定', requires: ['thunderRadar']},
- {name: 'thunderRadarForecast', section: 'extra-images', plan: 'ultra', label: '雷レーダーの予想', requires: ['thunderRadar']},
- {name: 'upcomingRain', section: 'extra-images', plan: 'ultra', label: '今後の雨'},
- {name: 'himawari', section: 'extra-images', plan: 'ultra', label: '気象衛星ひまわり'},
- {name: 'weatherDistribution', section: 'extra-images', plan: 'ultra', label: '天気分布予報'},
- {name: 'amedas', section: 'extra-images', plan: 'ultra', label: 'アメダス'},
- {name: 'volcano', section: 'extra-images', plan: 'ultra', label: '火山情報の図'},
- {name: 'typhoon', section: 'extra-images', plan: 'ultra', label: '台風の進路予想図'},
- {name: 'recordHeavyRain', section: 'extra-images', plan: 'ultra', label: '記録的短時間大雨情報の図'},
+ // --- additional images ---
+ {name: 'thunderRadar', section: 'extra-images', plan: 'plus', label: '雷レーダー（全国）'},
+ {name: 'thunderRadarRegion', section: 'extra-images', plan: 'pro', label: '雷レーダーの地方指定', requires: ['thunderRadar']},
+ {name: 'thunderRadarThreshold', section: 'extra-images', plan: 'pro', label: '雷活動度のしきい値', requires: ['thunderRadar']},
+ {name: 'thunderRadarInterval', section: 'extra-images', plan: 'pro', label: '雷レーダーの配信頻度を自由に指定', requires: ['thunderRadar']},
+ {name: 'thunderRadarForecast', section: 'extra-images', plan: 'pro', label: '雷レーダーの予想・履歴', requires: ['thunderRadar']},
+ {name: 'upcomingRain', section: 'extra-images', plan: 'pro', label: '今後の雨'},
+ {name: 'himawari', section: 'extra-images', plan: 'plus', label: '気象衛星ひまわり'},
+ {name: 'weatherDistribution', section: 'extra-images', plan: 'pro', label: '天気分布予報'},
+ {name: 'amedas', section: 'extra-images', plan: 'plus', label: 'アメダス（全国）'},
+ {name: 'amedasRegion', section: 'extra-images', plan: 'pro', label: 'アメダスの地方指定・過去の実測', requires: ['amedas']},
+ {name: 'volcano', section: 'extra-images', plan: 'plus', label: '火山情報の図'},
+ {name: 'typhoon', section: 'extra-images', plan: 'plus', label: '台風の進路予想図'},
+ {name: 'recordHeavyRain', section: 'extra-images', plan: 'plus', label: '記録的短時間大雨情報の図'},
 ].map(item => Object.freeze({...item, requires: Object.freeze(item.requires || [])})));
 
 export const FEATURE_NAMES = Object.freeze(FEATURE_DEFINITIONS.map(item => item.name));
@@ -106,7 +108,7 @@ export function sortFeatureNames(names) {
 // Feature names of a legacy custom contract (saved before per-contract feature flags existed):
 // every image feature (custom used to match Pro) plus the rainfall threshold, and the text
 // features its old columns allowed. migrations/0032 writes exactly this list into features_json.
-const AFTER_LEGACY = new Set(['messageTemplate', 'tsunamiMapNational', 'hiresRadarRainbandOnly', 'hiresRadarInterval', 'hiresRadarForecast', 'thunderRadar', 'thunderRadarThreshold', 'thunderRadarInterval', 'thunderRadarForecast', 'upcomingRain', 'himawari', 'weatherDistribution', 'amedas', 'volcano', 'typhoon', 'recordHeavyRain']);
+const AFTER_LEGACY = new Set(['messageTemplate', 'tsunamiMapNational', 'hiresRadarRainbandOnly', 'hiresRadarInterval', 'hiresRadarForecast', 'thunderRadar', 'thunderRadarRegion', 'thunderRadarThreshold', 'thunderRadarInterval', 'thunderRadarForecast', 'upcomingRain', 'himawari', 'weatherDistribution', 'amedas', 'amedasRegion', 'volcano', 'typhoon', 'recordHeavyRain']);
 export function legacyCustomFeatureNames(flags = {}) {
  const branching = flags.municipalityBranching === true;
  // 後から増えた機能（AFTER_LEGACY）は含めない（従来のカスタム契約の一覧 = migrations/0032 は変えない）

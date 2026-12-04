@@ -28,12 +28,12 @@ test('plan features are defined once and attached to the plan catalogue',()=>{
  const enabled=id=>FEATURE_NAMES.filter(name=>PLAN_FEATURES[id][name]);
  // Basic: 緊急地震速報（警報）の図 (national) and the national tsunami map.
  assert.deepEqual(enabled('supporter'),['eewMap','tsunamiMapNational']);
- assert.deepEqual(enabled('plus'),['rainfallThreshold','prefectureScope','eewMap','eewMapRegion','weatherMap','warningTableNational','hiresRadar','hiresRadarRainbandOnly','tsunamiMapNational','tsunamiMap','earthquakeMap']);
+ assert.deepEqual(enabled('plus'),['rainfallThreshold','prefectureScope','eewMap','eewMapRegion','weatherMap','warningTableNational','hiresRadar','hiresRadarRainbandOnly','tsunamiMapNational','tsunamiMap','earthquakeMap','thunderRadar','himawari','amedas','volcano','typhoon','recordHeavyRain']);
  assert.equal(PLAN_FEATURES.supporter.imageDelivery,true);
  assert.equal(PLAN_FEATURES.supporter.hiresRadar,false);
  const EXTRA_IMAGES=FEATURE_DEFINITIONS.filter(item=>item.section==='extra-images').map(item=>item.name);
- assert.ok(EXTRA_IMAGES.length>0&&EXTRA_IMAGES.every(name=>PLAN_FEATURES.pro[name]===false&&PLAN_FEATURES.ultra[name]===true),'追加画像は Ultra だけ');
- assert.deepEqual(enabled('pro'),FEATURE_NAMES.filter(name=>name!=='messageTemplate'&&!EXTRA_IMAGES.includes(name)));
+ assert.ok(EXTRA_IMAGES.length>0&&EXTRA_IMAGES.every(name=>PLAN_FEATURES.ultra[name]===true),'追加画像は Ultra ですべて利用できる');
+ assert.deepEqual(enabled('pro'),FEATURE_NAMES.filter(name=>name!=='messageTemplate'));
  assert.equal(PLAN_FEATURES.pro.messageTemplate,false);
  assert.equal(PLAN_FEATURES.ultra.messageTemplate,true);
  for(const name of ['imageDelivery','hiresRadarThreshold','tsunamiEnlarged','weatherMunicipality'])assert.equal(PLAN_FEATURES.custom[name],true,name);
@@ -265,7 +265,7 @@ test('comparison table lists the image delivery rows with the plan split (custom
  assert.doesNotMatch(css,/\.comparison-table-grouped[^\n{}]*(?:thead th:last-child|tbody td:last-child)[^{}]*\{[^}]*display\s*:\s*none/);
  assert.match(css,/@media\(max-width:768px\)[\s\S]*\.comparison-table-grouped\{min-width:0;table-layout:fixed\}/);
  assert.match(css,/\.comparison-table-simple\{min-width:640px\}/);
- assert.equal(cell(rows.find(([,label])=>label.startsWith('追加'))[2])[3],'各＋200円');
+ assert.equal(cell(rows.find(([,label])=>label.startsWith('追加'))[2])[3],'サーバーのみ＋200円');
 });
 
 test('dashboard offers image types only when the server enables them',async()=>{

@@ -5,9 +5,9 @@ import {adminBillingAction,adminDisciplinaryBillingAction,billingAction,billingW
 import {assertSupporterAccountActive,changeSupporterAccountStatus,supporterAccountEnforcement,supporterAdminAccount,supporterAdminDetails,supporterCreditMetrics} from '../worker/supporter.js';
 import {readFile} from 'node:fs/promises';
 test('plan, channel and server add-ons are server controlled',()=>{
- assert.deepEqual(selection({plan:'supporter',channelPacks:2,serverPacks:1}),{plan:'supporter',packs:2,channelPacks:2,serverPacks:1,rulePacks:0,imageOptions:[],imageOptionMonthly:0,imageOptionQuantity:0,baseMonthly:300,monthly:900,channels:8,servers:3,rules:5,complexConditions:false,multiDestination:false});
- assert.deepEqual(selection({plan:'plus',channelPacks:1,serverPacks:0}),{plan:'plus',packs:1,channelPacks:1,serverPacks:0,rulePacks:0,imageOptions:[],imageOptionMonthly:0,imageOptionQuantity:0,baseMonthly:800,monthly:1000,channels:13,servers:3,rules:15,complexConditions:false,multiDestination:false});
- assert.deepEqual(selection({plan:'pro',channelPacks:0,serverPacks:0}),{plan:'pro',packs:0,channelPacks:0,serverPacks:0,rulePacks:0,imageOptions:[],imageOptionMonthly:0,imageOptionQuantity:0,baseMonthly:1280,monthly:1280,channels:20,servers:5,rules:30,complexConditions:true,multiDestination:true});
+ assert.deepEqual(selection({plan:'supporter',channelPacks:2,serverPacks:1}),{plan:'supporter',packs:2,channelPacks:2,serverPacks:1,rulePacks:0,imageOptions:[],imageOptionMonthly:0,imageOptionQuantity:0,baseMonthly:300,monthly:900,channels:8,servers:3,rules:5,unlimitedChannels:false,unlimitedRules:false,complexConditions:false,multiDestination:false});
+ assert.deepEqual(selection({plan:'plus',channelPacks:1,serverPacks:0}),{plan:'plus',packs:1,channelPacks:1,serverPacks:0,rulePacks:0,imageOptions:[],imageOptionMonthly:0,imageOptionQuantity:0,baseMonthly:800,monthly:1000,channels:13,servers:3,rules:15,unlimitedChannels:false,unlimitedRules:false,complexConditions:false,multiDestination:false});
+ assert.deepEqual(selection({plan:'pro',channelPacks:0,serverPacks:0}),{plan:'pro',packs:0,channelPacks:0,serverPacks:0,rulePacks:0,imageOptions:[],imageOptionMonthly:0,imageOptionQuantity:0,baseMonthly:1280,monthly:1280,channels:20,servers:5,rules:30,unlimitedChannels:false,unlimitedRules:false,complexConditions:true,multiDestination:true});
  for(const v of [{plan:'supporter',channelPacks:6,serverPacks:0},{plan:'supporter',channelPacks:0,serverPacks:-1},{plan:'supporter',channelPacks:'1',serverPacks:0},{plan:'unknown',channelPacks:0,serverPacks:0}])assert.throws(()=>selection(v));
 });
 test('billing is anchored to the 26th JST and late-month signup charges two months',()=>{
@@ -521,7 +521,7 @@ test('plan proration separates the old-plan refund equivalent from the new-plan 
 test('scheduled change summaries expose the next plan without Stripe identifiers',()=>{
  const env={STRIPE_PRICE_SUPPORTER:'price_basic',STRIPE_PRICE_PLUS:'price_plus',STRIPE_PRICE_PRO:'price_pro',STRIPE_PRICE_ADDON:'price_addon'};
  const current={planId:'pro',channelPacks:0,serverPacks:0,nextRenewalAt:1800000000};
- assert.deepEqual(scheduledChangeSummary({phases:[{start_date:1800000000,metadata:{dpi_channel_packs:'1',dpi_server_packs:'0'},items:[{price:'price_plus',quantity:1},{price:'price_addon',quantity:1}]}]},env,current),{imageOptions:[],effectiveAt:1800000000,plan:'Plus',planId:'plus',monthly:1000,channels:13,servers:3,rules:15,channelPacks:1,serverPacks:0,rulePacks:0});
+ assert.deepEqual(scheduledChangeSummary({phases:[{start_date:1800000000,metadata:{dpi_channel_packs:'1',dpi_server_packs:'0'},items:[{price:'price_plus',quantity:1},{price:'price_addon',quantity:1}]}]},env,current),{imageOptions:[],effectiveAt:1800000000,plan:'Plus',planId:'plus',monthly:1000,channels:13,servers:3,rules:15,unlimitedChannels:false,unlimitedRules:false,channelPacks:1,serverPacks:0,rulePacks:0});
 });
 test('invoice history only returns safe Stripe document links',async()=>{
  const env={SUPPORTER_BILLING_MODE:'test',STRIPE_SECRET_KEY:'rk_test_example',STRIPE_WEBHOOK_SECRET:'whsec_x',STRIPE_PRICE_SUPPORTER:'price_basic',STRIPE_PRICE_PLUS:'price_plus',STRIPE_PRICE_PRO:'price_pro',STRIPE_PRICE_ADDON:'price_addon',STRIPE_PORTAL_CONFIG:'bpc_x'};

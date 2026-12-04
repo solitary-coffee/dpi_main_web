@@ -11,7 +11,7 @@ import { planFeatures } from '../site/supporter/plan-features.js';
 import { IMAGE_OPTIONS } from '../site/supporter/image-options.js';
 import { billingMode, recoverCheckoutState, releaseDisputeHolds } from './supporter-billing.js';
 import { basicCredentialsValid, reviewAccessConfigured, reviewChallenge, reviewCookie, reviewCookieValid } from './supporter-review.js';
-import { imageRulesEnabled, imageRulesV2Enabled, thunderRadarEnabled, estimatedIntensityEnabled, extraImageTypesEnabled, isImageRuleType, isImageRuleV2Type, imageRuleOptions, savedTsunamiOutputs, savedRadarContents, savedRadarMinutes, radarIntervalText, HIRES_RADAR_CONTENTS, TSUNAMI_MAP_OUTPUTS, WARNING_TABLE_KINDS, WARNING_TABLE_DELIVER_ON, normalizeImageRuleFields, loadEarthquakeMunicipalities, IMAGE_RULE_TYPE_OPTIONS, HIRES_RADAR_CONDITIONS, WEATHER_MAP_PRODUCTS, WEATHER_MAP_SEVERITIES, EARTHQUAKE_MAP_PRODUCTS, EARTHQUAKE_MAP_INTENSITIES } from './supporter-image-rules.js';
+import { imageRulesEnabled, imageRulesV2Enabled, thunderRadarEnabled, extraImageTypesEnabled, isImageRuleType, isImageRuleV2Type, imageRuleOptions, savedTsunamiOutputs, savedRadarContents, savedRadarMinutes, radarIntervalText, HIRES_RADAR_CONTENTS, TSUNAMI_MAP_OUTPUTS, WARNING_TABLE_KINDS, WARNING_TABLE_DELIVER_ON, normalizeImageRuleFields, loadEarthquakeMunicipalities, IMAGE_RULE_TYPE_OPTIONS, HIRES_RADAR_CONDITIONS, WEATHER_MAP_PRODUCTS, WEATHER_MAP_SEVERITIES, EARTHQUAKE_MAP_PRODUCTS, EARTHQUAKE_MAP_INTENSITIES } from './supporter-image-rules.js';
 import { supporterAdminPayments } from './supporter-admin-payments.js';
 import {customRequestsEnabled,handleSupporterCustomRequestApi,handleSupporterCustomRequestAdminApi} from './supporter-custom-request.js';
 import { developerLimits, developerSubscriptionSummary, isSupporterDeveloper } from './supporter-developer.js';
@@ -631,11 +631,13 @@ function storedImageRuleMatch(rule, storedImageRules) {
  return null;
 }
 
-export function normalizeSupporterRules(input, guilds, limits = {servers:1,channels:2,rules:5,complexConditions:false,multiDestination:false}, catalogue = null, {imageRules = false, imageRulesV2 = false, thunderRadar = false, estimatedIntensity = false, extraImages = false, storedImageRules = []} = {}) {
+export function normalizeSupporterRules(input, guilds, limits = {servers:1,channels:2,rules:5,complexConditions:false,multiDestination:false}, catalogue = null, {imageRules = false, imageRulesV2 = false, thunderRadar = false, extraImages = false, storedImageRules = []} = {}) {
  input=withoutFloodLevelRules(input);
  const unlimited=limits.unlimited===true;
+ const unlimitedRules=unlimited||limits.unlimitedRules===true;
+ const unlimitedChannels=unlimited||limits.unlimitedChannels===true;
  const ruleLimit=unlimited?Infinity:Math.max(1,Number(limits.rules)||5);
- if (!Array.isArray(input) || (!unlimited&&input.length > ruleLimit)) throw Object.assign(new Error(`通知ルールは${ruleLimit}件までです。`),{status:400});
+ if (!Array.isArray(input) || (!unlimitedRules&&input.length > ruleLimit)) throw Object.assign(new Error(`通知ルールは${ruleLimit}件までです。`),{status:400});
  const rules = input.map(rule => {
   // Pro の情報種別の複数選択：同じ送信先のルールのまとまりの印（英数字とハイフン。不正なら付けない）
   const groupId = typeof rule?.groupId === 'string' && /^[0-9a-zA-Z-]{1,64}$/.test(rule.groupId) ? rule.groupId : undefined;
@@ -651,7 +653,6 @@ export function normalizeSupporterRules(input, guilds, limits = {servers:1,chann
    // Image rules are gated by SUPPORTER_IMAGE_RULES_ENABLED (default off); eew-map and
    // warning-table / warning-timeseries also by SUPPORTER_IMAGE_RULES_V2_ENABLED (default off).
    if (type === 'thunder-radar' && !thunderRadar) throw Object.assign(new Error('雷レーダーは現在準備中のため保存できません。'),{status:400});
-   if (type === 'earthquake-map' && Array.isArray(rule?.products) && rule.products.includes('EIM') && !estimatedIntensity) throw Object.assign(new Error('推計震度分布は現在準備中のため保存できません。'),{status:400});
    if (['upcoming-rain','himawari','weather-distribution','amedas','volcano','typhoon','record-heavy-rain'].includes(type) && !extraImages) throw Object.assign(new Error('この画像配信は現在準備中のため保存できません。'),{status:400});
    if(rule?.template||rule?.templates)throw Object.assign(new Error('画像配信ルールでは配信文面のカスタムは利用できません。'),{status:400});
    if (!imageRules || (isImageRuleV2Type(type) && !imageRulesV2)) {
@@ -663,7 +664,7 @@ export function normalizeSupporterRules(input, guilds, limits = {servers:1,chann
     throw Object.assign(new Error('入力内容とサーバー管理権限を確認してください。'),{status:400});
    if(channelIds.length>1&&!limits.multiDestination)throw Object.assign(new Error('1つのルールから複数チャンネルへの配信はPROプランで利用できます。'),{status:400});
    // Conditions and OR logic do not apply to image rules.
-   return {name,...(groupId?{groupId}:{}),guildId,channelId,channelIds,type,conditionLogic:'and',conditions:[],...normalizeImageRuleFields(rule,type,limits,catalogue,{thunderRadar,estimatedIntensity,extraImages})};
+   return {name,...(groupId?{groupId}:{}),guildId,channelId,channelIds,type,conditionLogic:'and',conditions:[],...normalizeImageRuleFields(rule,type,limits,catalogue,{thunderRadar,extraImages})};
   }
   const requestedRegions=Array.isArray(rule?.regions)&&rule.regions.length?rule.regions:[rule?.region];
   const regions=[...new Set(requestedRegions.map(clean).filter(Boolean))];
@@ -745,7 +746,7 @@ export function normalizeSupporterRules(input, guilds, limits = {servers:1,chann
  const serverLimit = Math.max(1,Number(limits.servers)||1);
  const channelLimit = Math.max(1,Number(limits.channels)||2);
  if (!unlimited&&serverCount > serverLimit) throw Object.assign(new Error(`契約上限は${serverLimit}サーバーです。サーバー追加オプションを契約するか、同じサーバーを選択してください。`),{status:400});
- if (!unlimited&&channelCount > channelLimit) throw Object.assign(new Error(`契約上限は${channelLimit}チャンネルです。チャンネル追加オプションを契約するか、通知先を減らしてください。`),{status:400});
+ if (!unlimitedChannels&&channelCount > channelLimit) throw Object.assign(new Error(`契約上限は${channelLimit}チャンネルです。チャンネル追加オプションを契約するか、通知先を減らしてください。`),{status:400});
  return rules;
 }
 
@@ -763,7 +764,7 @@ export function withoutFloodLevelRules(input){
 export function supporterOptions(env) {
  const base={regions:SUPPORTER_REGIONS,prefectures:PREFECTURES,weatherLevels:WEATHER_LEVELS,warningLevels:WARNING_LEVELS,earthquakeDetails:EARTHQUAKE_DETAILS,eewDetails:EEW_DETAILS,tsunamiDetails:TSUNAMI_DETAILS,eewWarningAreaModes:EEW_WARNING_AREA_MODES,weatherDetails:WEATHER_DETAILS,thresholdModes:THRESHOLD_MODES,rainRadarConditions:RAIN_RADAR_CONDITIONS,rainRadarIntervals:RAIN_RADAR_INTERVALS};
  // Image rule types are only offered once SUPPORTER_IMAGE_RULES_ENABLED === "1".
- const availability={thunderRadar:thunderRadarEnabled(env),estimatedIntensity:estimatedIntensityEnabled(env),extraImages:extraImageTypesEnabled(env)};
+ const availability={thunderRadar:thunderRadarEnabled(env),extraImages:extraImageTypesEnabled(env)};
  return imageRulesEnabled(env)?{...base,imageRulesEnabled:true,...availability,...imageRuleOptions(imageRulesV2Enabled(env),availability)}:{...base,imageRulesEnabled:false,...availability};
 }
 
@@ -785,7 +786,7 @@ export async function supporterLimits(env, db, uid) {
   const active = summaries.filter(item=>item.recognizedPlan!==false&&['active','trialing','past_due','unpaid','paused'].includes(item.status));
   if (!active.length) throw Object.assign(new Error('通知設定は有効な契約を確認してから利用できます。'),{status:409});
   // Plan features (rainfallThreshold, imageDelivery, ...) come from one shared table.
-  return {...active.reduce((limits,item)=>({servers:Math.max(limits.servers,Number(item.servers)||1),channels:Math.max(limits.channels,Number(item.channels)||2),rules:Math.max(limits.rules,Number(item.rules)||5),complexConditions:limits.complexConditions||item.complexConditions===true,multiDestination:limits.multiDestination||item.multiDestination===true}),fallback),...planFeatures(active),...geographicEntitlements(active)};
+  return {...active.reduce((limits,item)=>({servers:Math.max(limits.servers,Number(item.servers)||1),channels:Math.max(limits.channels,Number(item.channels)||2),rules:Math.max(limits.rules,Number(item.rules)||5),unlimitedChannels:limits.unlimitedChannels||item.unlimitedChannels===true,unlimitedRules:limits.unlimitedRules||item.unlimitedRules===true,complexConditions:limits.complexConditions||item.complexConditions===true,multiDestination:limits.multiDestination||item.multiDestination===true}),fallback),...planFeatures(active),...geographicEntitlements(active)};
  } catch(error) { if(error?.status===409)throw error;throw Object.assign(new Error('契約上限を確認できませんでした。時間をおいて再試行してください。'),{status:503}); }
 }
 
@@ -824,7 +825,7 @@ export async function assertSupporterRate(env, key) {
 function supporterPlansResponse(env) {
  const enabled=imageOptionsEnabled(env);
  const items=IMAGE_OPTIONS.map(option=>({...option,enabled:enabled&&(option.id!=='thunder-radar'||thunderRadarEnabled(env))}));
- return {mode:billingMode(env), billingEnabled:billingReady(env), intakePaused:supporterIntakePaused(env), previewOpen:supporterPreviewOpen(env)&&!supporterPublicEnabled(env), deliveryEnabled:supporterPublicEnabled(env)&&billingReady(env), customRequests:{enabled:customRequestsEnabled(env)}, thunderRadar:thunderRadarEnabled(env), estimatedIntensity:estimatedIntensityEnabled(env), plans:publicPlans(env), imageOptions:{enabled,items}, addons:{channel:{yen:200,channels:3},server:{yen:200,servers:2},rule:{yen:200,rules:3},prorated:false},billingDay:26};
+ return {mode:billingMode(env), billingEnabled:billingReady(env), intakePaused:supporterIntakePaused(env), previewOpen:supporterPreviewOpen(env)&&!supporterPublicEnabled(env), deliveryEnabled:supporterPublicEnabled(env)&&billingReady(env), customRequests:{enabled:customRequestsEnabled(env)}, thunderRadar:thunderRadarEnabled(env), plans:publicPlans(env), imageOptions:{enabled,items}, addons:{channel:{yen:200,channels:3},server:{yen:200,servers:2},rule:{yen:200,rules:3},prorated:false},billingDay:26};
 }
 export function supporterTestUserAllowed(env, discordUserId) {
  if (isSupporterDeveloper(env,discordUserId)) return true;
@@ -1341,14 +1342,13 @@ export async function handleSupporterRequest(request, env, ctx) {
    const imageRules = imageRulesEnabled(env);
    const imageRulesV2 = imageRules && imageRulesV2Enabled(env);
    const thunderRadar = imageRules && thunderRadarEnabled(env);
-   const estimatedIntensity = imageRules && estimatedIntensityEnabled(env);
    const extraImages = imageRules && extraImageTypesEnabled(env);
    let storedImageRules = [];
    if (!imageRules || !imageRulesV2) {
     const stored = await db.prepare('SELECT settings_json FROM supporter_accounts WHERE discord_user_id=?').bind(uid).first();
     try { storedImageRules = (JSON.parse(stored?.settings_json || '{}').rules || []).filter(rule => isImageRuleType(rule?.type)); } catch { storedImageRules = []; }
    }
-   const rules = normalizeSupporterRules(input.rules, guilds, limits, catalogue, {imageRules, imageRulesV2, thunderRadar, estimatedIntensity, extraImages, storedImageRules});
+   const rules = normalizeSupporterRules(input.rules, guilds, limits, catalogue, {imageRules, imageRulesV2, thunderRadar, extraImages, storedImageRules});
    await assertRuleChannels(rules, env);
    const result = await db.prepare('UPDATE supporter_accounts SET settings_json=?, revision=revision+1, updated_at=? WHERE discord_user_id=? AND revision=?').bind(JSON.stringify({rules}),new Date().toISOString(),uid,input.revision).run();
    if (!result.meta.changes) return response({message:'未登録、または別画面で更新されています。再読み込みしてください。'},409);

@@ -126,7 +126,6 @@ const PRODUCTS = WEATHER_MAP_PRODUCTS.map(([id]) => id);
 const PRODUCT_SET = new Set(PRODUCTS);
 const SEVERITIES = new Set(WEATHER_MAP_SEVERITIES.map(([id]) => id));
 const EQ_PRODUCTS = EARTHQUAKE_MAP_PRODUCTS.map(([id]) => id);
-const ESTIMATED_INTENSITY_PRODUCT = 'EIM';
 // Legacy hidden option: VXSE43（緊急地震速報（警報））inside earthquake-map. Never offered any more
 // (use the eew-map type); kept valid so rules saved with it keep working (needs eewMap).
 const EEW_WARNING_PRODUCT = 'VXSE43';
@@ -152,10 +151,6 @@ export function imageRulesV2Enabled(env) {
 
 export function thunderRadarEnabled(env) {
  return clean(env?.SUPPORTER_THUNDER_RADAR_ENABLED).toLowerCase() === 'true';
-}
-
-export function estimatedIntensityEnabled(env) {
- return clean(env?.SUPPORTER_ESTIMATED_INTENSITY_ENABLED).toLowerCase() === 'true';
 }
 
 export function extraImageTypesEnabled(env) {
@@ -189,7 +184,7 @@ export function imageRuleOptions(v2 = false, availability = {}) {
   weatherMapDefaultProducts: WEATHER_MAP_DEFAULT_PRODUCTS,
   weatherMapSeverities: WEATHER_MAP_SEVERITIES,
   maxWeatherMunicipalities: MAX_WEATHER_MUNICIPALITIES,
-  earthquakeMapProducts: EARTHQUAKE_MAP_PRODUCTS.filter(([id]) => id !== ESTIMATED_INTENSITY_PRODUCT || availability.estimatedIntensity === true),
+  earthquakeMapProducts: EARTHQUAKE_MAP_PRODUCTS,
   earthquakeMapIntensities: EARTHQUAKE_MAP_INTENSITIES,
   earthquakeMapLgClasses: EARTHQUAKE_MAP_LG_CLASSES,
   earthquakeMapRegions: EARTHQUAKE_MAP_REGION_IDS,
@@ -233,14 +228,11 @@ function earthquakeIntensity(value, message) {
 }
 
 // earthquake-map fields. `region` is not used by the home server for this type; it is fixed to "all".
-function normalizeEarthquakeMapFields(rule, limits, catalogue, availability) {
- const estimatedIntensity = availability?.estimatedIntensity === true;
- const currentProducts = EQ_PRODUCTS.filter(id => id !== ESTIMATED_INTENSITY_PRODUCT || estimatedIntensity);
- let products = [...currentProducts];
+function normalizeEarthquakeMapFields(rule, limits, catalogue) {
+ let products = [...EQ_PRODUCTS];
  if (rule?.products !== undefined && rule?.products !== null) {
   const requested = Array.isArray(rule.products) ? rule.products.map(clean) : [];
   if (!requested.length || requested.some(id => !EQ_PRODUCT_SET.has(id))) reject('地震情報（図）で送る情報の種類を1つ以上選択してください。');
-  if (requested.includes(ESTIMATED_INTENSITY_PRODUCT) && !estimatedIntensity) reject('推計震度分布は現在準備中のため保存できません。');
   products = EQ_PRODUCTS_WITH_LEGACY.filter(id => requested.includes(id));
   if (products.includes(EEW_WARNING_PRODUCT) && !hasFeature(limits, 'eewMap')) reject('緊急地震速報（警報）の図は「緊急地震速報（警報）の図」の配信ルールで設定してください。');
  }
@@ -353,12 +345,14 @@ const TYPE_UPGRADE_MESSAGE = Object.freeze({
 export function normalizeImageRuleFields(rule, type, limits = {}, catalogue = null, availability = {}) {
  if (!IMAGE_RULE_TYPE_SET.has(type)) reject('情報種別を確認してください。');
  if (!imageTypeAllowed(limits, type)) reject(TYPE_UPGRADE_MESSAGE[type] || 'この画像配信ルールはPlus以上のプランで利用できます。');
- if (type === 'earthquake-map') return normalizeEarthquakeMapFields(rule, limits, catalogue, availability);
+ if (type === 'earthquake-map') return normalizeEarthquakeMapFields(rule, limits, catalogue);
  if (type === 'eew-map') return normalizeEewMapFields(rule, limits);
  if (type === 'warning-table') return normalizeWarningTableFields(rule, limits);
  if (type === 'warning-timeseries') return normalizeWarningTableFields({...rule, tables: ['timeseries']}, limits);
- const region = clean(rule?.region) || 'all';
+ let region = clean(rule?.region) || 'all';
  if (!REGIONS.has(region)) reject('画像配信の対象地方を確認してください。');
+ if (type === 'thunder-radar' && !hasFeature(limits, 'thunderRadarRegion')) region = 'all';
+ if (type === 'amedas' && !hasFeature(limits, 'amedasRegion')) region = 'all';
  if (type === 'hires-radar' || type === 'thunder-radar') {
   const thunder = type === 'thunder-radar';
   const label = thunder ? '雷レーダー' : '雨雲レーダー（高解像度版）';
@@ -472,7 +466,7 @@ function imageRuleSnapshotFieldsOnly(rule, features, tier, availability) {
  if (!IMAGE_RULE_TYPE_SET.has(type) || !tier || !imageTypeAllowed(features, type)) return null;
  if (type === 'thunder-radar' && availability?.thunderRadar !== true) return null;
  if (['upcoming-rain','himawari','weather-distribution','amedas','volcano','typhoon','record-heavy-rain'].includes(type) && availability?.extraImages !== true) return null;
- if (type === 'earthquake-map') return earthquakeMapSnapshotFields(rule, features, tier, availability);
+ if (type === 'earthquake-map') return earthquakeMapSnapshotFields(rule, features, tier);
  if (type === 'eew-map') {
   const regions = Array.isArray(rule?.regions) ? rule.regions.map(clean).filter(id => id && id !== 'all') : [];
   if (regions.some(id => !EQ_REGION_SET.has(id))) return null;
@@ -482,8 +476,10 @@ function imageRuleSnapshotFieldsOnly(rule, features, tier, availability) {
  }
  if (type === 'warning-table') return warningTableSnapshotFields(rule, features, tier);
  if (type === 'warning-timeseries') return warningTableSnapshotFields({...rule, tables: ['timeseries']}, features, tier);
- const region = REGIONS.has(clean(rule?.region)) ? clean(rule.region) : null;
+ let region = REGIONS.has(clean(rule?.region)) ? clean(rule.region) : null;
  if (!region) return null;
+ if (type === 'thunder-radar' && !hasFeature(features, 'thunderRadarRegion')) region = 'all';
+ if (type === 'amedas' && !hasFeature(features, 'amedasRegion')) region = 'all';
  if (type === 'hires-radar' || type === 'thunder-radar') {
   const thunder = type === 'thunder-radar';
   const threshold = rule?.radarCondition === (thunder ? 'lightning-threshold' : 'rainfall-threshold');
@@ -555,9 +551,8 @@ function warningTableSnapshotFields(rule, features, tier) {
  return {region: 'all', tier, tables, regions, deliverOn, showAllAreas: rule?.showAllAreas === true};
 }
 
-function earthquakeMapSnapshotFields(rule, features, tier, availability) {
- const allowedProducts = (hasFeature(features, 'eewMap') ? EQ_PRODUCTS_WITH_LEGACY : EQ_PRODUCTS)
-  .filter(id => id !== ESTIMATED_INTENSITY_PRODUCT || availability?.estimatedIntensity === true);
+function earthquakeMapSnapshotFields(rule, features, tier) {
+ const allowedProducts = hasFeature(features, 'eewMap') ? EQ_PRODUCTS_WITH_LEGACY : EQ_PRODUCTS;
  const products = Array.isArray(rule?.products) ? allowedProducts.filter(id => rule.products.includes(id)) : [...allowedProducts.filter(id => id !== EEW_WARNING_PRODUCT)];
  // The home server treats an empty list as "all products"; never send that by accident.
  if (!products.length) return null;
