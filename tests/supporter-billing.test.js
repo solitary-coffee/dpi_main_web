@@ -10,6 +10,18 @@ test('plan, channel and server add-ons are server controlled',()=>{
  assert.deepEqual(selection({plan:'pro',channelPacks:0,serverPacks:0}),{plan:'pro',packs:0,channelPacks:0,serverPacks:0,rulePacks:0,imageOptions:[],imageOptionMonthly:0,imageOptionQuantity:0,baseMonthly:1280,monthly:1280,channels:20,servers:5,rules:30,unlimitedChannels:false,unlimitedRules:false,complexConditions:true,multiDestination:true});
  for(const v of [{plan:'supporter',channelPacks:6,serverPacks:0},{plan:'supporter',channelPacks:0,serverPacks:-1},{plan:'supporter',channelPacks:'1',serverPacks:0},{plan:'unknown',channelPacks:0,serverPacks:0}])assert.throws(()=>selection(v));
 });
+test('プランに含まれる画像オプションは申込み・上位プラン変更・保存済み契約の照合で拒否する',()=>{
+ const env={SUPPORTER_IMAGE_OPTIONS_ENABLED:'true',SUPPORTER_THUNDER_RADAR_ENABLED:'true',STRIPE_PRICE_IMAGE_OPTION:'price_image'};
+ for(const input of [
+  {plan:'supporter',imageOptions:['eew-map']},
+  {plan:'supporter',imageOptions:['tsunami-map']},
+  {plan:'plus',imageOptions:['weather-map']},
+ ])assert.throws(()=>selection(input,env),error=>error.status===400&&/選択したプランですでに利用できます/.test(error.message));
+ const basicSubscription={id:'sub_basic',status:'active',metadata:{image_options:'eew-map'},items:{data:[{quantity:1,price:{id:'price_basic',unit_amount:300}},{quantity:2,price:{id:'price_image',unit_amount:100}}]}};
+ {const summary=subscriptionSummary(basicSubscription,{...env,STRIPE_PRICE_SUPPORTER:'price_basic'});assert.equal(summary.configurationValid,false);assert.deepEqual(summary.imageOptions,[]);}
+ const schedule={phases:[{start_date:1800000000,metadata:{image_options:'weather-map'},items:[{price:'price_plus',quantity:1},{price:'price_image',quantity:4}]}]};
+ assert.equal(scheduledChangeSummary(schedule,{...env,STRIPE_PRICE_PLUS:'price_plus'},{planId:'supporter',channelPacks:0,serverPacks:0,rulePacks:0,imageOptions:[],nextRenewalAt:1800000000}),null);
+});
 test('billing is anchored to the 26th JST and late-month signup charges two months',()=>{
  const before=billingSchedule(Date.parse('2027-03-25T03:00:00Z'));
  assert.deepEqual(before,{billingDay:26,anchor:Math.floor(Date.parse('2027-03-25T15:00:00Z')/1000),initialMonths:1,lateMonth:false});
