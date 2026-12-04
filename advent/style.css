@@ -265,7 +265,9 @@ h3:hover .heading-anchor,
 .footnote-backref { margin-left: 0.35em; }
 
 @media (max-width: 900px) {
-    .post-layout { flex-direction: column; }
+    /* 縦並びのとき、記事の幅を内容の幅ではなく画面の幅にそろえる（表などで横にはみ出さないように） */
+    .post-layout { flex-direction: column; align-items: stretch; }
+    .post-content { width: 100%; max-width: 100%; }
     .toc-sidebar { display: none; width: 100%; position: static; margin-top: 30px; }
 }
 
