@@ -32,7 +32,7 @@ test('各画像区分のPlus・Pro境界とBasicの対象外表示を示す', as
 test('画像配信の比較表と見本をルール設定と同じ6大枠の順で示す', async () => {
  const html = await read('site/supporter/plans.html');
  const table = html.match(/<h3 class="comparison-subtitle">画像配信<\/h3>[\s\S]*?<table class="comparison-table comparison-table-grouped">([\s\S]*?)<\/table>/)?.[1] || '';
- const categories = [...table.matchAll(/<tbody class="comparison-category">\s*<tr><th scope="rowgroup" colspan="6">([^<]+)<\/th><\/tr>\s*<\/tbody>/g)].map(match => match[1]);
+ const categories = [...table.matchAll(/<tbody class="comparison-category">\s*<tr><th scope="rowgroup" colspan="7">([^<]+)<\/th><\/tr>\s*<\/tbody>/g)].map(match => match[1]);
  assert.deepEqual(categories, ['緊急地震速報', '地震・津波関連', '気象警報・注意報関連', '気象情報関連', '火山関連', '気象関連（その他）']);
  for (const [category, members] of [
   ['地震・津波関連', ['地震情報の図', '津波']],

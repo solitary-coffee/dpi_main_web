@@ -13,6 +13,7 @@
 .comparison-main-link:hover{background:var(--blue-dark)}
 .comparison-page h2{margin:26px 0 14px;padding-bottom:10px;border-bottom:2px solid var(--blue);color:var(--blue);font-size:1.35rem}
 #comparison-help,.comparison-catalog>p{margin:8px 0 15px;color:var(--muted);font-size:.92rem}
+.ultra-soon-note{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:12px 0 18px;padding:12px 15px;border:2px solid #ffb45c;border-radius:8px;background:#543a20;color:#fff7e8}.ultra-soon-note strong{color:#ffd39a}.plan-soon{display:inline-block;padding:2px 7px;border-radius:999px;background:#ffb45c;color:#2c2113;font-size:.75rem;white-space:nowrap}.plan-unavailable{display:inline-block;color:#ffd39a;font-weight:700;white-space:normal}
 .comparison-table-scroll{max-width:100%;overflow-x:auto;border:1px solid var(--line);border-radius:8px;background:var(--panel)}
 .comparison-table-scroll:focus-visible,.delivery-category summary:focus-visible,.comparison-main-link:focus-visible,.detail-ref:focus-visible,.detail-back a:focus-visible{outline:3px solid #8ec9ff;outline-offset:3px}
 .comparison-table{width:100%;min-width:880px;border-collapse:collapse;font-size:.93rem;line-height:1.55}
@@ -50,8 +51,7 @@
 .delivery-category>p{margin:0 16px 16px;color:var(--muted);font-size:.88rem}
 .delivery-category>.detail-back{margin-top:4px}.detail-back a{display:inline-flex;min-height:36px;align-items:center}
 .comparison-notices{margin-top:28px;padding:18px 22px 24px;border:1px solid var(--line);border-radius:8px;background:var(--panel)}
-.image-options-comparison{margin-top:28px}.image-options-comparison>p{line-height:1.7}.image-options-table{min-width:520px}.image-options-table tbody th{min-width:0}.image-options-table th:last-child,.image-options-table td:last-child{width:170px;text-align:right}
-.plan-limits-table tr>:nth-child(5){display:none}.ultra-public .plan-limits-table tr>:nth-child(5){display:table-cell}
+.additional-options{margin-top:28px;padding:18px 22px 22px;border:1px solid var(--line);border-radius:8px;background:var(--panel)}.additional-options>h2{margin-top:3px}.additional-option-card{margin-top:16px;padding:16px 18px;border:1px solid var(--line);border-radius:8px;background:var(--panel-soft)}.additional-option-card h3{margin:0 0 10px;color:#8ec9ff}.additional-option-card p{line-height:1.7}.capacity-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:12px 0;padding:0;list-style:none}.capacity-options li{display:flex;flex-direction:column;gap:4px;padding:12px;border:1px solid var(--line);border-radius:6px;background:var(--panel)}.capacity-options span{color:#ffd39a}.image-options-table{min-width:700px}.image-options-table tbody th{min-width:0}.image-options-table th:nth-child(2),.image-options-table td:nth-child(2){width:150px;text-align:right}.image-options-table th:last-child,.image-options-table td:last-child{width:190px;text-align:left}
 .comparison-notices h2{margin-top:3px}
 .comparison-notices h3{margin:18px 0 6px;color:#8ec9ff;font-size:1.02rem}.comparison-notices ul{margin:0 0 4px;padding-left:1.4em}.comparison-notices li{margin:7px 0;color:var(--text);line-height:1.7;overflow-wrap:anywhere}
 .comparison-notices .comparison-main-link{margin-top:16px}
@@ -74,7 +74,8 @@
  .comparison-table-grouped tbody td{padding:10px 2px;white-space:normal}
  .comparison-table-grouped tbody td:last-child{font-size:.72rem;line-height:1.4}
  .comparison-table-grouped tbody th,.comparison-table-grouped tbody .comparison-kind{min-width:0}
- .comparison-notices{padding:16px}
+ .comparison-notices,.additional-options{padding:16px}
+ .capacity-options{grid-template-columns:1fr}
  .comparison-main-link{width:100%}
 }
 
@@ -86,3 +87,5 @@
 .payment-methods{margin-top:28px}.payment-methods-notes{padding-left:1.4em}.payment-methods-notes li{margin:7px 0;line-height:1.6}
 .payment-lead{line-height:1.8}.payment-ways{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:14px 0}.payment-way,.payment-order{min-width:0;padding:18px;border:1px solid var(--line);border-radius:10px;background:var(--panel,#3b3f46)}.payment-way h3,.payment-order h3{margin:0 0 6px;font-size:1.12rem}.payment-way-lead{margin:0 0 10px;font-weight:700}.payment-way dt{margin-top:8px;font-size:.86rem;color:var(--muted)}.payment-way dd{margin:2px 0 0;overflow-wrap:anywhere;line-height:1.7}.payment-steps{margin:12px 0 0;padding-left:1.5em;line-height:1.8}.payment-note{margin:12px 0 0;padding:10px 12px;border-left:4px solid #8ec9ff;background:rgba(142,201,255,.1);line-height:1.7}.payment-order{margin-bottom:14px}.payment-order-flow{margin:4px 0 8px;font-size:1.06rem}.payment-order ul,.payment-methods-notes{padding-left:1.3em;line-height:1.8}.payment-methods .visually-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}@media(max-width:700px){.payment-ways{grid-template-columns:minmax(0,1fr)}.payment-way,.payment-order{padding:14px}}
 .pre-release-notice[hidden]{display:none}
+
+.plan-limits-table tbody th{min-width:150px}.plan-limits-table td a{white-space:normal;padding-left:8px;padding-right:8px}

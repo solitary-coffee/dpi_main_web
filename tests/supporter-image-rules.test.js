@@ -222,9 +222,9 @@ test('comparison table lists the image delivery rows with the plan split (custom
  const released=html
   .replace(/<tbody class="comparison-planned">[\s\S]*?<\/tbody>/,'')
   .replace(/<div class="planned-previews">[\s\S]*?<\/section>/,'</section>');
- assert.doesNotMatch(released,/準備中/);
+ assert.match(released,/Ultra <span class="plan-soon">（準備中）<\/span>/);
  assert.match(html,/選んだ地域が発表の対象に含まれるときだけ配信します/);
- const row=(kind,label)=>{const body=html.match(new RegExp(`<th scope="rowgroup"[^>]*>${kind}(?:<a[^>]*>※</a>)?</th>[\\s\\S]*?</tbody>`))?.[0]||'';return body.match(new RegExp(`<th scope="row">${label}[^<]*(?:<a[^>]*>※</a>)?</th>((?:<td>[^<]*</td>){4})`))?.[1].match(/<td>([^<]*)<\/td>/g).map(cell=>cell.replace(/<\/?td>/g,''));};
+ const row=(kind,label)=>{const body=html.match(new RegExp(`<th scope="rowgroup"[^>]*>${kind}(?:<a[^>]*>※</a>)?</th>[\\s\\S]*?</tbody>`))?.[0]||'';const cells=body.match(new RegExp(`<th scope="row">${label}[^<]*(?:<a[^>]*>※</a>)?</th>((?:<td>[^<]*</td>){5})`))?.[1].match(/<td>([^<]*)<\/td>/g).map(cell=>cell.replace(/<\/?td>/g,''));return cells&&[cells[0],cells[1],cells[2],cells[4]];};
  const C='契約による';
  for(const [kind,label,expected] of [
   ['緊急地震速報（警報）の図','全国',['○','○','○','○']],['緊急地震速報（警報）の図','地方',['—','○','○',C]],
@@ -250,14 +250,14 @@ test('comparison table lists the image delivery rows with the plan split (custom
  for(const body of html.match(/<tbody>\s*<tr><th scope="rowgroup"[\s\S]*?<\/tbody>/g))
   assert.equal(Number(body.match(/rowspan="(\d+)"/)[1]),(body.match(/<tr>/g)||[]).length,body.slice(0,120));
  // Every row of the custom column is decided by the contract (price and add-ons excepted).
- const rows=[...released.matchAll(/<th scope="row">([^<]*)(?:<a[^>]*>※<\/a>)?<\/th>((?:<td>[^<]*<\/td>){4})/g)];
+ const rows=[...released.matchAll(/<th scope="row">([^<]*)(?:<a[^>]*>※<\/a>)?<\/th>((?:<td>[^<]*<\/td>){5})/g)];
  assert.ok(rows.length>30);
  const cell=text=>text.match(/<td>([^<]*)<\/td>/g).map(value=>value.replace(/<\/?td>/g,''));
- assert.deepEqual(cell(rows.find(([,label])=>label==='月額（税込）')[2]),['300円','800円','1,280円','1,980円']);
+ assert.deepEqual(cell(rows.find(([,label])=>label==='月額（税込）')[2]).slice(0,4),['300円','800円','1,280円','1,980円']);
  // カスタムは、Basic で使えるものは○（必ず含む）、それ以外は契約による。
  for(const [,label,values] of rows){
   if(['月額（税込）','サーバー','チャンネル','ルール'].includes(label)||label.startsWith('追加'))continue;
-  assert.equal(cell(values)[3],cell(values)[0]==='○'?'○':C,label);
+  assert.equal(cell(values)[4],cell(values)[0]==='○'?'○':C,label);
  }
  // 緊急地震速報は予報と警報を分け、予報に警報限定条件や市区町村を出さない
  const forecast=html.match(/<th scope="rowgroup"[^>]*>緊急地震速報（予報）(?:<a[^>]*>※<\/a>)?<\/th>[\s\S]*?<\/tbody>/)[0];
