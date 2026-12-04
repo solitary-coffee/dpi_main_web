@@ -69,7 +69,7 @@ test('image rule options are hidden and saving is rejected while the flag is off
  assert.equal(off.imageRulesEnabled,false);
  assert.equal(off.imageRuleTypes,undefined);
  const on=supporterOptions({SUPPORTER_IMAGE_RULES_ENABLED:'1'});
- assert.deepEqual(on.imageRuleTypes,[['hires-radar','雨雲レーダー（高解像度版）'],['tsunami-map','津波警報・注意報・津波観測（地図・表）'],['weather-map','気象警報・注意報の地図'],['weather-bulletin','気象防災速報'],['earthquake-map','地震情報（図）']]);
+ assert.deepEqual(on.imageRuleTypes,[['hires-radar','雨雲レーダー（高解像度版）'],['tsunami-map','津波警報・注意報・津波観測（地図・表）'],['weather-map','気象警報・注意報の地図'],['weather-bulletin','気象防災速報'],['river-flood','指定河川洪水予報'],['earthquake-map','地震情報（図）']]);
  for(const rule of [radar,tsunami,weather]){
   assert.throws(()=>normalizeSupporterRules([rule],guilds,limitsFor(active('pro'))),/準備中/);
   assert.throws(()=>normalizeSupporterRules([rule],guilds,limitsFor(active('pro')),null,{imageRules:false}),/準備中/);
@@ -93,6 +93,7 @@ test('Plus saves region-level image rules but not Pro-only options',()=>{
  assert.throws(()=>normalizeSupporterRules([{...tsunami,enlargedArea:true}],guilds,limits,catalogue,ENABLED),/Pro以上/);
  assert.throws(()=>normalizeSupporterRules([{...weather,prefecture:'13'}],guilds,limits,catalogue,ENABLED),/Pro以上/);
  assert.throws(()=>normalizeSupporterRules([{...weather,municipalityDetail:true}],guilds,limits,catalogue,ENABLED),/Pro以上/);
+ assert.throws(()=>normalizeSupporterRules([{...base,type:'river-flood',region:'tohoku'}],guilds,limits,catalogue,ENABLED),/Pro以上/);
  // Conditions / OR are ignored for image types rather than stored.
  const ignored=normalizeSupporterRules([{...tsunami,conditionLogic:'or',conditions:[{kind:'region',value:'tohoku'}]}],guilds,limits,catalogue,ENABLED)[0];
  assert.deepEqual([ignored.conditionLogic,ignored.conditions],['and',[]]);
@@ -109,6 +110,10 @@ test('Pro and custom save every image option, with strict field validation',()=>
   assert.deepEqual([t.enlargedArea,t.includeTables],[true,false]);
   assert.deepEqual([w.prefecture,w.municipalities,w.municipalityDetail,w.minSeverity],['13',['1310200','1310100'],true,'advisory']);
  }
+ const [river]=normalizeSupporterRules([{...base,type:'river-flood',region:'tohoku'}],guilds,limitsFor(active('pro')),catalogue,ENABLED);
+ assert.deepEqual({type:river.type,region:river.region,conditionLogic:river.conditionLogic,conditions:river.conditions},{type:'river-flood',region:'tohoku',conditionLogic:'and',conditions:[]});
+ assert.throws(()=>normalizeSupporterRules([{...base,type:'river-flood',region:'tohoku'}],guilds,limitsFor(custom({customFeatures:[]})),catalogue,ENABLED),/Pro以上/);
+ assert.equal(normalizeSupporterRules([{...base,type:'river-flood',region:'tohoku'}],guilds,limitsFor(custom({customFeatures:['riverFlood']})),catalogue,ENABLED)[0].type,'river-flood');
  const limits=limitsFor(active('pro'));
  const bad=[
   [{...radar,radarCondition:'rainfall-threshold',rainfallThresholdMmPerHour:'25'}],
@@ -184,13 +189,20 @@ test('snapshot keeps the v1-v3 behaviour when no image rule is published',async(
  assert.equal(v3.schemaVersion,3);
 });
 
-test('snapshot uses v5 only when weather-bulletin is published',async()=>{
+test('snapshot uses v5 only when weather-bulletin or river-flood is published',async()=>{
  const bulletin={...base,type:'weather-bulletin',region:'kanto-koshin',products:['VPBS50','VPHW50'],conditionLogic:'and',conditions:[]};
  const snapshot=await build(active('plus'),undefined,[bulletin]);
  assert.equal(snapshot.schemaVersion,5);
  assert.deepEqual(snapshot.rules.map(rule=>rule.type),['weather-bulletin']);
  assert.deepEqual(snapshot.rules[0].products,['VPHW50','VPBS50']);
  assert.equal(snapshot.rules[0].region,'kanto-koshin');
+ const river={...base,type:'river-flood',region:'tohoku',conditionLogic:'and',conditions:[]};
+ const riverSnapshot=await build(active('pro'),undefined,[river]);
+ assert.equal(riverSnapshot.schemaVersion,5);
+ assert.deepEqual(riverSnapshot.rules.map(rule=>rule.type),['river-flood']);
+ assert.equal(riverSnapshot.rules[0].region,'tohoku');
+ assert.deepEqual(riverSnapshot.rules[0].features.includes('riverFlood'),true);
+ assert.equal((await build(active('plus'),undefined,[river])).schemaVersion,1);
 });
 
 test('downgrades exclude image rules instead of widening Pro-only filters',async()=>{

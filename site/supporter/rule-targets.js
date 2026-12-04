@@ -29,7 +29,7 @@ const REGION_LABELS = new Map([
  ['okinawa','沖縄'],
 ]);
 
-const IMAGE_TYPES = new Set(['hires-radar','thunder-radar','tsunami-map','weather-map','weather-bulletin','earthquake-map','eew-map','warning-table','warning-timeseries']);
+const IMAGE_TYPES = new Set(['hires-radar','thunder-radar','tsunami-map','weather-map','weather-bulletin','river-flood','earthquake-map','eew-map','warning-table','warning-timeseries']);
 
 function regionLabels(regions) {
  return (Array.isArray(regions)?regions:[]).map(id=>REGION_LABELS.get(String(id))).filter(Boolean);

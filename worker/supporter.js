@@ -507,6 +507,7 @@ function imageRuleAdminDetails(rule, type) {
    {label:'地図の中心にする市区町村',value:clean(rule?.centerMunicipality)?`${clean(rule.centerMunicipality)}（Pro）`:'指定なし（自動）'},
   ];
  }
+ if(type==='river-flood')return [];
  const products=Array.isArray(rule?.products)?rule.products.map(id=>optionLabel(WEATHER_MAP_PRODUCTS,clean(id))).join('、'):'';
  if(type==='weather-bulletin')return [{label:'配信する気象防災速報',value:products||'未設定'}];
  const details=[

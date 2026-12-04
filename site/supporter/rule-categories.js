@@ -17,7 +17,7 @@ export const CATEGORIES = [
  {
   id: 'weather',
   name: '気象情報関連',
-  types: [['weather', '気象情報'], ['weather-bulletin', '気象防災速報'], ['pending:record-rain', '気象防災速報：記録的短時間大雨情報（準備中）']]
+  types: [['weather', '気象情報'], ['weather-bulletin', '気象防災速報'], ['river-flood', '指定河川洪水予報'], ['pending:record-rain', '気象防災速報：記録的短時間大雨情報（準備中）']]
  },
  {
   id: 'volcano',

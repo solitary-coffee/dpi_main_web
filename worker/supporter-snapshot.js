@@ -166,9 +166,9 @@ export async function buildSupporterSnapshot(db, env, loadSubscriptions, nowMs =
     return {
         // V2 explicitly prevents old delivery workers from interpreting new
         // municipality filters as broad region-only routes during rollout.
-        // V4 carries existing paid image rules. V5 adds weather-bulletin; old home servers
+        // V4 carries existing paid image rules. V5 adds weather-bulletin / river-flood; old home servers
         // reject unknown rule types, so snapshots without it stay on their previous version.
-        schemaVersion: rules.some(rule => rule.type === 'weather-bulletin') ? 5 : rules.some(rule => isImageRuleType(rule.type)) ? 4 : rules.some(rule => rule.type === 'eew' && rule.sendFinalReport === false) ? 3 : rules.some(rule => ['prefecture','district','municipality'].some(key => rule[key] && rule[key] !== 'all') || rule.strictMunicipality === true) ? 2 : 1,
+        schemaVersion: rules.some(rule => ['weather-bulletin','river-flood'].includes(rule.type)) ? 5 : rules.some(rule => isImageRuleType(rule.type)) ? 4 : rules.some(rule => rule.type === 'eew' && rule.sendFinalReport === false) ? 3 : rules.some(rule => ['prefecture','district','municipality'].some(key => rule[key] && rule[key] !== 'all') || rule.strictMunicipality === true) ? 2 : 1,
         version: `supporter-${generatedAtMs}-${await digestPrefix(canonicalRules)}`,
         generatedAt,
         expiresAt: generatedAt + SNAPSHOT_TTL_SECONDS,

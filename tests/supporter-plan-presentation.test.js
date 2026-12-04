@@ -85,7 +85,7 @@ test('comparison detail references resolve and list the Worker choices',async()=
  assert.equal(new Set(detailIds).size,detailIds.length,'details id must be unique');
  const references=[...html.matchAll(/<a class="detail-ref" href="#([^"]+)"/g)].map(match=>match[1]);
  // ※は、選べる内容を見たい所だけ（すべての行には付けない）
- assert.equal(references.length,13);
+ assert.equal(references.length,14);
  assert.deepEqual([...html.matchAll(/<th scope="row">([^<]*)<a class="detail-ref"/g)].map(match=>match[1]),['情報の種類の選択','情報の種類の選択']);
  assert.equal((html.match(/href="#text-area-detail"/g)||[]).length,4);
  for(const target of references)assert.ok(documentIds.includes(target),target);
