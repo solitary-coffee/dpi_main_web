@@ -1,0 +1,134 @@
+{
+  "earthquake": {
+    "intensity-flash": {
+      "head_title": "震度速報",
+      "headline": "震度6弱を観測しました。各地の震度をお知らせします。"
+    },
+    "hypocenter": {
+      "head_title": "震源に関する情報",
+      "headline": "震源の位置と規模をお知らせします。"
+    },
+    "hypocenter-intensity": {
+      "head_title": "震源・震度に関する情報",
+      "headline": "各地の震度と震源をお知らせします。"
+    },
+    "long-period": {
+      "head_title": "長周期地震動に関する観測情報",
+      "headline": "長周期地震動を観測しました。"
+    },
+    "distant-earthquake": {
+      "head_title": "遠地地震に関する情報",
+      "headline": "海外で規模の大きな地震が発生しました。"
+    },
+    "hypocenter-update": {
+      "head_title": "顕著な地震の震源要素更新のお知らせ",
+      "headline": "顕著な地震の震源要素を更新しました。"
+    }
+  },
+  "eew": {
+    "warning": {
+      "head_title": "緊急地震速報（警報）",
+      "headline": "四国、九州、中国で強い揺れ"
+    },
+    "forecast": {
+      "head_title": "緊急地震速報（予報）",
+      "headline": "緊急地震速報（予報）を発表しました。"
+    }
+  },
+  "tsunami": {
+    "warning-advisory-forecast": {
+      "head_title": "津波警報・注意報・予報",
+      "headline": "津波警報を発表しました。"
+    },
+    "tide-arrival": {
+      "head_title": "各地の満潮時刻・津波到達予想時刻に関する情報",
+      "headline": "各地の満潮時刻と津波の到達予想時刻をお知らせします。"
+    },
+    "offshore-observation": {
+      "head_title": "沖合の津波観測に関する情報",
+      "headline": "沖合で津波を観測しました。"
+    },
+    "observation": {
+      "head_title": "津波観測に関する情報",
+      "headline": "津波を観測しました。"
+    }
+  },
+  "weather": {
+    "heavy-rain-level": {
+      "head_title": "大雨に関する気象警報・注意報",
+      "headline": "大雨警報を発表しました。"
+    },
+    "landslide-level": {
+      "head_title": "土砂災害に関する気象警報・注意報",
+      "headline": "土砂災害警戒情報を発表しました。"
+    },
+    "storm-surge-level": {
+      "head_title": "高潮に関する気象警報・注意報",
+      "headline": "高潮警報を発表しました。"
+    },
+    "storm-blizzard-warning": {
+      "head_title": "暴風・暴風雪に関する気象警報・注意報",
+      "headline": "暴風警報を発表しました。"
+    },
+    "wave-warning": {
+      "head_title": "波浪に関する気象警報・注意報",
+      "headline": "波浪警報を発表しました。"
+    },
+    "heavy-snow-warning": {
+      "head_title": "大雪に関する気象警報・注意報",
+      "headline": "大雪警報を発表しました。"
+    },
+    "other-advisory": {
+      "head_title": "その他の気象注意報",
+      "headline": "強風注意報を発表しました。"
+    },
+    "linear-rainband": {
+      "head_title": "顕著な大雨に関する情報",
+      "headline": "線状降水帯が発生しました。"
+    },
+    "tornado": {
+      "head_title": "竜巻注意情報",
+      "headline": "竜巻などの激しい突風に注意してください。"
+    },
+    "heatstroke": {
+      "head_title": "熱中症警戒アラート",
+      "headline": "熱中症警戒アラートを発表しました。"
+    },
+    "early-weather": {
+      "head_title": "早期注意情報・天候に関する情報",
+      "headline": "早期注意情報を発表しました。"
+    },
+    "weather-disaster": {
+      "head_title": "気象特別警報報知",
+      "headline": "気象特別警報が発表されました。"
+    },
+    "tide-commentary": {
+      "head_title": "潮位に関する気象解説情報",
+      "headline": "潮位に関する解説情報を発表しました。"
+    },
+    "general-weather": {
+      "head_title": "気象解説情報",
+      "headline": "気象に関する解説情報を発表しました。"
+    },
+    "record-short-rain": {
+      "head_title": "記録的短時間大雨情報",
+      "headline": "記録的短時間大雨情報を発表しました。"
+    },
+    "designated-river": {
+      "head_title": "指定河川洪水予報",
+      "headline": "指定河川洪水予報を発表しました。"
+    },
+    "significant-snow": {
+      "head_title": "顕著な大雪に関する情報",
+      "headline": "顕著な大雪に関する情報を発表しました。"
+    },
+    "typhoon": {
+      "head_title": "台風情報",
+      "headline": "台風に関する情報を発表しました。"
+    },
+    "weather-commentary": {
+      "head_title": "気象解説",
+      "headline": "気象に関する解説を発表しました。"
+    }
+  }
+}
