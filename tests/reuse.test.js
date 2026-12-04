@@ -237,3 +237,10 @@ test('二次利用申請のD1 migrationとDiscord OAuth設定を同梱する', a
         assert.equal(Object.hasOwn(config.vars || {}, secret), false, `${secret} must not be committed`);
     }
 });
+
+test('認証なしで呼ばれる非同期の経路も 500 で落とさず、エラー応答として返す', async () => {
+    for (const path of ['channels', 'applications', 'manage']) {
+        const response = await handleReuseRequest(new Request(`https://dpi-bot.com/api/reuse/${path}`), {});
+        assert.ok(response.status >= 400 && response.status < 500 || response.status === 503, `${path}: ${response.status}`);
+    }
+});

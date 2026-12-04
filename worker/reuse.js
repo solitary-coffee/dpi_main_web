@@ -56,59 +56,59 @@ export async function handleReuseRequest(request, env) {
     if (!isPublicApi && !isAdminApi && !isAdminAsset) return null;
 
     try {
-        if (isAdminAsset) return handleProtectedAdminAsset(request, env);
-        if (isAdminApi) return handleAdminApi(request, env, pathname);
+        if (isAdminAsset) return await handleProtectedAdminAsset(request, env);
+        if (isAdminApi) return await handleAdminApi(request, env, pathname);
 
         if (pathname === '/api/reuse/config') {
             assertMethod(request, ['GET']);
-            return reuseConfig(env);
+            return await reuseConfig(env);
         }
         if (pathname === '/api/reuse/oauth/start') {
             assertMethod(request, ['GET']);
-            return startDiscordOAuth(request, env);
+            return await startDiscordOAuth(request, env);
         }
         if (pathname === '/api/reuse/oauth/callback') {
             assertMethod(request, ['GET']);
-            return completeDiscordOAuth(request, env);
+            return await completeDiscordOAuth(request, env);
         }
         if (pathname === '/api/reuse/session') {
             assertMethod(request, ['GET']);
-            return sessionDetails(request, env);
+            return await sessionDetails(request, env);
         }
         if (pathname === '/api/reuse/logout') {
             assertMethod(request, ['POST']);
             assertSameOrigin(request);
-            return logout(request, env);
+            return await logout(request, env);
         }
         if (pathname === '/api/reuse/channels') {
             assertMethod(request, ['GET']);
-            return guildChannels(request, env);
+            return await guildChannels(request, env);
         }
         if (pathname === '/api/reuse/applications') {
             assertMethod(request, ['GET', 'POST']);
             if (request.method === 'POST') assertSameOrigin(request);
-            return request.method === 'GET'
+            return await (request.method === 'GET'
                 ? userApplicationList(request, env)
-                : createApplication(request, env);
+                : createApplication(request, env));
         }
         const userApplicationMatch = pathname.match(/^\/api\/reuse\/applications\/([0-9a-f-]{36})$/u);
         if (userApplicationMatch) {
             assertMethod(request, ['PUT']);
             assertSameOrigin(request);
-            return resubmitApplication(request, env, userApplicationMatch[1]);
+            return await resubmitApplication(request, env, userApplicationMatch[1]);
         }
         const stopApplicationMatch = pathname.match(/^\/api\/reuse\/applications\/([0-9a-f-]{36})\/stop$/u);
         if (stopApplicationMatch) {
             assertMethod(request, ['POST']);
             assertSameOrigin(request);
-            return requestApplicationStop(request, env, stopApplicationMatch[1]);
+            return await requestApplicationStop(request, env, stopApplicationMatch[1]);
         }
         if (pathname === '/api/reuse/manage') {
             assertMethod(request, ['GET', 'PUT']);
             if (request.method === 'PUT') assertSameOrigin(request);
-            return request.method === 'GET'
+            return await (request.method === 'GET'
                 ? managedApplication(request, env)
-                : resubmitApplication(request, env);
+                : resubmitApplication(request, env));
         }
         throw new ReuseError(404, '指定されたAPIはありません。', 'not_found');
     } catch (error) {
