@@ -18,7 +18,7 @@
    <p class="muted">Discord Markdown を使用できます。@everyone / @here / ユーザーメンションは配信時に無害化されます。</p>
   </section>
   <section><h2>変数ピッカー</h2><p class="muted">変数名は英字です。クリックすると選択中の欄へ挿入します。</p><div id="variable-buttons" class="variables"></div>
-   <div class="tool-row"><strong>ループ</strong><div id="loop-buttons" class="variables"></div></div>
+   <div class="tool-row loop-tools"><strong>繰り返し（ループ）</strong><p class="muted loop-help">集合の各項目を繰り返します。例：<code>{#each prefectures sep=、 max=10}{item.name}（{item.intensity}）{/each}</code></p><div id="loop-buttons" class="variables"></div></div>
    <div class="tool-row"><strong>日時書式</strong><select id="date-variable"></select><select id="date-format"></select><button type="button" id="date-insert">挿入</button></div>
    <details><summary>玄人向け：正規表現</summary><p class="muted"><code>{var|re(pattern=&gt;replacement)}</code>。危険な量指定・入れ子・後方参照・lookaround は保存できません（最大5個）。</p><div class="tool-row"><select id="regex-variable"></select><button type="button" id="regex-insert">ひな形を挿入</button></div></details>
   </section>

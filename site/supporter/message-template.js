@@ -105,23 +105,26 @@ export function validateTemplate(template,type,options={}){
 }
 
 const SAMPLE_COLLECTIONS=Object.freeze({
- prefectures:[{name:'静岡県',int:'5弱',intensity:'5弱',place:'静岡県',area_intensity:'5弱',index:1},{name:'神奈川県',int:'4',intensity:'4',place:'神奈川県',area_intensity:'4',index:2}],
- areas:[{name:'静岡県伊豆',int:'5弱',intensity:'5弱',pref:'静岡県',prefecture:'静岡県',place:'西伊豆町',area_intensity:'5弱',index:1},{name:'神奈川県西部',int:'4',intensity:'4',pref:'神奈川県',prefecture:'神奈川県',place:'小田原市',area_intensity:'4',index:2}],
- cities:[{name:'西伊豆町',int:'5弱',intensity:'5弱',pref:'静岡県',prefecture:'静岡県',place:'西伊豆町',area_intensity:'5弱',index:1},{name:'小田原市',int:'4',intensity:'4',pref:'神奈川県',prefecture:'神奈川県',place:'小田原市',area_intensity:'4',index:2}],
+ prefectures:[{name:'静岡県',int:'5弱',intensity:'5弱',place:'静岡県',area_intensity:'5弱',index:1},{name:'神奈川県',int:'4',intensity:'4',place:'神奈川県',area_intensity:'4',index:2},{name:'山梨県',int:'3',intensity:'3',place:'山梨県',area_intensity:'3',index:3}],
+ areas:[{name:'静岡県伊豆',int:'5弱',intensity:'5弱',pref:'静岡県',prefecture:'静岡県',place:'西伊豆町',area_intensity:'5弱',index:1},{name:'神奈川県西部',int:'4',intensity:'4',pref:'神奈川県',prefecture:'神奈川県',place:'小田原市',area_intensity:'4',index:2},{name:'山梨県東部・富士五湖',int:'3',intensity:'3',pref:'山梨県',prefecture:'山梨県',place:'大月市',area_intensity:'3',index:3}],
+ cities:[{name:'西伊豆町',int:'5弱',intensity:'5弱',pref:'静岡県',prefecture:'静岡県',place:'西伊豆町',area_intensity:'5弱',index:1},{name:'小田原市',int:'4',intensity:'4',pref:'神奈川県',prefecture:'神奈川県',place:'小田原市',area_intensity:'4',index:2},{name:'大月市',int:'3',intensity:'3',pref:'山梨県',prefecture:'山梨県',place:'大月市',area_intensity:'3',index:3}],
 });
 function loopTree(text){
  const root=[];const stack=[root];let last=0;const re=/\{#each\s+([a-z_]+)(?:\s+sep=([^\s}]+))?(?:\s+max=(\d+))?\}|\{\/each\}/gu;let match;
  while((match=re.exec(text))){stack.at(-1).push(text.slice(last,match.index));if(match[0]==='{/each}')stack.pop();else{const node={collection:match[1],sep:match[2]||'',max:Number(match[3]||20),children:[]};stack.at(-1).push(node);stack.push(node.children);}last=re.lastIndex;}
  stack.at(-1).push(text.slice(last));return root;
 }
-function renderNodes(nodes,item){return nodes.map(node=>typeof node==='string'?node:(SAMPLE_COLLECTIONS[node.collection]||[]).slice(0,node.max).map(value=>renderNodes(node.children,value)).join(node.sep)).join('').replace(/\{item\.([a-z_]+)\}/gu,(_,key)=>String(item?.[key]??''));}
 function formatDate(value,format){const date=new Date(value);if(Number.isNaN(date.valueOf()))return String(value??'');const parts=new Intl.DateTimeFormat('ja-JP',{timeZone:'Asia/Tokyo',year:'numeric',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false}).formatToParts(date);const p=Object.fromEntries(parts.map(x=>[x.type,x.value]));return{jp:`${Number(p.month)}月${Number(p.day)}日 ${p.hour}時${p.minute}分${p.second}秒`,jp_short:`${Number(p.month)}月${Number(p.day)}日 ${p.hour}時${p.minute}分`,date_jp:`${p.year}年${Number(p.month)}月${Number(p.day)}日`,time_jp:`${p.hour}時${p.minute}分${p.second}秒`,hm:`${p.hour}:${p.minute}`}[format]||String(value??'');}
-export function renderTemplatePreview(text,type,detail){
- const values=Object.fromEntries((TEMPLATE_VARIABLES[type]?.[detail]||[]).map(variable=>[variable.name,variable.sample]));let result=renderNodes(loopTree(String(text||'')),null);
+function renderPreviewText(text,values,item){
+ let result=text.replace(/\{item\.([a-z_]+)\}/gu,(_,key)=>String(item?.[key]??''));
  result=result.replace(/\{([A-Za-z][A-Za-z0-9_]*)\|re\(([^{}]*)=>([^{}]*)\)\}/gu,(match,key,pattern,replacement)=>{try{return String(values[key]??'').replace(new RegExp(pattern,'gu'),replacement);}catch{return match;}});
  result=result.replace(/\{([A-Za-z][A-Za-z0-9_]*)\|([a-z_]+)\}/gu,(_,key,format)=>formatDate(values[key],format));
  return result.replace(/\{([A-Za-z][A-Za-z0-9_]*)\}/gu,(_,key)=>String(values[key]??''));
 }
+function renderPreviewNodes(nodes,values,item){return nodes.map(node=>typeof node==='string'?renderPreviewText(node,values,item):{collection:node.collection,sep:node.sep,iterations:(SAMPLE_COLLECTIONS[node.collection]||[]).slice(0,node.max).map(value=>renderPreviewNodes(node.children,values,value))});}
+function flattenPreviewParts(parts){return parts.map(part=>typeof part==='string'?part:part.iterations.map(iteration=>flattenPreviewParts(iteration)).join(part.sep)).join('');}
+export function renderTemplatePreviewParts(text,type,detail){const values=Object.fromEntries((TEMPLATE_VARIABLES[type]?.[detail]||[]).map(variable=>[variable.name,variable.sample]));return renderPreviewNodes(loopTree(String(text||'')),values,null);}
+export function renderTemplatePreview(text,type,detail){return flattenPreviewParts(renderTemplatePreviewParts(text,type,detail));}
 function chunks(text,limit){const chars=Array.from(text);const result=[];for(let i=0;i<chars.length;i+=limit)result.push(chars.slice(i,i+limit).join(''));return result.length?result:[''];}
 export function splitTemplatePreview(template,type,detail){
  const content=chunks(renderTemplatePreview(template?.content,type,detail),2000);const description=chunks(renderTemplatePreview(template?.embed?.description,type,detail),4096);

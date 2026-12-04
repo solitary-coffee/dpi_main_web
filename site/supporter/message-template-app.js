@@ -1,4 +1,4 @@
-import {TEMPLATE_VARIABLES,DATE_FORMATS,availableCollections,validateTemplate,renderTemplatePreview,splitTemplatePreview} from './message-template.js';
+import {TEMPLATE_VARIABLES,DATE_FORMATS,availableCollections,validateTemplate,renderTemplatePreviewParts,splitTemplatePreview} from './message-template.js';
 
 // 配信文面のカスタム（別タブ）。親画面とは同一オリジンの postMessage だけで連携する。
 const $=id=>document.getElementById(id);
@@ -19,9 +19,11 @@ function renderVariables(){
 }
 function renderLoops(){
  const container=$('loop-buttons');container.replaceChildren();const labels={prefectures:'府県ごとの震度',areas:'地域ごとの震度',cities:'市区町村ごとの震度'};
- for(const collection of availableCollections($('info-type').value,$('info-detail').value)){const button=document.createElement('button');button.type='button';button.textContent=labels[collection];button.addEventListener('click',()=>insertText(`{#each ${collection} sep=、 max=20}{item.name}:{item.int}{/each}`));container.append(button);}
+ for(const collection of availableCollections($('info-type').value,$('info-detail').value)){const button=document.createElement('button');button.type='button';button.textContent=`${labels[collection]}：ループを挿入`;button.addEventListener('click',()=>insertText(`{#each ${collection} sep=、 max=10}{item.name}（{item.intensity}）{/each}`));container.append(button);}
  container.closest('.tool-row').hidden=!container.children.length;
 }
+function appendPreviewParts(container,parts){for(const part of parts){if(typeof part==='string'){container.append(document.createTextNode(part));continue;}const loop=document.createElement('span');loop.className='loop-preview';loop.dataset.label=`ループ ×${part.iterations.length}`;part.iterations.forEach((iteration,index)=>{if(index)loop.append(document.createTextNode(part.sep));const item=document.createElement('span');item.className='loop-iteration';appendPreviewParts(item,iteration);loop.append(item);});container.append(loop);}}
+function renderPreviewField(element,text,type,detail){element.replaceChildren();appendPreviewParts(element,renderTemplatePreviewParts(text,type,detail));}
 function hexToInt(hex){return parseInt(String(hex||'#000000').replace('#',''),16)||0;}
 function intToHex(value){return'#'+Number(value||0).toString(16).padStart(6,'0');}
 function roleIds(){return $('input-roles').value.split(',').map(item=>item.trim()).filter(Boolean);}
@@ -33,8 +35,8 @@ function switchTemplate(){remember();loadedKey=key();loadTemplate(templates[$('i
 function updatePreview(){
  const type=$('info-type').value,detail=$('info-detail').value,template=buildTemplate();$('embed-fields').hidden=template.format!=='embed';$('color-text').textContent=$('input-embed-color').value.toUpperCase();$('pv-user').textContent=template.username||'DPI-Bot';
  const avatar=template.avatarUrl;$('pv-avatar').style.backgroundImage=/^https:\/\//u.test(avatar)?`url("${avatar.replace(/"/g,'%22')}")`:'';
- const content=$('pv-content');content.replaceChildren();for(const id of template.roleMentions.slice(0,10)){const mention=document.createElement('span');mention.className='mention';mention.textContent=`@ロール(${id.slice(-4)})`;content.append(mention,' ');}content.append(document.createTextNode(renderTemplatePreview(template.content,type,detail)));
- const embed=$('pv-embed');embed.hidden=template.format!=='embed';if(template.format==='embed'){embed.style.borderLeftColor=$('input-embed-color').value;$('pv-title').textContent=renderTemplatePreview(template.embed.title,type,detail);$('pv-title').className='embed-title'+(/^https:\/\//u.test(template.embed.url)?'':' plain');$('pv-description').textContent=renderTemplatePreview(template.embed.description,type,detail);$('pv-footer').textContent=renderTemplatePreview(template.embed.footer,type,detail);}
+ const content=$('pv-content');content.replaceChildren();for(const id of template.roleMentions.slice(0,10)){const mention=document.createElement('span');mention.className='mention';mention.textContent=`@ロール(${id.slice(-4)})`;content.append(mention,' ');}appendPreviewParts(content,renderTemplatePreviewParts(template.content,type,detail));
+ const embed=$('pv-embed');embed.hidden=template.format!=='embed';if(template.format==='embed'){embed.style.borderLeftColor=$('input-embed-color').value;renderPreviewField($('pv-title'),template.embed.title,type,detail);$('pv-title').className='embed-title'+(/^https:\/\//u.test(template.embed.url)?'':' plain');renderPreviewField($('pv-description'),template.embed.description,type,detail);renderPreviewField($('pv-footer'),template.embed.footer,type,detail);}
  const split=splitTemplatePreview(template,type,detail);$('split-preview').textContent=split.exceeded?'10通を超えるため、このサンプルは送信できません。':split.count===1?'このサンプルは1通で送信されます。':`上限超過のため、このサンプルは${split.count}通に自動分割されます。`;
 }
 function refreshDetails(preferred){const type=$('info-type').value;fillSelect($('info-detail'),detailOptions[type]||[],preferred);if(!$('info-detail').value){notice('この情報種別には編集できる具体的な詳細がありません。','error');return;}switchTemplate();}
