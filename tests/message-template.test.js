@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {allowedVariables,availableCollections,renderTemplatePreview,splitTemplatePreview,validateTemplate} from '../site/supporter/message-template.js';
+import {TEMPLATE_VARIABLES,allowedVariables,availableCollections,renderTemplatePreview,renderTemplatePreviewParts,splitTemplatePreview,validateTemplate} from '../site/supporter/message-template.js';
 import {normalizeSupporterRules} from '../worker/supporter.js';
 
 const GUILD='11111111111111111',CHANNEL='22222222222222222';
@@ -32,9 +32,29 @@ test('ループ、日時書式、正規表現をv2制限で検証する',()=>{
 test('ピッカー用データとループ展開・分割プレビューは純関数で得られる',()=>{
  const preview=renderTemplatePreview('{origin_time|jp} {#each areas sep=、 max=20}{item.name}:{item.int}{/each}','earthquake','hypocenter-intensity');
  assert.match(preview,/12月2日 12時30分00秒/u);
- assert.match(preview,/静岡県伊豆:5弱、神奈川県西部:4/u);
+ assert.match(preview,/静岡県伊豆:5弱、神奈川県西部:4、山梨県東部・富士五湖:3/u);
+ const parts=renderTemplatePreviewParts('{#each prefectures sep=、 max=2}{item.name}（{item.intensity}）{/each}','earthquake','hypocenter-intensity');
+ assert.equal(parts.find(part=>typeof part!=='string').iterations.length,2);
+ assert.equal(renderTemplatePreview('{#each prefectures sep=、 max=2}{item.name}（{item.intensity}）{/each}','earthquake','hypocenter-intensity'),'静岡県（5弱）、神奈川県（4）');
  const split=splitTemplatePreview({format:'text',content:'あ'.repeat(2500)},'earthquake','hypocenter');
  assert.equal(split.count,2);assert.equal(split.parts[0].content.length,2000);assert.equal(split.parts[1].content.length,500);
+ const looped=`{#each prefectures sep=、 max=3}${'あ'.repeat(700)}{item.name}{/each}`;const loopedPreview=renderTemplatePreview(looped,'earthquake','hypocenter-intensity');const loopedSplit=splitTemplatePreview({format:'text',content:looped},'earthquake','hypocenter-intensity');
+ assert.equal(loopedSplit.count,2);assert.equal(loopedSplit.parts.map(part=>part.content).join(''),loopedPreview);
+ const embedLoop=`{#each cities sep=、 max=3}${'い'.repeat(1400)}{item.name}{/each}`;const embedPreview=renderTemplatePreview(embedLoop,'earthquake','hypocenter-intensity');const embedSplit=splitTemplatePreview({format:'embed',content:'',embed:{description:embedLoop}},'earthquake','hypocenter-intensity');
+ assert.equal(embedSplit.count,2);assert.equal(embedSplit.parts.map(part=>part.description).join(''),embedPreview);
+});
+
+test('コントロールタイトルとヘッダータイトルを全情報種別で使用できる',async()=>{
+ const fs=await import('node:fs/promises');const contract=JSON.parse(await fs.readFile(new URL('../site/supporter/message-template-variables.json',import.meta.url),'utf8'));
+ for(const[type,definition]of Object.entries(contract.types)){
+  const detail=Object.keys(definition.details).find(name=>name!=='all');
+  for(const[name,source]of [['control_title','Report/Control/Title'],['head_title','Report/Head/Title']]){
+   assert.ok(allowedVariables(type,detail).includes(name));
+   assert.ok(TEMPLATE_VARIABLES[type][detail].some(variable=>variable.name===name));
+   assert.equal(definition.commonVariables.find(variable=>variable.name===name)?.source,source);
+   assert.doesNotThrow(()=>validateTemplate({format:'text',content:`{${name}}`},type,{detail}));
+  }
+ }
 });
 
 test('Workerはdetail別templatesを検証して保持する',()=>{
@@ -59,6 +79,10 @@ test('別タブ編集UIはv2ピッカー・Markdown・分割プレビューを�
  for(const markdown of ['bold','italic','underline','strike','code','spoiler','quote'])assert.match(page,new RegExp(`data-markdown="${markdown}"`,'u'));
  assert.match(page,/@everyone \/ @here \/ ユーザーメンション/u);
  assert.match(editor,/validateTemplate\(template,type,\{detail\}\)/u);
+ assert.match(page,/繰り返し（ループ）[\s\S]*\{#each prefectures sep=、 max=10\}/u);
+ assert.match(editor,/ループを挿入[\s\S]*max=10[\s\S]*\{item\.intensity\}/u);
+ assert.match(editor,/className='loop-iteration'/u);
  assert.match(editor,/event\.origin!==window\.location\.origin\|\|event\.source!==window\.opener/u);
  assert.match(css,/\.discord \.embed\{[^}]*border-left:4px solid/u);
+ assert.match(css,/\.discord \.loop-preview::before/u);
 });

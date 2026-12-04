@@ -19,7 +19,9 @@
         {"name": "headline", "desc": "見出し文", "sample": "各地の震度をお知らせします。", "source": "Report/Head/Headline/Text"},
         {"name": "report_time", "desc": "発表時刻", "sample": "2026-12-02T12:34:00+09:00", "source": "Report/Head/ReportDateTime"},
         {"name": "event_id", "desc": "地震識別番号", "sample": "20261202123456", "source": "Report/Head/EventID"},
-        {"name": "info_type", "desc": "発表・訂正・取消の区分", "sample": "発表", "source": "Report/Head/InfoType"}
+        {"name": "info_type", "desc": "発表・訂正・取消の区分", "sample": "発表", "source": "Report/Head/InfoType"},
+        {"name": "control_title", "desc": "コントロール部のタイトル", "sample": "地震情報", "source": "Report/Control/Title"},
+        {"name": "head_title", "desc": "ヘッダ部のタイトル", "sample": "震源・震度に関する情報", "source": "Report/Head/Title"}
       ],
       "details": {
         "all": {"label": "すべての地震情報", "telegrams": ["VXSE51", "VXSE52", "VXSE53", "VXSE61", "VXSE62"], "variables": []},
@@ -76,7 +78,9 @@
         {"name": "report_time", "desc": "発表時刻", "sample": "2026-12-02T12:34:00+09:00", "source": "Report/Head/ReportDateTime"},
         {"name": "event_id", "desc": "地震識別番号", "sample": "20261202123456", "source": "Report/Head/EventID"},
         {"name": "info_type", "desc": "発表・訂正・取消の区分", "sample": "発表", "source": "Report/Head/InfoType"},
-        {"name": "eew_serial", "desc": "緊急地震速報の報数", "sample": "1", "source": "Report/Head/Serial"}
+        {"name": "eew_serial", "desc": "緊急地震速報の報数", "sample": "1", "source": "Report/Head/Serial"},
+        {"name": "control_title", "desc": "コントロール部のタイトル", "sample": "緊急地震速報", "source": "Report/Control/Title"},
+        {"name": "head_title", "desc": "ヘッダ部のタイトル", "sample": "緊急地震速報（警報）", "source": "Report/Head/Title"}
       ],
       "details": {
         "all": {"label": "すべての緊急地震速報", "telegrams": ["VXSE43", "VXSE44", "VXSE45"], "variables": []},
@@ -100,7 +104,9 @@
         {"name": "headline", "desc": "見出し文", "sample": "津波警報を発表しました。", "source": "Report/Head/Headline/Text"},
         {"name": "report_time", "desc": "発表時刻", "sample": "2026-12-02T12:34:00+09:00", "source": "Report/Head/ReportDateTime"},
         {"name": "event_id", "desc": "津波事象の識別番号", "sample": "20261202123456", "source": "Report/Head/EventID"},
-        {"name": "info_type", "desc": "発表・訂正・取消の区分", "sample": "発表", "source": "Report/Head/InfoType"}
+        {"name": "info_type", "desc": "発表・訂正・取消の区分", "sample": "発表", "source": "Report/Head/InfoType"},
+        {"name": "control_title", "desc": "コントロール部のタイトル", "sample": "津波情報", "source": "Report/Control/Title"},
+        {"name": "head_title", "desc": "ヘッダ部のタイトル", "sample": "津波警報・注意報・予報", "source": "Report/Head/Title"}
       ],
       "details": {
         "all": {"label": "すべての津波情報", "telegrams": ["VTSE41", "VTSE51", "VTSE52"], "variables": []},
@@ -137,7 +143,9 @@
         {"name": "headline", "desc": "見出し文", "sample": "大雨警報を発表しました。", "source": "Report/Head/Headline/Text"},
         {"name": "report_time", "desc": "発表時刻", "sample": "2026-12-02T12:34:00+09:00", "source": "Report/Head/ReportDateTime"},
         {"name": "event_id", "desc": "電文の識別番号", "sample": "20261202123456", "source": "Report/Head/EventID"},
-        {"name": "info_type", "desc": "発表・訂正・取消の区分", "sample": "発表", "source": "Report/Head/InfoType"}
+        {"name": "info_type", "desc": "発表・訂正・取消の区分", "sample": "発表", "source": "Report/Head/InfoType"},
+        {"name": "control_title", "desc": "コントロール部のタイトル", "sample": "気象情報", "source": "Report/Control/Title"},
+        {"name": "head_title", "desc": "ヘッダ部のタイトル", "sample": "気象警報・注意報", "source": "Report/Head/Title"}
       ],
       "details": {
         "all": {"label": "すべての気象情報", "telegrams": ["VPWW50", "VPWW53", "VPWW55", "VPWW56", "VPWW57", "VPWW58", "VPWW59", "VPWW60", "VPWW61", "VPBS50", "VPHW50", "VPHW51", "VPFT50", "VPZI50", "VPCI50", "VPAW51", "VPNO50", "VMCJ53", "VMCJ54", "VMCJ55", "VPZJ51", "VPCJ51", "VPFJ51", "VPOA50", "VXKO50-VXKO89", "VPTW40-VPTW65"], "variables": []},
