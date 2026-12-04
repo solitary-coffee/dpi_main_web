@@ -1240,30 +1240,37 @@ for(const [labelText,input] of [['プラン',plan],['チャンネル追加',chan
 const imageOptionsFieldset=document.createElement('fieldset');imageOptionsFieldset.className='image-option-selection';imageOptionsFieldset.hidden=true;imageOptionsFieldset.dataset.featureGate='imageOptions';
 const imageOptionsLegend=document.createElement('legend');imageOptionsLegend.textContent='画像配信の追加オプション';
 const imageOptionsLead=document.createElement('p');imageOptionsLead.textContent='必要な画像の種類を追加できます。選んだ種類については、その画像に該当するすべての機能（地方・市区町村などの絞り込み、しきい値、配信間隔など、Pro で使える機能）を利用できます。';
+const basicImageOptions=IMAGE_OPTIONS.filter(option=>optionNeeded(PLAN_FEATURES.supporter,option));
 const imageOptionInputs=new Map();
 const imageOptionList=document.createElement('div');imageOptionList.className='image-option-list';
-for(const option of IMAGE_OPTIONS){
+for(const option of basicImageOptions){
  const row=document.createElement('label');row.className='image-option-choice';row.dataset.imageOption=option.id;
  const input=document.createElement('input');input.type='checkbox';input.value=option.id;
  const text=document.createElement('span');text.textContent=`${option.label}（月額＋${option.yen.toLocaleString('ja-JP')}円）`;
  const reason=document.createElement('small');reason.className='image-option-reason';
  row.append(input,text,reason);imageOptionList.append(row);imageOptionInputs.set(option.id,{input,row,reason});
 }
-imageOptionsFieldset.append(imageOptionsLegend,imageOptionsLead,imageOptionList);
-const selectedImageOptionIds=()=>imageOptionsEnabled?IMAGE_OPTIONS.filter(option=>imageOptionInputs.get(option.id).input.checked&&!imageOptionInputs.get(option.id).input.disabled&&!imageOptionInputs.get(option.id).row.hidden).map(option=>option.id):[];
+const imageOptionWarning=document.createElement('p');imageOptionWarning.className='image-option-warning';imageOptionWarning.setAttribute('role','alert');imageOptionWarning.hidden=true;imageOptionWarning.textContent='このプランに含まれているため、オプションから外してください。';
+imageOptionsFieldset.append(imageOptionsLegend,imageOptionsLead,imageOptionWarning,imageOptionList);
+const selectedImageOptionIds=()=>imageOptionsEnabled?basicImageOptions.filter(option=>imageOptionInputs.get(option.id).input.checked).map(option=>option.id):[];
 const normalizeImageOptionIds=value=>[...new Set((Array.isArray(value)?value:[]).map(item=>typeof item==='string'?item:item?.id).filter(id=>IMAGE_OPTIONS.some(option=>option.id===id)))];
 const setSelectedImageOptions=ids=>{const selected=new Set(normalizeImageOptionIds(ids));for(const [id,{input}] of imageOptionInputs)input.checked=selected.has(id);};
 const imageOptionLabels=ids=>normalizeImageOptionIds(ids).map(id=>IMAGE_OPTIONS.find(option=>option.id===id).label);
 const planPrice=id=>({supporter:300,plus:800,pro:1280,ultra:1980}[id]||300);
 const planLabel=id=>({supporter:'Basic',plus:'Plus',pro:'Pro',ultra:'Ultra'}[id]||'Basic');
+let hasIncludedImageOption=false;
 const updateImageOptionAvailability=()=>{
  const features=PLAN_FEATURES[plan.value]||PLAN_FEATURES.supporter;
- for(const option of IMAGE_OPTIONS){
+ hasIncludedImageOption=false;
+ for(const option of basicImageOptions){
   const {input,row,reason}=imageOptionInputs.get(option.id);const included=!optionNeeded(features,option);
-  row.hidden=(option.id==='thunder-radar'&&options?.thunderRadar!==true)||(['upcoming-rain','himawari','weather-distribution','amedas','volcano','typhoon','record-heavy-rain'].includes(option.id)&&options?.extraImages!==true);
-  input.disabled=included;if(included)input.checked=false;
-  reason.textContent=included?'選択したプランに同じ機能が含まれています。':'';
+  const unavailable=(option.id==='thunder-radar'&&options?.thunderRadar!==true)||(['upcoming-rain','himawari','weather-distribution','amedas','volcano','typhoon','record-heavy-rain'].includes(option.id)&&options?.extraImages!==true);
+  const selectedIncluded=included&&input.checked;hasIncludedImageOption ||= selectedIncluded;
+  row.hidden=unavailable||(included&&!input.checked);input.disabled=unavailable||(included&&!input.checked);
+  reason.textContent=selectedIncluded?'このプランに含まれているため、オプションから外してください。':'';
  }
+ imageOptionWarning.hidden=!hasIncludedImageOption;
+ updateCheckoutAvailability();
 };
 const applyImageOptionsGate=enabled=>{
  imageOptionsEnabled=enabled===true;
@@ -1280,7 +1287,8 @@ const focusTopup=amount=>{topupAmount.value=String(Math.max(500,Number(amount)||
 const updatePricePreview=()=>{const monthly=planPrice(plan.value)+200*(Number(channelPacks.value)+Number(serverPacks.value)+Number(rulePacks.value))+imageOptionsMonthly(selectedImageOptionIds());const terms=initialTerms();const initial=monthly*terms.months;const payment=creditFirstPayment(initial,availableCredits,creditBalanceLoaded);pricePreview.textContent=`月額 ${monthly.toLocaleString('ja-JP')}円／新規申込時 ${initial.toLocaleString('ja-JP')}円（${terms.label}）`;checkoutSummary.replaceChildren();const rows=[['申込みプラン',planLabel(plan.value)],['画像配信の追加オプション',imageOptionLabels(selectedImageOptionIds()).join('、')||'なし'],['初回支払額',`${initial.toLocaleString('ja-JP')}円`]];if(payment.state==='checking')rows.push(['事前チャージの残高','確認中']);if(payment.state==='split'||payment.state==='credits')rows.push(['事前チャージの残高から',`${payment.creditApplied.toLocaleString('ja-JP')}円`],['カードへの請求',payment.cardCharge?`${payment.cardCharge.toLocaleString('ja-JP')}円`:'ありません'],['支払い後の残高',`${payment.remainingCredits.toLocaleString('ja-JP')}円`]);rows.push([terms.nextLabel,`${monthly.toLocaleString('ja-JP')}円`],['提供開始','決済確認後'],['解約','契約管理画面から手続きし、期間末で終了。支払済み料金の返金なし']);for(const [term,value] of rows){const dt=document.createElement('dt');dt.textContent=term;const dd=document.createElement('dd');dd.textContent=value;checkoutSummary.append(dt,dd);}creditPaymentDetails.hidden=payment.state==='card';creditPaymentHelp.textContent=payment.state==='checking'?'事前チャージの残高を確認しています。':payment.state==='credits'?'残高だけで申し込めます（カードへの請求はありません）。':payment.state==='split'?`カードを使わない場合は、あと${payment.topupNeeded.toLocaleString('ja-JP')}円チャージすると残高だけで申し込めます（チャージは500円から）。`:'';updateCheckoutAvailability();};
 const updateUnlimitedPlanOptions=()=>{const unlimited=plan.value==='ultra';if(unlimited){channelPacks.value='0';rulePacks.value='0';}channelPacks.disabled=unlimited;rulePacks.disabled=unlimited;};
 plan.addEventListener('change',()=>{updateUnlimitedPlanOptions();updateImageOptionAvailability();updatePricePreview();});
-for(const input of [channelPacks,serverPacks,rulePacks,...[...imageOptionInputs.values()].map(item=>item.input)])input.addEventListener('change',updatePricePreview);
+for(const input of [channelPacks,serverPacks,rulePacks])input.addEventListener('change',updatePricePreview);
+for(const {input} of imageOptionInputs.values())input.addEventListener('change',()=>{updateImageOptionAvailability();updatePricePreview();});
 updateUnlimitedPlanOptions();updateImageOptionAvailability();updatePricePreview();application.append(optionGrid,imageOptionsFieldset,pricePreview,checkoutSummary,creditPaymentDetails);
 
 function initialTerms(now=new Date()){
@@ -1641,6 +1649,7 @@ const paymentChoices=document.createElement('div');paymentChoices.className='pay
 const topupChoiceButton=document.createElement('button');topupChoiceButton.type='button';topupChoiceButton.className='secondary-btn';
 let updateButton;
 topupChoiceButton.onclick=()=>{
+ if(hasIncludedImageOption){billingActionStatus.textContent='このプランに含まれている画像をオプションから外してください。';return;}
  if(!billingEmail.reportValidity()||!legalConsent.reportValidity())return;
  const price=selectedInitialCharge(plan.value,channelPacks.value,serverPacks.value,rulePacks.value);
  const pending={savedAt:Date.now(),plan:plan.value,channelPacks:Number(channelPacks.value),serverPacks:Number(serverPacks.value),rulePacks:Number(rulePacks.value),imageOptions:selectedImageOptionIds(),email:billingEmail.value};
@@ -1656,8 +1665,9 @@ function updateCheckoutAvailability(){
  checkoutButton.hidden=developerMode||hasExistingContract;topupChoiceButton.hidden=developerMode||hasExistingContract||payment.state==='credits';
  if(updateButton)updateButton.hidden=developerMode||!hasExistingContract;
  paymentChoiceTitle.hidden=developerMode||hasExistingContract;paymentChoiceTitle.textContent=legalConsent.checked?'お支払い方法を選ぶ':'お支払い方法を選ぶ（上の同意にチェックすると押せます）';
- checkoutButton.disabled=!billingAvailable||customPlanLocked||!legalConsent.checked||hasExistingContract||!creditBalanceLoaded;
- topupChoiceButton.disabled=!billingAvailable||customPlanLocked||!legalConsent.checked||hasExistingContract||!creditBalanceLoaded;
+ checkoutButton.disabled=hasIncludedImageOption||!billingAvailable||customPlanLocked||!legalConsent.checked||hasExistingContract||!creditBalanceLoaded;
+ topupChoiceButton.disabled=hasIncludedImageOption||!billingAvailable||customPlanLocked||!legalConsent.checked||hasExistingContract||!creditBalanceLoaded;
+ if(updateButton)updateButton.disabled=hasIncludedImageOption||!billingAvailable||customPlanLocked||!hasExistingContract;
  const checkingText=creditBalanceFailed?'残高を確認できません':session?.authenticated===false?'ログイン後に申し込めます':billingUnavailable?'現在は申し込めません':'残高を確認中';
  checkoutButton.title=accountSuspended?'有料プランアカウントがBANされています。':hasExistingContract?'既に契約済みです。プラン変更をご利用ください。':!creditBalanceLoaded?'事前チャージの残高を確認しています。':'';
  checkoutButton.textContent=payment.state==='checking'?checkingText:payment.state==='credits'?'残高で申し込む（カード請求なし）':payment.state==='split'?`残高を使って申し込む（カード ${payment.cardCharge.toLocaleString('ja-JP')}円）`:'クレジットカードで申し込む';
@@ -1674,6 +1684,7 @@ for (const [label,action] of [['このプランで申し込む','checkout'],['�
  else if(action==='update'){updateButton=button;button.textContent='変更内容と料金を確認';paymentChoices.append(button);}
  button.onclick = async () => {
   billingActionStatus.textContent='';
+  if(hasIncludedImageOption&&['checkout','update'].includes(action)){billingActionStatus.textContent='このプランに含まれている画像をオプションから外してください。';return;}
   if(customPlanLocked&&['checkout','update'].includes(action)){billingActionStatus.textContent='カスタムプランの変更は管理者にお問い合わせください。';return;}
   if(accountSuspended&&['checkout','update'].includes(action)){billingActionStatus.textContent='有料プランアカウントがBANされているため、この操作は利用できません。';return;}
   if(action==='checkout'&&!billingEmail.reportValidity())return;

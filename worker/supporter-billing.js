@@ -666,6 +666,9 @@ export async function creditsByCustomer(env,customers){
  await stripeListAll(env,'customers?limit=100',customer=>{if(wanted.has(customer.id))resultMap.set(customer.id,creditsFromBalance(customer.balance));});
  return resultMap;
 }
+function assertImageOptionNeeded(definition,option){
+ if(!optionNeeded(definition.features,option))fail(`${option.label}は選択したプランですでに利用できます。`);
+}
 function normalizeImageOptions(value,definition,env){
  if(value===undefined)return [];
  if(!Array.isArray(value))fail('画像配信の追加オプションが不正です。');
@@ -676,7 +679,7 @@ function normalizeImageOptions(value,definition,env){
  if(ids.includes('thunder-radar')&&clean(env?.SUPPORTER_THUNDER_RADAR_ENABLED).toLowerCase()!=='true')fail('雷レーダーの追加オプションは現在申し込めません。',503);
  for(const id of ids){
   const option=IMAGE_OPTIONS.find(item=>item.id===id);
-  if(!optionNeeded(definition.features,option))fail(`${option.label}は選択したプランですでに利用できます。`);
+  assertImageOptionNeeded(definition,option);
  }
  return IMAGE_OPTIONS.map(option=>option.id).filter(id=>ids.includes(id));
 }
