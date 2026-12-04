@@ -30,6 +30,7 @@
 .comparison-table-grouped thead th:nth-child(2){text-align:left}
 .comparison-table-grouped tbody .comparison-kind{min-width:150px;vertical-align:top;background:#30516a;color:#f1f8ff;border-right:1px solid var(--line)}
 .comparison-table-grouped tbody+tbody{border-top:2px solid var(--line)}
+.comparison-table-grouped .comparison-category th{padding:11px 14px;background:var(--sidebar);color:#8ec9ff;font-size:1rem;letter-spacing:.03em;text-align:left}
 .comparison-table-grouped .comparison-planned .comparison-kind{background:#59451f;color:#fff2cf}
 .comparison-table-grouped .comparison-planned td{color:#ffe0a3;font-weight:700}
 .comparison-table-grouped thead th:nth-child(n+3){width:92px}
