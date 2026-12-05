@@ -239,7 +239,7 @@ async function createCompensationCampaign(env,db,admin,input){
  }
  if(!['all','user','plan'].includes(targetType))throw Object.assign(new Error('配布対象を確認してください。'),{status:400});
  if(targetType==='user'&&!/^\d{17,20}$/.test(targetValue))throw Object.assign(new Error('対象ユーザーのDiscord IDを確認してください。'),{status:400});
- if(targetType==='plan'&&!['supporter','plus','pro'].includes(targetValue))throw Object.assign(new Error('対象プランを確認してください。'),{status:400});
+ if(targetType==='plan'&&!['supporter','plus','pro','ultra'].includes(targetValue))throw Object.assign(new Error('対象プランを確認してください。'),{status:400});
  if(!Number.isInteger(amount)||amount<1||amount>1_000_000)throw Object.assign(new Error('1人あたりのクレジット数を1〜1,000,000で指定してください。'),{status:400});
  if(reason.length<5||reason.length>500)throw Object.assign(new Error('ユーザーに表示する理由を5〜500文字で入力してください。'),{status:400});
  const now=Math.floor(Date.now()/1000);

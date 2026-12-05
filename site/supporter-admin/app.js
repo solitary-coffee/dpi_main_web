@@ -201,7 +201,7 @@ function updateCompensationFields(){
 function compensationTargetLabel(campaign){
  if(campaign.targetType==='all')return '全登録者';
  if(campaign.targetType==='user')return `Discord ID ${campaign.targetValue}`;
- return `${{supporter:'Basic',plus:'Plus',pro:'Pro'}[campaign.targetValue]||campaign.targetValue} 契約者`;
+ return `${{supporter:'Basic',plus:'Plus',pro:'Pro',ultra:'Ultra'}[campaign.targetValue]||campaign.targetValue} 契約者`;
 }
 
 function campaignStatusLabel(status){return {pending:'配布待ち',processing:'配布中',completed:'完了',partial:'一部失敗',failed:'失敗'}[status]||status;}
@@ -229,7 +229,7 @@ async function submitCompensation(event){
  const targetValue=type==='user'?$('compensation-user').value.trim():type==='plan'?$('compensation-plan').value:'';
  const expiryMs=new Date($('compensation-expiry').value).getTime();
  if(!Number.isFinite(expiryMs)){$('compensation-result').textContent='有効期限を確認してください。';return;}
- const targetLabel=type==='all'?'全登録者':type==='user'?`Discord ID ${targetValue}`:`${{supporter:'Basic',plus:'Plus',pro:'Pro'}[targetValue]}契約者`;
+ const targetLabel=type==='all'?'全登録者':type==='user'?`Discord ID ${targetValue}`:`${{supporter:'Basic',plus:'Plus',pro:'Pro',ultra:'Ultra'}[targetValue]}契約者`;
  if(!window.confirm(`${targetLabel}へ1人あたり${amount.toLocaleString('ja-JP')}クレジットを配布します。理由と有効期限は利用者に表示されます。続行しますか？`))return;
  const button=$('compensation-submit');button.disabled=true;$('compensation-result').textContent='配布対象を確定しています…';
  try{
