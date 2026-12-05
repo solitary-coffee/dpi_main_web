@@ -18,9 +18,20 @@ test('RELEASE_OPEN=true で、Ultra・画像オプション・雷が 1 個のス
     assert.equal(ultraPublic(env), true);
     assert.equal(imageOptionsEnabled(env), true);
     assert.equal(imageOptionsEnabled({ RELEASE_OPEN: 'true' }), false);
-    assert.equal(thunderRadarEnabled(env), true);
+    assert.equal(thunderRadarEnabled(env), false);   // 雷レーダーは準備中。RELEASE_OPEN では開かない
     assert.equal(extraImageTypesEnabled(env), true);
 });
 test('個別スイッチは単独でも開ける（試験用）', () => {
     assert.equal(flagOpen({ SUPPORTER_ULTRA_PUBLIC: 'true' }, 'SUPPORTER_ULTRA_PUBLIC'), true);
+});
+
+test('準備中の画像オプション（雷・アメダスなど）は、RELEASE_OPEN でも申し込めない', async () => {
+    const { PENDING_OPTION_IDS, optionPending } = await import('../site/supporter/image-options.js');
+    const { pendingOptionOpen } = await import('../worker/release.js');
+    assert.deepEqual([...PENDING_OPTION_IDS].sort(), ['amedas', 'himawari', 'record-heavy-rain', 'thunder-radar', 'typhoon', 'upcoming-rain', 'volcano', 'weather-distribution']);
+    assert.equal(optionPending('eew-map'), false);
+    const env = { RELEASE_OPEN: 'true' };
+    for (const id of PENDING_OPTION_IDS) assert.equal(pendingOptionOpen(env, id), false, id);
+    assert.equal(pendingOptionOpen({ SUPPORTER_THUNDER_RADAR_ENABLED: 'true' }, 'thunder-radar'), true);
+    assert.equal(pendingOptionOpen({ SUPPORTER_PENDING_OPTIONS_OPEN: 'true' }, 'amedas'), true);
 });

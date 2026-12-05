@@ -1,5 +1,5 @@
 import { PLAN_FEATURES, planFeatures, imageTypeAllowed } from './plan-features.js';
-import { IMAGE_OPTIONS, imageOptionsMonthly, optionNeeded } from './image-options.js';
+import { IMAGE_OPTIONS, imageOptionsMonthly, optionNeeded, optionPending } from './image-options.js';
 import { PREVIEW_BASE, attachPreview } from './preview-lightbox.js';
 import { creditFirstPayment } from './credit-first.js';
 import {findRuleTargetMismatches,imageRuleTargetSummary,nextCheckboxSelection,normalizeWarningTableSelection} from './rule-targets.js';
@@ -1261,7 +1261,7 @@ const imageOptionList=document.createElement('div');imageOptionList.className='i
 for(const option of basicImageOptions){
  const row=document.createElement('label');row.className='image-option-choice';row.dataset.imageOption=option.id;
  const input=document.createElement('input');input.type='checkbox';input.value=option.id;
- const text=document.createElement('span');text.textContent=`${option.label}（月額＋${option.yen.toLocaleString('ja-JP')}円）`;
+ const text=document.createElement('span');text.textContent=optionPending(option.id)?`${option.label}（準備中）`:`${option.label}（月額＋${option.yen.toLocaleString('ja-JP')}円）`;if(optionPending(option.id)){input.disabled=true;row.classList.add('is-pending');}
  const reason=document.createElement('small');reason.className='image-option-reason';
  row.append(input,text,reason);imageOptionList.append(row);imageOptionInputs.set(option.id,{input,row,reason});
 }
