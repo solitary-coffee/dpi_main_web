@@ -1,4 +1,4 @@
-import { flagOpen } from './release.js';
+import { flagOpen, releaseOpen } from './release.js';
 import { refreshSupporterSnapshotSafely } from './supporter-snapshot.js';
 import { getCustomPlan,customLocked,customPublic,enrichCustomSubscriptions,syncCustomWithStripe } from './supporter-custom.js';
 import { currentCustomChange,getCustomChange,commitCustomChange } from './supporter-custom-change.js';
@@ -1242,6 +1242,7 @@ export async function subscriptionSummariesByCustomer(env,customers){
 }
 // 段階公開の人数の上限（SUPPORTER_SUBSCRIBER_LIMIT。未設定・0 は上限なし）。既に契約がある人の変更・解約には関係しない。
 async function subscriberLimitReached(env){
+ if(releaseOpen(env))return false;   // 正式リリースでは人数の上限なし
  const limit=Number(env.SUPPORTER_SUBSCRIBER_LIMIT);
  if(!Number.isInteger(limit)||limit<1)return false;
  const customers=new Set();

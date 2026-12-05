@@ -1035,6 +1035,7 @@ async function checkIntakePaused() {
    if(ultra)document.getElementById('ultra-soon')?.remove();
    if(ultra&&!PLAN_OPTIONS.some(([id])=>id==='ultra')){PLAN_OPTIONS.push(['ultra','Ultra 月額1,980円']);const option=document.createElement('option');option.value='ultra';option.textContent='Ultra 月額1,980円';plan?.append(option);}
    applyImageOptionsGate(flags.imageOptions?.enabled===true);
+   if(flags.released===true)applyReleasedConsent();
    if(flags.customRequests?.enabled===true)for(const item of document.querySelectorAll('[data-feature-gate="customRequests"]'))item.hidden=false;
   }
  } catch { /* 案内を出せなくても、受付はサーバー側で止まっている。 */ }
@@ -1344,6 +1345,16 @@ const legalConsent=document.createElement('input');legalConsent.type='checkbox';
 const legalConsentText=document.createElement('span');legalConsentText.append('β版（正式リリース前）の提供であり、不具合や配信停止が起こる場合があります。原則として補填はありません。申込み内容を確認し、');
 for(const [label,href] of [['利用規約','/terms/terms.html'],['プライバシーポリシー','/terms/policy.html'],['特定商取引法に基づく表記','/terms/Specified.html']]){const link=document.createElement('a');link.textContent=label;link.href=href;link.target='_blank';link.rel='noopener noreferrer';legalConsentText.append(link,label==='特定商取引法に基づく表記'?'に同意します。':'、');}
 legalConsentLabel.append(legalConsent,legalConsentText);application.append(legalConsentLabel);
+// 正式リリース後：同意文からβ版の注意書きを外す（同意のチェックは残す）
+const BETA_SENTENCE='β版（正式リリース前）の提供であり、不具合や配信停止が起こる場合があります。原則として補填はありません。';
+function applyReleasedConsent(){
+ for(const label of [creditConsent,legalConsentLabel]){
+  label.classList.remove('pre-release-notice');
+  const first=label.querySelector('span')?.firstChild;
+  if(first&&first.nodeType===3&&first.textContent.startsWith(BETA_SENTENCE))first.textContent=first.textContent.slice(BETA_SENTENCE.length);
+  const br=label.querySelector('span>br');if(br&&label===creditConsent)br.remove();
+ }
+}
 legalConsent.addEventListener('change',updateCheckoutAvailability);
 
 topupButton.onclick=async()=>{
