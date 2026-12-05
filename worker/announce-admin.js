@@ -5,6 +5,7 @@ import { assertSameOrigin } from './reuse.js';
 import { AUDIENCE_FIELDS, RECIPIENT_KINDS, filterTargetsAdminSlot, selectRecipients, sendSummary, validateFilter } from './announce-audience.js';
 import { ADMIN_NOTICE_SLOT, channelWarnings } from './announce-warnings.js';
 import { OFFICIAL_ROLES, MAX_ROLES, TEMPLATES, buildPreview, fillTemplate } from './announce-content.js';
+import { sendDiscordApiMessage } from './newsletter.js';
 import { loadRecipients } from './announce-recipients.js';
 import { DELIVERY_CATALOG } from './delivery-catalog.js';
 import { IMAGE_RULE_TYPE_OPTIONS } from './supporter-image-rules.js';
@@ -46,7 +47,7 @@ export function announceConfig() {
         roles: Object.entries(OFFICIAL_ROLES).map(([id, label]) => ({ id, label })),
         maxRoles: MAX_ROLES,
         templates: Object.entries(TEMPLATES).map(([id, t]) => ({ id, label: t.label, subject: t.subject, fields: t.fields, suggestedRole: t.suggestedRole })),
-        note: '段階 2: 宛先の件数確認・警告・プレビューだけです。この画面からは送信されません。',
+        note: '宛先の件数確認・警告・プレビューと、管理者本人・試験用チャンネルへの試験送信だけです。利用者へは送信されません。',
     };
 }
 
@@ -80,11 +81,31 @@ export function previewReport(input) {
     return { success: true, missing: filled.missing, ...preview };
 }
 
+// 試験送信: 送り先は「ログインした管理者本人のメール」と「試験用チャンネル 1 つ（ANNOUNCE_TEST_CHANNEL_ID）」だけ。利用者へは送らない。
+export async function testSend(env, input, admin, deps = {}) {
+    const preview = previewReport(input);
+    const result = { success: true, mail: 'skipped', discord: 'skipped' };
+    if (preview.mail) {
+        const from = String(env.NOTICE_FROM_EMAIL || '').trim();
+        if (!env.NOTICE_EMAIL || !from || !admin?.email) throw fail(409, 'メールの試験送信は設定されていません。', 'mail_not_configured');
+        await env.NOTICE_EMAIL.send({ to: admin.email, from: { email: from, name: 'DPI-Bot' }, subject: `【試験】${preview.mail.subject}`, text: preview.mail.text, html: preview.mail.html, headers: { 'X-DPI-Mail-Type': 'announce-test' } });
+        result.mail = 'sent';
+    }
+    if (preview.discord) {
+        const channel = String(env.ANNOUNCE_TEST_CHANNEL_ID || '').trim();
+        if (!/^\d{17,20}$/.test(channel)) throw fail(409, 'Discord の試験用チャンネルが設定されていません。', 'discord_test_not_configured');
+        const payload = { ...preview.discord.payload, content: undefined, allowed_mentions: { parse: [] } };   // 試験ではメンションしない
+        await (deps.sendDiscord || sendDiscordApiMessage)(channel, payload, env);
+        result.discord = 'sent';
+    }
+    return result;
+}
+
 export async function handleAnnounceAdminRequest(request, env, deps = {}) {
     const url = new URL(request.url);
     if (!url.pathname.startsWith(PREFIX)) return null;
     try {
-        await (deps.authenticate || authenticateNewsletterAdmin)(request, env);
+        const admin = await (deps.authenticate || authenticateNewsletterAdmin)(request, env);
         const route = url.pathname.slice(PREFIX.length).replace(/\/+$/, '');
         if (route === 'config' && request.method === 'GET') return json(announceConfig());
         if (route === 'audience' && request.method === 'POST') {
@@ -94,6 +115,10 @@ export async function handleAnnounceAdminRequest(request, env, deps = {}) {
         if (route === 'preview' && request.method === 'POST') {
             assertSameOrigin(request);
             return json(previewReport(await readBody(request)));
+        }
+        if (route === 'test-send' && request.method === 'POST') {
+            assertSameOrigin(request);
+            return json(await testSend(env, await readBody(request), admin, deps));
         }
         throw fail(404, '指定された管理 API はありません。', 'not_found');
     } catch (error) {
