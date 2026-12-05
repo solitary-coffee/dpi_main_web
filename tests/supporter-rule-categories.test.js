@@ -30,3 +30,12 @@ test('準備中は選べず、今の画面に無い種類は出ない', () => {
  assert.ok(typeChoices('volcano', available).every(([, , disabled]) => disabled));     // 火山関連はすべて準備中
  assert.ok(typeChoices('volcano', available).every(([value]) => value.startsWith('pending:')));
 });
+
+test('公開後（サーバーが種類を返す）は、準備中だった項目が選べる項目に置き換わる', () => {
+ const available = [['hires-radar', '雨雲レーダー（高解像度版）'], ['thunder-radar', '雷レーダー'], ['amedas', 'アメダス'], ['typhoon', '台風の進路予想図']];
+ const choices = typeChoices('radar', available);
+ const open = choices.filter(c => !c[2]).map(c => c[0]);
+ assert.ok(['thunder-radar', 'amedas', 'typhoon'].every(v => open.includes(v)));
+ assert.equal(choices.some(([v]) => v === 'pending:thunder' || v === 'pending:amedas'), false);
+ assert.ok(choices.some(([v, , disabled]) => v === 'pending:himawari' && disabled));   // 返ってこない種類は準備中のまま
+});
