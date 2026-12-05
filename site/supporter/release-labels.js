@@ -5,6 +5,9 @@ try {
  const data = response.ok ? await response.json() : {};
  if (data.released === true) {
   for (const soon of document.querySelectorAll('.plan-soon')) soon.remove();
+  // β版（正式リリース前）の案内を外す
+  for (const el of document.querySelectorAll('aside.pre-release-notice, p.pre-release-notice')) el.remove();
+  for (const h1 of document.querySelectorAll('h1')) h1.textContent = h1.textContent.replace('（β版）', '');
   for (const th of document.querySelectorAll('th[scope="row"]')) {
    if (th.textContent.trim() !== '記録的短時間大雨情報（準備中）') continue;
    th.textContent = '記録的短時間大雨情報';
