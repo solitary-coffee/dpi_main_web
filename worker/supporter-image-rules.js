@@ -161,7 +161,7 @@ export function imageRulesV2Enabled(env) {
 }
 
 export function thunderRadarEnabled(env) {
- return String(env?.SUPPORTER_THUNDER_RADAR_ENABLED ?? '').trim().toLowerCase() === 'true';
+ return flagOpen(env, 'SUPPORTER_THUNDER_RADAR_ENABLED');
 }
 
 export function extraImageTypesEnabled(env) {

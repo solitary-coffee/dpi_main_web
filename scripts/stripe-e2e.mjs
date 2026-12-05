@@ -130,7 +130,7 @@ class World {
   world.mailTexts = [];
   world.adminMails = [];
   world.env = {SUPPORTER_BILLING_MODE: 'test', STRIPE_SECRET_KEY: KEY, STRIPE_WEBHOOK_SECRET: 'whsec_e2e', ...seedIds, STRIPE_PORTAL_CONFIG: portalId, SUPPORTER_PUBLIC_ORIGIN: 'https://dpi-bot.com',
-   SUPPORTER_PUBLIC_ENABLED: 'true', SUPPORTER_ULTRA_PUBLIC: 'true', SUPPORTER_IMAGE_OPTIONS_ENABLED: 'true', SUPPORTER_PENDING_OPTIONS_OPEN: 'true', REUSE_DB: world.db, NOTICE_FROM_EMAIL: 'notice@dpi-bot.com', CONTACT_TO_EMAIL: 'admin@example.com', NOTICE_EMAIL: {send: async mail => {
+   SUPPORTER_PUBLIC_ENABLED: 'true', SUPPORTER_ULTRA_PUBLIC: 'true', SUPPORTER_IMAGE_OPTIONS_ENABLED: 'true', REUSE_DB: world.db, NOTICE_FROM_EMAIL: 'notice@dpi-bot.com', CONTACT_TO_EMAIL: 'admin@example.com', NOTICE_EMAIL: {send: async mail => {
     const admin = mail.to === world.env.CONTACT_TO_EMAIL;
     if (admin) world.adminMails.push(mail.subject); else { world.mails.push(mail.subject); world.mailTexts.push(mail.text); assert.match(mail.html, />契約・支払い方法の管理<\/a>/); }
     if (notify) await sendOnce(admin ? 'admin' : 'mail', kindOf(mail.subject), '/__mail', testMail(admin ? '管理者向け' : 'ユーザー向け', mail.subject, admin ? '運営担当者に届く重要通知です。利用者には送られません。' : '有料プランの利用者に届くメールです。', mail.text, mail.headers, mail.html));

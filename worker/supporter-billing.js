@@ -1,9 +1,9 @@
-import { flagOpen, pendingOptionOpen } from './release.js';
+import { flagOpen } from './release.js';
 import { refreshSupporterSnapshotSafely } from './supporter-snapshot.js';
 import { getCustomPlan,customLocked,customPublic,enrichCustomSubscriptions,syncCustomWithStripe } from './supporter-custom.js';
 import { currentCustomChange,getCustomChange,commitCustomChange } from './supporter-custom-change.js';
 import { PLAN_FEATURES } from '../site/supporter/plan-features.js';
-import { IMAGE_OPTIONS, imageOptionsMonthly, optionNeeded, optionPending } from '../site/supporter/image-options.js';
+import { IMAGE_OPTIONS, imageOptionsMonthly, optionNeeded } from '../site/supporter/image-options.js';
 import { flushNotices, jstDate, memberLabel, noticeCounts, queueMembershipNotice, queueNotice, retryAdminNotices, suspendedCustomers, yen } from './supporter-ops-notice.js';
 import { reconcileSupporterRolesSafely } from './supporter-roles.js';
 import { mailSignatureText } from './mail-signature.js';
@@ -677,7 +677,7 @@ function normalizeImageOptions(value,definition,env){
  const known=new Set(IMAGE_OPTIONS.map(option=>option.id));
  if(ids.some(id=>!known.has(id))||new Set(ids).size!==ids.length)fail('画像配信の追加オプションが不正です。');
  if(ids.length&&!imageOptionsEnabled(env))fail('画像配信の追加オプションは現在申し込めません。',503);
- if(ids.some(id=>optionPending(id)&&!pendingOptionOpen(env,id)))fail('準備中の画像は現在申し込めません。',503);
+ if(ids.includes('thunder-radar')&&!flagOpen(env,'SUPPORTER_THUNDER_RADAR_ENABLED'))fail('雷レーダーの追加オプションは現在申し込めません。',503);
  for(const id of ids){
   const option=IMAGE_OPTIONS.find(item=>item.id===id);
   assertImageOptionNeeded(definition,option);
