@@ -1,3 +1,4 @@
+import { releaseOpen } from './release.js';
 import { fetchGuildChannels, readJson } from './reuse.js';
 
 const response = (data, status = 200) => Response.json(data, {
@@ -76,10 +77,10 @@ export async function handleSupporterFreeApi(request, env, session, uid, access 
  const writable=typeof access.canEdit==='function'?await access.canEdit():false;
  if(!writable)return response({message:'無料版の登録の編集は、Basic 以上の有料プランで利用できます（いまは閲覧のみです）。'},403);
  const expectedTime=input.expectedTime ?? null;
- if(path.endsWith('/remove'))return callFreeRules(env,{action:'delete',actorId:uid,guildId,channelId,expectedTime,canWrite:true,developer:access.developer===true});
+ if(path.endsWith('/remove'))return callFreeRules(env,{action:'delete',actorId:uid,guildId,channelId,expectedTime,canWrite:true,releaseOpen:releaseOpen(env),developer:access.developer===true});
  if(!['register','update'].includes(input.mode))return response({message:'保存方法の指定が正しくありません。'},400);
  if(!Array.isArray(input.items)||input.items.some(item=>typeof item!=='string'||!item.trim()))return response({message:'配信項目の指定が正しくありません。'},400);
  const items=[...new Set(input.items.map(item=>item.trim()))];
  if(!items.length)return response({message:'配信項目を1つ以上選択してください。'},400);
- return callFreeRules(env,{action:input.mode,actorId:uid,guildId,channelId,items,expectedTime,canWrite:true,developer:access.developer===true});
+ return callFreeRules(env,{action:input.mode,actorId:uid,guildId,channelId,items,expectedTime,canWrite:true,releaseOpen:releaseOpen(env),developer:access.developer===true});
 }

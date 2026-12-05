@@ -1,3 +1,4 @@
+import { flagOpen } from './release.js';
 import { refreshSupporterSnapshotSafely } from './supporter-snapshot.js';
 import { getCustomPlan,customLocked,customPublic,enrichCustomSubscriptions,syncCustomWithStripe } from './supporter-custom.js';
 import { currentCustomChange,getCustomChange,commitCustomChange } from './supporter-custom-change.js';
@@ -59,7 +60,7 @@ export const PLAN_CATALOG=Object.freeze({
 });
 // Stripe・DB・既存画面の整数前提を保つため従来の数値も残し、専用フラグで上限検査を無効化する。
 export const ULTRA_PLAN=Object.freeze({id:'ultra',name:'Ultra',yen:1980,channels:40,servers:20,rules:60,unlimitedChannels:true,unlimitedRules:true,complexConditions:true,multiDestination:true,priceEnv:'STRIPE_PRICE_ULTRA',features:PLAN_FEATURES.ultra});
-export function ultraPublic(env){return clean(env?.SUPPORTER_ULTRA_PUBLIC).toLowerCase()==='true';}
+export function ultraPublic(env){return flagOpen(env,'SUPPORTER_ULTRA_PUBLIC');}
 function availablePlan(env,plan){return PLAN_CATALOG[plan]||(plan==='ultra'&&ultraPublic(env)?ULTRA_PLAN:null);}
 // 契約（初回・カスタム）の都度払い。請求書が作られないため、明細と返金ではこの Checkout を直接調べる。
 const SUBSCRIBER_LIMIT_MESSAGE='現在の受付人数の上限に達しているため、新しいお申込みを受け付けていません。受付の再開をお待ちください。';
@@ -72,7 +73,7 @@ export function publicPlans(env={}){return [...Object.values(PLAN_CATALOG),...(u
 function planDefinition(env,plan){const value=availablePlan(env,plan);if(!value)fail('プランまたは追加オプション数が不正です。');return value;}
 function planPrice(env,plan){const definition=planDefinition(env,plan);const price=env[definition.priceEnv];if(!price)fail(`${definition.name}プランの決済設定が完了していません。`,503);return price;}
 export function billingReady(env){return billingMode(env)!=='' && !!env.STRIPE_WEBHOOK_SECRET && !!env.STRIPE_PRICE_SUPPORTER && !!env.STRIPE_PRICE_PLUS && !!env.STRIPE_PRICE_PRO && !!env.STRIPE_PRICE_ADDON && !!env.STRIPE_PORTAL_CONFIG && (!ultraPublic(env)||!!env.STRIPE_PRICE_ULTRA);}
-export function imageOptionsEnabled(env){return clean(env?.SUPPORTER_IMAGE_OPTIONS_ENABLED).toLowerCase()==='true'&&!!env?.STRIPE_PRICE_IMAGE_OPTION;}
+export function imageOptionsEnabled(env){return flagOpen(env,'SUPPORTER_IMAGE_OPTIONS_ENABLED')&&!!env?.STRIPE_PRICE_IMAGE_OPTION;}
 export async function stripe(env,path,params,key,method=params?'POST':'GET'){
  if(!billingReady(env)) fail('決済設定が完了していません。',503);
  const headers={Authorization:`Bearer ${env.STRIPE_SECRET_KEY}`,'Stripe-Version':'2026-09-30.endive'};
@@ -676,7 +677,7 @@ function normalizeImageOptions(value,definition,env){
  const known=new Set(IMAGE_OPTIONS.map(option=>option.id));
  if(ids.some(id=>!known.has(id))||new Set(ids).size!==ids.length)fail('画像配信の追加オプションが不正です。');
  if(ids.length&&!imageOptionsEnabled(env))fail('画像配信の追加オプションは現在申し込めません。',503);
- if(ids.includes('thunder-radar')&&clean(env?.SUPPORTER_THUNDER_RADAR_ENABLED).toLowerCase()!=='true')fail('雷レーダーの追加オプションは現在申し込めません。',503);
+ if(ids.includes('thunder-radar')&&!flagOpen(env,'SUPPORTER_THUNDER_RADAR_ENABLED'))fail('雷レーダーの追加オプションは現在申し込めません。',503);
  for(const id of ids){
   const option=IMAGE_OPTIONS.find(item=>item.id===id);
   assertImageOptionNeeded(definition,option);
