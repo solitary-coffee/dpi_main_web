@@ -3,6 +3,7 @@
 // The home server (dpi_code Di/supporter_image_rules.py) re-validates every field and re-checks
 // the paid options against `features` (sorted feature names of the owner, see plan-features.js)
 // or, on an older home server, against `tier`; these definitions must stay in sync with it.
+import { flagOpen } from './release.js';
 import { PREFECTURES } from './supporter-geo.js';
 import { hasFeature, imageTypeAllowed, featureList } from '../site/supporter/plan-features.js';
 
@@ -160,11 +161,11 @@ export function imageRulesV2Enabled(env) {
 }
 
 export function thunderRadarEnabled(env) {
- return clean(env?.SUPPORTER_THUNDER_RADAR_ENABLED).toLowerCase() === 'true';
+ return flagOpen(env, 'SUPPORTER_THUNDER_RADAR_ENABLED');
 }
 
 export function extraImageTypesEnabled(env) {
- return clean(env?.SUPPORTER_IMAGE_OPTIONS_ENABLED).toLowerCase() === 'true';
+ return flagOpen(env, 'SUPPORTER_IMAGE_OPTIONS_ENABLED');
 }
 
 export function isImageRuleType(type) {

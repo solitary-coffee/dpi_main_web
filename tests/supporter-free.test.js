@@ -96,7 +96,7 @@ test('有料画面の無料版リンクは既定で非表示で、いまは開�
 
 test('ダッシュボードは、一般ユーザーには見せない（開発者以外は404。FREE_DASHBOARD_PUBLIC=1 で公開）',async()=>{
  const worker=await readFile(new URL('../worker/supporter.js',import.meta.url),'utf8');
- assert.match(worker,/const developer=isSupporterDeveloper\(env,uid\);\s*if\(!developer&&String\(env\.FREE_DASHBOARD_PUBLIC\|\|''\)!=='1'\)return notFound\(\);/u);
+ assert.match(worker,/const developer=isSupporterDeveloper\(env,uid\);\s*if\(!developer&&!\(releaseOpen\(env\)\|\|String\(env\.FREE_DASHBOARD_PUBLIC\|\|''\)==='1'\)\)return notFound\(\);/u);
 });
 
 test('サーバー単位の一覧は、管理権限のあるサーバーだけLambdaへ渡す',async t=>{

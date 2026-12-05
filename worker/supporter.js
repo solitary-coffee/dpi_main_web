@@ -1,3 +1,4 @@
+import { releaseOpen } from './release.js';
 import { requireSession, assertCsrf, assertSameOrigin, readJson, fetchGuildChannels } from './reuse.js';
 import { authenticateNewsletterAdmin } from './access.js';
 import { adminBillingAction, adminDisciplinaryBillingAction, billingAction, billingReady, createBillingCustomer, creditsByCustomer, customerSubscriptionSummaries, grantCreditOnce, expireSupporterPendingCheckouts, imageOptionsEnabled, publicPlans, reconcilePaidCheckoutSubscription, sendSupporterDisciplinaryNotification, subscriptionSummariesByCustomer, createCustomCheckout, expireCustomCheckout, cancelCustomSubscription,verifiedCustomSubscription,createCustomDifferenceCheckout,settleCustomPriceChange,recoverCustomPriceChanges } from './supporter-billing.js';
@@ -1273,7 +1274,7 @@ export async function handleSupporterRequest(request, env, ctx) {
    // いまは開発者だけ（一般ユーザーには見せない）。env FREE_DASHBOARD_PUBLIC=1 にすると、ログインした人は閲覧でき、
    // 編集は Basic 以上の有料プラン（開発者は常に可）
    const developer=isSupporterDeveloper(env,uid);
-   if(!developer&&String(env.FREE_DASHBOARD_PUBLIC||'')!=='1')return notFound();
+   if(!developer&&!(releaseOpen(env)||String(env.FREE_DASHBOARD_PUBLIC||'')==='1'))return notFound();
    return await handleSupporterFreeApi(request,env,session,uid,{
     developer,
     hint:async()=>developer||Boolean((await db.prepare('SELECT customer_id FROM supporter_billing WHERE discord_user_id=?').bind(uid).first())?.customer_id),
