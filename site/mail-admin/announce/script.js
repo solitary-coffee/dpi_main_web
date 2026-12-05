@@ -165,7 +165,7 @@ async function checkAudience() {
 async function checkPreview() {
     status('プレビューを作っています…');
     try {
-        const result = await call('preview', { template: $('template').value, values: templateValues(), subject: $('subject').value.trim(), roles: selectedRoles(), send: sendOptions() });
+        const result = await call('preview', { template: $('template').value, values: templateValues(), subject: $('subject').value.trim(), imageUrl: $('image-url').value.trim(), imageAlt: $('image-alt').value.trim(), roles: selectedRoles(), send: sendOptions() });
         renderMail(result.mail);
         renderDiscord(result.discord?.view);
         status(result.missing.length ? `未入力の欄があります: ${result.missing.join('、')}` : 'プレビューを更新しました（送信はしていません）。');
@@ -200,3 +200,10 @@ async function init() {
     } catch (error) { status('読み込めませんでした: ' + error.message, true); }
 }
 init();
+
+// 共通の管理メニュー（スマートフォン幅の開閉）
+{
+    const toggle = $('menu-toggle-btn'); const side = document.querySelector('.sidebar'); const overlay = document.querySelector('.overlay');
+    const flip = () => { side?.classList.toggle('open'); overlay?.classList.toggle('open'); };
+    toggle?.addEventListener('click', flip); overlay?.addEventListener('click', flip);
+}
