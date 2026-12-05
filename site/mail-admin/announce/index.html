@@ -12,7 +12,7 @@
 <main class="announce">
     <header>
         <h1>統合お知らせ</h1>
-        <p class="lead">メール・Discord・有料プランの連絡先・公式サーバーへのお知らせを、宛先の条件で一括管理します。<strong>この画面からは送信されません</strong>（宛先の件数確認・警告・プレビューだけ）。</p>
+        <p class="lead">メール・Discord・有料プランの連絡先・公式サーバーへのお知らせを、宛先の条件で一括管理します。<strong>利用者へは送信されません</strong>（宛先の件数確認・警告・プレビューと、自分のメール・試験チャンネルへの試験送信だけ）。</p>
         <p><a href="../">お知らせ一括配信管理（従来の画面）へ</a> / <a href="/site/admin-center/">統合管理センター</a></p>
     </header>
     <p id="status" role="status" class="status">読み込み中…</p>
@@ -46,6 +46,7 @@
         <div class="buttons">
             <button type="button" id="check-audience">宛先を確認する</button>
             <button type="button" id="check-preview" class="secondary">プレビューを見る</button>
+            <button type="button" id="test-send" class="secondary">試験送信（自分のメール・試験チャンネルだけ）</button>
             <button type="button" id="send-button" disabled title="段階 3 で有効になります">送信（まだ使えません）</button>
         </div>
         <div id="warnings" role="alert"></div>

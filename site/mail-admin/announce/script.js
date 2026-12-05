@@ -172,6 +172,18 @@ async function checkPreview() {
     } catch (error) { status(error.message, true); }
 }
 
+async function testSend() {
+    if (!window.confirm('あなた本人のメールと、試験用チャンネルだけに試験送信します。利用者には送られません。よろしいですか？')) return;
+    $('test-send').disabled = true;
+    status('試験送信しています…');
+    try {
+        const r = await call('test-send', { template: $('template').value, values: templateValues(), subject: $('subject').value.trim(), roles: selectedRoles(), send: sendOptions() });
+        const label = (v) => (v === 'sent' ? '送信しました' : '送っていません');
+        status(`試験送信: メール ${label(r.mail)} / Discord ${label(r.discord)}（利用者には送っていません）。`);
+    } catch (error) { status(error.message, true); }
+    $('test-send').disabled = false;
+}
+
 async function init() {
     try {
         config = await call('config');
@@ -182,6 +194,7 @@ async function init() {
         $('add-group').addEventListener('click', addGroup);
         $('check-audience').addEventListener('click', checkAudience);
         $('check-preview').addEventListener('click', checkPreview);
+        $('test-send').addEventListener('click', testSend);
         addGroup();
         status(config.note);
     } catch (error) { status('読み込めませんでした: ' + error.message, true); }
