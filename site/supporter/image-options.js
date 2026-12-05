@@ -15,6 +15,10 @@ export const IMAGE_OPTIONS = Object.freeze([
  Object.freeze({id:'record-heavy-rain',label:'記録的短時間大雨情報の図',yen:200,features:Object.freeze(['recordHeavyRain'])}),
 ]);
 
+// 準備中の画像（プラン比較表の「準備中」と同じ）。正式リリースでは申し込めない。
+export const PENDING_OPTION_IDS=Object.freeze(['thunder-radar','upcoming-rain','himawari','weather-distribution','amedas','volcano','typhoon','record-heavy-rain']);
+export const optionPending=id=>PENDING_OPTION_IDS.includes(id);
+
 const OPTION_BY_ID = new Map(IMAGE_OPTIONS.map(option => [option.id, option]));
 
 export function imageOptionsMonthly(ids) {

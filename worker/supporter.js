@@ -1,4 +1,4 @@
-import { releaseOpen } from './release.js';
+import { releaseOpen, pendingOptionOpen } from './release.js';
 import { requireSession, assertCsrf, assertSameOrigin, readJson, fetchGuildChannels } from './reuse.js';
 import { authenticateNewsletterAdmin } from './access.js';
 import { adminBillingAction, adminDisciplinaryBillingAction, billingAction, billingReady, createBillingCustomer, creditsByCustomer, customerSubscriptionSummaries, grantCreditOnce, expireSupporterPendingCheckouts, imageOptionsEnabled, publicPlans, reconcilePaidCheckoutSubscription, sendSupporterDisciplinaryNotification, subscriptionSummariesByCustomer, createCustomCheckout, expireCustomCheckout, cancelCustomSubscription,verifiedCustomSubscription,createCustomDifferenceCheckout,settleCustomPriceChange,recoverCustomPriceChanges } from './supporter-billing.js';
@@ -9,7 +9,7 @@ import { reconcileSupporterRolesSafely } from './supporter-roles.js';
 import { PREFECTURES, loadSupporterAreaCatalogue, geographicEntitlements, normalizeGeographicRule } from './supporter-geo.js';
 import { allowedVariables, validateTemplate } from '../site/supporter/message-template.js';
 import { PLAN_FEATURES, planFeatures } from '../site/supporter/plan-features.js';
-import { IMAGE_OPTIONS, optionNeeded } from '../site/supporter/image-options.js';
+import { IMAGE_OPTIONS, optionNeeded, optionPending } from '../site/supporter/image-options.js';
 import { billingMode, recoverCheckoutState, releaseDisputeHolds } from './supporter-billing.js';
 import { basicCredentialsValid, reviewAccessConfigured, reviewChallenge, reviewCookie, reviewCookieValid } from './supporter-review.js';
 import { imageRulesEnabled, imageRulesV2Enabled, thunderRadarEnabled, extraImageTypesEnabled, isImageRuleType, isImageRuleV2Type, imageRuleOptions, savedTsunamiOutputs, savedRadarContents, savedRadarMinutes, radarIntervalText, HIRES_RADAR_CONTENTS, TSUNAMI_MAP_OUTPUTS, WARNING_TABLE_KINDS, WARNING_TABLE_DELIVER_ON, normalizeImageRuleFields, loadEarthquakeMunicipalities, IMAGE_RULE_TYPE_OPTIONS, HIRES_RADAR_CONDITIONS, WEATHER_MAP_PRODUCTS, WEATHER_MAP_SEVERITIES, EARTHQUAKE_MAP_PRODUCTS, EARTHQUAKE_MAP_INTENSITIES } from './supporter-image-rules.js';
@@ -827,7 +827,7 @@ export async function assertSupporterRate(env, key) {
 }
 function supporterPlansResponse(env) {
  const enabled=imageOptionsEnabled(env);
- const items=IMAGE_OPTIONS.filter(option=>optionNeeded(PLAN_FEATURES.supporter,option)).map(option=>({...option,enabled:enabled&&(option.id!=='thunder-radar'||thunderRadarEnabled(env))}));
+ const items=IMAGE_OPTIONS.filter(option=>optionNeeded(PLAN_FEATURES.supporter,option)).map(option=>({...option,enabled:enabled&&(!optionPending(option.id)||pendingOptionOpen(env,option.id))}));
  return {mode:billingMode(env), billingEnabled:billingReady(env), intakePaused:supporterIntakePaused(env), previewOpen:supporterPreviewOpen(env)&&!supporterPublicEnabled(env), deliveryEnabled:supporterPublicEnabled(env)&&billingReady(env), customRequests:{enabled:customRequestsEnabled(env)}, thunderRadar:thunderRadarEnabled(env), plans:publicPlans(env), imageOptions:{enabled,items}, addons:{channel:{yen:200,channels:3},server:{yen:200,servers:2},rule:{yen:200,rules:3},prorated:false},billingDay:26};
 }
 export function supporterTestUserAllowed(env, discordUserId) {
