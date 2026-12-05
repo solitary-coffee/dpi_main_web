@@ -10,13 +10,15 @@
 // 条件に negate:true を付けると「含まない」（例: 無料配信枠のチャンネルは送らない = kind が free_channel を含まない）。
 // 受け手（recipient）の形:
 //   { id, kind: 'paid_user'|'custom_user'|'free_channel'|'official_channel', plan, deliveryTypes:[], imageKinds:[],
-//     guildId, channelId, slot, mailSubscribed, hasEmail }
+//     guildId, channelId, slots:[], mailSubscribed, hasEmail }
 
 export const RECIPIENT_KINDS = Object.freeze({
     paid_user: '有料プランの利用者',
     custom_user: 'カスタムプランの利用者',
     free_channel: '無料配信枠のチャンネル',
     official_channel: '公式サーバーのお知らせチャンネル',
+    reuse_user: '許可済み二次利用者（メール）',
+    subscriber: 'お知らせメールの購読者',
 });
 
 // field → { label, list: 受け手の値が配列か, allowed: 許す値（null なら自由）}
@@ -27,7 +29,7 @@ export const AUDIENCE_FIELDS = Object.freeze({
     deliveryType: { label: '配信の種類', list: true, allowed: null, recipientKey: 'deliveryTypes' },
     imageKind: { label: '画像の種類', list: true, allowed: null, recipientKey: 'imageKinds' },
     guildId: { label: 'サーバー', list: false, allowed: null },
-    slot: { label: '配信枠', list: false, allowed: null },
+    slot: { label: '配信枠', list: true, allowed: null, recipientKey: 'slots' },
     mailSubscribed: { label: 'お知らせメールの購読', list: false, allowed: ['true', 'false'] },
     hasEmail: { label: 'メールアドレスの有無', list: false, allowed: ['true', 'false'] },
 });
@@ -114,7 +116,7 @@ export function selectRecipients(filterInput, recipients, { sampleSize = 5 } = {
         filter: checked.filter,
         count: selected.length,
         byKind,
-        sample: selected.slice(0, sampleSize).map((r) => ({ kind: r.kind, plan: r.plan || '', slot: r.slot || '', guildId: r.guildId || '' })),
+        sample: selected.slice(0, sampleSize).map((r) => ({ kind: r.kind, plan: r.plan || '', slot: (r.slots || [])[0] || '', guildId: r.guildId || '' })),
         recipients: selected,
     };
 }
@@ -145,4 +147,14 @@ export function sendSummary(recipients, send = { mail: true, discord: true }) {
         recipients: list.length,
         byKind,
     };
+}
+
+// 「管理者お知らせ」の配信枠を指定した送信か。この場合の無料配信枠チャンネルは、通常のお知らせの経路なので警告しない。
+// 条件: 最上位が and なら「含む指定の配信枠条件を持つ and グループが 1 つある」、or なら「すべてのグループにある」。
+export function filterTargetsAdminSlot(filter, adminSlot) {
+    const groups = filter?.groups || [];
+    if (!groups.length) return false;
+    const hasSlot = (group) => group.conditions.some((c) => c.field === 'slot' && !c.negate && c.values.includes(adminSlot));
+    if (filter.op === 'or') return groups.every((g) => g.op === 'and' && hasSlot(g));
+    return groups.some((g) => g.op === 'and' && hasSlot(g));
 }

@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex,nofollow">
+    <title>統合お知らせ - DPI-Bot</title>
+    <link rel="icon" href="../../../img/dpi.png" type="image/png">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main class="announce">
+    <header>
+        <h1>統合お知らせ</h1>
+        <p class="lead">メール・Discord・有料プランの連絡先・公式サーバーへのお知らせを、宛先の条件で一括管理します。<strong>この画面からは送信されません</strong>（宛先の件数確認・警告・プレビューだけ）。</p>
+        <p><a href="../">お知らせ一括配信管理（従来の画面）へ</a> / <a href="/site/admin-center/">統合管理センター</a></p>
+    </header>
+    <p id="status" role="status" class="status">読み込み中…</p>
+
+    <section aria-labelledby="h-content">
+        <h2 id="h-content">1. 文面</h2>
+        <div class="row">
+            <label>テンプレート<select id="template"></select></label>
+            <label>件名（空欄ならテンプレートのまま）<input id="subject" type="text" maxlength="200"></label>
+        </div>
+        <div id="template-fields" class="grid"></div>
+    </section>
+
+    <section aria-labelledby="h-send">
+        <h2 id="h-send">2. 送信手段</h2>
+        <label class="check"><input id="send-mail" type="checkbox" checked> メールを送る</label>
+        <label class="check"><input id="send-discord" type="checkbox" checked> Discord（embed）を送る</label>
+        <fieldset id="roles-box"><legend>公式サーバーのお知らせで付けるロール（複数可）</legend><div id="roles"></div></fieldset>
+    </section>
+
+    <section aria-labelledby="h-filter">
+        <h2 id="h-filter">3. 宛先の条件</h2>
+        <p class="hint">グループの中の条件を and（すべて）か or（どれか）で組み合わせ、グループ同士も and / or で結べます。「含まない」で除外もできます。</p>
+        <label class="inline">グループ同士: <select id="top-op"><option value="and">and（すべてのグループに合う）</option><option value="or">or（どれかのグループに合う）</option></select></label>
+        <div id="groups"></div>
+        <button type="button" id="add-group" class="secondary">グループを追加</button>
+    </section>
+
+    <section aria-labelledby="h-result">
+        <h2 id="h-result">4. 確認</h2>
+        <div class="buttons">
+            <button type="button" id="check-audience">宛先を確認する</button>
+            <button type="button" id="check-preview" class="secondary">プレビューを見る</button>
+            <button type="button" id="send-button" disabled title="段階 3 で有効になります">送信（まだ使えません）</button>
+        </div>
+        <div id="warnings" role="alert"></div>
+        <div id="summary"></div>
+        <div id="notes" class="hint"></div>
+    </section>
+
+    <section aria-labelledby="h-preview">
+        <h2 id="h-preview">5. プレビュー</h2>
+        <div class="previews">
+            <div><h3>メール</h3><div id="mail-subject" class="mail-subject"></div><iframe id="mail-frame" title="メールのプレビュー" sandbox="" class="mail-frame"></iframe></div>
+            <div><h3>Discord</h3><div id="discord-view" class="discord"></div></div>
+        </div>
+    </section>
+</main>
+<script src="script.js" type="module"></script>
+</body>
+</html>

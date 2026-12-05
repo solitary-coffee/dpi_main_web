@@ -1197,7 +1197,7 @@ function discordFailureReasonLabel(reason) {
     return reason;
 }
 
-async function loadAwsDiscordDirectory(env) {
+export async function loadAwsDiscordDirectory(env) {
     const endpoint = cleanConfigValue(env.AWS_CHANNEL_DIRECTORY_URL);
     const token = cleanConfigValue(env.AWS_CHANNEL_DIRECTORY_TOKEN);
     if (!endpoint || !token) return { configured: false, available: false, items: [], webhookCount: 0, message: 'AWS配信先ディレクトリが未設定です。' };
@@ -2146,7 +2146,7 @@ function validateDiscordImage(file) {
     return { name, type, bytes: file.bytes };
 }
 
-function applicationChannelTargets(row) {
+export function applicationChannelTargets(row) {
     const fallbackTypes = parseStringArray(row.delivery_types);
     const mappings = parseObjectArray(row.channel_mappings);
     const source = mappings.length ? mappings : [{

@@ -5,12 +5,12 @@ import {channelWarnings,warningKind,ADMIN_NOTICE_SLOT} from '../worker/announce-
 import {TEMPLATES,fillTemplate,normalizeRoles,toDiscordPayload,toMail,markdownToHtml,OFFICIAL_ROLES} from '../worker/announce-content.js';
 
 const R=[
- {id:'a',kind:'paid_user',plan:'pro',deliveryTypes:['eew','quake'],imageKinds:['eew_warning','quake_map'],guildId:'1',slot:''},
+ {id:'a',kind:'paid_user',plan:'pro',deliveryTypes:['eew','quake'],imageKinds:['eew_warning','quake_map'],guildId:'1'},
  {id:'b',kind:'paid_user',plan:'supporter',deliveryTypes:['quake'],imageKinds:['quake_map'],guildId:'2'},
  {id:'c',kind:'paid_user',plan:'ultra',deliveryTypes:['eew'],imageKinds:['eew_warning'],guildId:'3'},
  {id:'d',kind:'custom_user',plan:'custom',deliveryTypes:['eew'],imageKinds:[],guildId:'4'},
- {id:'e',kind:'free_channel',slot:'地震情報',deliveryTypes:['quake'],guildId:'5'},
- {id:'f',kind:'free_channel',slot:ADMIN_NOTICE_SLOT,guildId:'6'},
+ {id:'e',kind:'free_channel',slots:['地震情報'],deliveryTypes:['quake'],guildId:'5'},
+ {id:'f',kind:'free_channel',slots:[ADMIN_NOTICE_SLOT],guildId:'6'},
  {id:'g',kind:'official_channel',guildId:'7'},
 ];
 const ids=(filter)=>selectRecipients(filter,R).recipients.map(r=>r.id);
@@ -149,4 +149,18 @@ test('プレビュー: メールと Discord を別々に出し、送らない側
  assert.equal(buildPreview(c,{send:{mail:false,discord:true}}).mail,undefined);
  assert.equal(buildPreview(c,{send:{mail:true,discord:false}}).discord,undefined);
  assert.equal(buildPreview(c,{roles:Array.from({length:11},(_,i)=>'1000000000000000'+String(i).padStart(2,'0'))}).ok,false);
+});
+
+import {filterTargetsAdminSlot} from '../worker/announce-audience.js';
+test('管理者お知らせ枠を指定した送信では、その枠を持つ無料配信枠チャンネルを警告しない',()=>{
+ const both={id:'x',kind:'free_channel',slots:['地震情報',ADMIN_NOTICE_SLOT]};
+ assert.equal(warningKind(both),'free_channel');
+ assert.equal(warningKind(both,{viaAdminSlot:true}),null);
+ assert.equal(warningKind({id:'y',kind:'free_channel',slots:['地震情報']},{viaAdminSlot:true}),'free_channel');
+ const via=validateFilter({op:'and',groups:[{op:'and',conditions:[{field:'slot',values:[ADMIN_NOTICE_SLOT]}]}]}).filter;
+ assert.equal(filterTargetsAdminSlot(via,ADMIN_NOTICE_SLOT),true);
+ const not=validateFilter({op:'and',groups:[{op:'and',conditions:[{field:'slot',values:[ADMIN_NOTICE_SLOT],negate:true}]}]}).filter;
+ assert.equal(filterTargetsAdminSlot(not,ADMIN_NOTICE_SLOT),false);
+ const orMixed=validateFilter({op:'or',groups:[{op:'and',conditions:[{field:'slot',values:[ADMIN_NOTICE_SLOT]}]},{op:'and',conditions:[{field:'kind',values:['free_channel']}]}]}).filter;
+ assert.equal(filterTargetsAdminSlot(orMixed,ADMIN_NOTICE_SLOT),false);
 });

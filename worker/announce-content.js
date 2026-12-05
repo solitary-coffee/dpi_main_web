@@ -202,7 +202,7 @@ export function buildPreview(content, { roles = [], send = { mail: true, discord
     const preview = { ok: true, send: { mail: send.mail !== false, discord: send.discord !== false } };
     if (preview.send.mail) {
         const mail = toMail(content);
-        preview.mail = { ...mail, htmlDocument: `<!doctype html><html lang="ja"><head><meta charset="utf-8"></head><body style="font-family:sans-serif;max-width:640px;margin:0 auto;padding:16px">${mail.html}</body></html>` };
+        preview.mail = { ...mail, htmlDocument: `<!doctype html><html lang="ja"><head><meta charset="utf-8"></head><body>${mail.html}</body></html>` };
     }
     if (preview.send.discord) {
         const discord = toDiscordPayload(content, { roles });
