@@ -1451,9 +1451,9 @@ function renderInvoices(invoices){
 
 function highlightCurrentPlans(subscriptions=[],customPlan=null){
  const allowed=new Set(['active','trialing','past_due','unpaid','paused']);
- const current=subscriptions.filter(item=>item.recognizedPlan!==false&&allowed.has(item.status)&&['supporter','plus','pro','custom'].includes(item.planId));
+ const current=subscriptions.filter(item=>item.recognizedPlan!==false&&allowed.has(item.status)&&['supporter','plus','pro','ultra','custom'].includes(item.planId));
  const ids=new Set(current.map(item=>item.planId));
- const names={supporter:'Basic',plus:'Plus',pro:'Pro',custom:'カスタム'};
+ const names={supporter:'Basic',plus:'Plus',pro:'Pro',ultra:'Ultra',custom:'カスタム'};
  for(const card of document.querySelectorAll('.plans [data-plan]')){
   const isCurrent=ids.has(card.dataset.plan);
   card.classList.toggle('is-current-plan',isCurrent);
