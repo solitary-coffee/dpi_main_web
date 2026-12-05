@@ -4,6 +4,7 @@ import { handleSupporterRequest } from './supporter.js';
 import { billingWebhook, resolveBillingEnv, runSupporterBillingSchedule } from './supporter-billing.js';
 import { isPrivateAssetPath } from './private-assets.js';
 import { handleNewsletterQueue, handleNewsletterRequest } from './newsletter.js';
+import { handleAnnounceAdminRequest } from './announce-admin.js';
 import { blockResponseForRequest } from './ip-block.js';
 import { handleIpAdminRequest } from './ip-admin.js';
 import { handleReuseRequest } from './reuse.js';
@@ -89,6 +90,9 @@ const application = {
 
         const channelDirectoryResponse = await handleChannelDirectoryRequest(request, env);
         if (channelDirectoryResponse) return channelDirectoryResponse;
+
+        const announceResponse = await handleAnnounceAdminRequest(request, env);
+        if (announceResponse) return announceResponse;
 
         const newsletterResponse = await handleNewsletterRequest(request, env, ctx);
         if (newsletterResponse) return newsletterResponse;

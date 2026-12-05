@@ -12,18 +12,21 @@ const KIND_MESSAGES = Object.freeze({
 });
 
 // 受け手 1 件が警告の対象か。対象なら kind を返し、対象外なら null。
-export function warningKind(recipient) {
+// viaAdminSlot: 「管理者お知らせ」の配信枠を指定した送信（filterTargetsAdminSlot）。このときの無料配信枠チャンネルは警告しない。
+export function warningKind(recipient, { viaAdminSlot = false } = {}) {
     if (!recipient) return null;
     if (recipient.kind === 'official_channel') return null;
-    if (recipient.slot === ADMIN_NOTICE_SLOT) return null;
+    const slots = Array.isArray(recipient.slots) ? recipient.slots : [];
+    if (recipient.slot === ADMIN_NOTICE_SLOT || (slots.length && slots.every((slot) => slot === ADMIN_NOTICE_SLOT))) return null;   // 管理者お知らせ枠だけのチャンネル
+    if (viaAdminSlot && recipient.kind === 'free_channel' && slots.includes(ADMIN_NOTICE_SLOT)) return null;
     return KIND_MESSAGES[recipient.kind] ? recipient.kind : null;
 }
 
 // 受け手の一覧から、警告の一覧と「確認が必要か」を返す。
-export function channelWarnings(recipients) {
+export function channelWarnings(recipients, options = {}) {
     const counts = {};
     for (const recipient of recipients || []) {
-        const kind = warningKind(recipient);
+        const kind = warningKind(recipient, options);
         if (kind) counts[kind] = (counts[kind] || 0) + 1;
     }
     const warnings = Object.keys(KIND_MESSAGES)
