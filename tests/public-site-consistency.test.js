@@ -7,6 +7,7 @@ import { DELIVERY_CATALOG } from '../worker/delivery-catalog.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const excluded = new Set([
+    'site/mail-admin/announce/index.html',
     'site/admin-center/index.html',
     'site/system-admin/index.html',
     'site/ec2-admin/index.html',

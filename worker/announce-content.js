@@ -1,5 +1,6 @@
 // 統合お知らせ（段階 1）: 文面の共通モデルとテンプレート。メールと Discord の文面を同じ元から作る。
 // 純粋な関数だけ。Discord は embed（基本）、メールはテキスト＋HTML（embed の表現は不要）。
+import { mailSignatureHtml, mailSignatureText } from './mail-signature.js';
 // 本文は簡易 Markdown（見出し ## / 箇条書き - / 引用 > / 太字 ** / リンク [名前](https://…)）。
 
 export const OFFICIAL_ROLES = Object.freeze({
@@ -175,6 +176,14 @@ export function markdownToText(markdown) {
     return String(markdown).replace(/\[([^\]]+)\]\((https:\/\/[^)\s]+)\)/g, '$1 ($2)').replace(/\*\*([^*]+)\*\*/g, '$1').replace(/^#{1,3} /gm, '').replace(/^> /gm, '');
 }
 
+// 画像（https の URL だけ）。不正なら空にする。alt は 200 文字まで。
+export function normalizeImage(input) {
+    const url = String(input?.url ?? '').trim();
+    if (!url) return { ok: true, image: null };
+    if (url.length > 2000 || !safeUrl(url)) return { ok: false, error: '画像の URL は https:// で始まる形式にしてください。' };
+    return { ok: true, image: { url, alt: String(input?.alt ?? '').replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, 200) } };
+}
+
 // 共通モデル { subject, body, color } → Discord の送信内容（embed 形式、ロールのメンションを本文の外に付ける）。
 export function toDiscordPayload(content, { roles = [] } = {}) {
     const normalized = normalizeRoles(roles);
@@ -184,7 +193,7 @@ export function toDiscordPayload(content, { roles = [] } = {}) {
         ok: true,
         payload: {
             content: normalized.mention || undefined,
-            embeds: [{ title: String(content.subject).slice(0, 250), description, color: content.color }],
+            embeds: [{ title: String(content.subject).slice(0, 250), description, color: content.color, ...(content.image ? { image: { url: content.image.url } } : {}) }],
             allowed_mentions: normalized.allowedMentions,
         },
     };
@@ -192,7 +201,14 @@ export function toDiscordPayload(content, { roles = [] } = {}) {
 
 // 共通モデル → メール（件名・テキスト・HTML）。本文は Discord の description と同じ元の文章。
 export function toMail(content) {
-    return { subject: String(content.subject), text: `${content.subject}\n\n${markdownToText(content.body)}`, html: markdownToHtml(content.body) };
+    const image = content.image;
+    const imageText = image ? `\n\n画像: ${image.url}` : '';
+    const imageHtml = image ? `\n<p><img src="${escapeHtml(image.url)}" alt="${escapeHtml(image.alt)}" style="max-width:100%;height:auto"></p>` : '';
+    return {
+        subject: String(content.subject),
+        text: `${content.subject}\n\n${markdownToText(content.body)}${imageText}\n\n${mailSignatureText()}`,
+        html: `${markdownToHtml(content.body)}${imageHtml}\n${mailSignatureHtml()}`,
+    };
 }
 
 // 送信前のプレビュー（画面に出す）。実際に送る内容と同じ関数から作る。

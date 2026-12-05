@@ -1,7 +1,7 @@
 :root{color-scheme:dark;--bg:#1d232b;--card:#2a323d;--line:#3d4856;--fg:#e8eef5;--mute:#9fb0c2;--ok:#4cc38a;--ng:#ff6b6b;--warn:#ffb454;--acc:#5aa9ff}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.6 system-ui,"Noto Sans JP",sans-serif}
-.announce{max-width:980px;margin:0 auto;padding:18px}
+.announce{--bg:#444950}
+.announce>*{max-width:980px;margin-left:auto;margin-right:auto}
 h1{font-size:1.4rem;margin:.2rem 0}h2{font-size:1.1rem;margin:0 0 .6rem}h3{font-size:.95rem;margin:.2rem 0}
 section{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;margin:14px 0}
 a{color:var(--acc)}.lead,.hint{color:var(--mute);font-size:.88rem}

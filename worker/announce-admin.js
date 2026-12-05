@@ -4,7 +4,7 @@ import { AccessAuthError, authenticateNewsletterAdmin } from './access.js';
 import { assertSameOrigin } from './reuse.js';
 import { AUDIENCE_FIELDS, RECIPIENT_KINDS, filterTargetsAdminSlot, selectRecipients, sendSummary, validateFilter } from './announce-audience.js';
 import { ADMIN_NOTICE_SLOT, channelWarnings } from './announce-warnings.js';
-import { OFFICIAL_ROLES, MAX_ROLES, TEMPLATES, buildPreview, fillTemplate } from './announce-content.js';
+import { OFFICIAL_ROLES, MAX_ROLES, TEMPLATES, buildPreview, fillTemplate, normalizeImage } from './announce-content.js';
 import { sendDiscordApiMessage } from './newsletter.js';
 import { loadRecipients } from './announce-recipients.js';
 import { DELIVERY_CATALOG } from './delivery-catalog.js';
@@ -76,6 +76,9 @@ export function previewReport(input) {
     const send = sendOptions(input?.send);
     const filled = fillTemplate(String(input?.template || ''), { ...(input?.values || {}), ...(input?.subject ? { subject: input.subject } : {}) });
     if (!filled.ok) throw fail(400, filled.error, 'bad_template');
+    const image = normalizeImage({ url: input?.imageUrl, alt: input?.imageAlt });
+    if (!image.ok) throw fail(400, image.error, 'bad_image');
+    if (image.image) filled.image = image.image;
     const preview = buildPreview(filled, { roles: input?.roles, send });
     if (!preview.ok) throw fail(400, preview.error, 'bad_roles');
     return { success: true, missing: filled.missing, ...preview };
@@ -88,7 +91,7 @@ export async function testSend(env, input, admin, deps = {}) {
     if (preview.mail) {
         const from = String(env.NOTICE_FROM_EMAIL || '').trim();
         if (!env.NOTICE_EMAIL || !from || !admin?.email) throw fail(409, 'メールの試験送信は設定されていません。', 'mail_not_configured');
-        await env.NOTICE_EMAIL.send({ to: admin.email, from: { email: from, name: 'DPI-Bot' }, subject: `【試験】${preview.mail.subject}`, text: preview.mail.text, html: preview.mail.html, headers: { 'X-DPI-Mail-Type': 'announce-test' } });
+        await env.NOTICE_EMAIL.send({ to: admin.email, from: { email: from, name: 'DPI-Bot' }, subject: `【試験】${preview.mail.subject}`, text: preview.mail.text, html: preview.mail.html, replyTo: String(env.NOTICE_REPLY_TO_EMAIL || '').trim() || 'support@dpi-bot.com', headers: { 'X-DPI-Mail-Type': 'announce-test' } });
         result.mail = 'sent';
     }
     if (preview.discord) {
