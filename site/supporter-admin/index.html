@@ -48,7 +48,7 @@
     <form id="compensation-form" class="compensation-form">
      <label>配布対象<select id="compensation-target-type" required><option value="all">全登録者</option><option value="user">特定ユーザー</option><option value="plan">特定プランの契約者</option></select></label>
      <label id="compensation-user-wrap" class="hidden">Discord ID<input id="compensation-user" type="text" inputmode="numeric" pattern="[0-9]{17,20}" autocomplete="off" placeholder="123456789012345678"></label>
-     <label id="compensation-plan-wrap" class="hidden">対象プラン<select id="compensation-plan"><option value="supporter">Basic</option><option value="plus">Plus</option><option value="pro">Pro</option></select></label>
+     <label id="compensation-plan-wrap" class="hidden">対象プラン<select id="compensation-plan"><option value="supporter">Basic</option><option value="plus">Plus</option><option value="pro">Pro</option><option value="ultra">Ultra</option></select></label>
      <label>1人あたりのクレジット数<input id="compensation-amount" type="number" min="1" max="1000000" step="1" value="500" required></label>
      <label>有効期限<input id="compensation-expiry" type="datetime-local" required></label>
      <label class="compensation-reason">利用者に表示する理由<textarea id="compensation-reason" rows="3" minlength="5" maxlength="500" required placeholder="例：○月○日に発生した通知遅延への補償"></textarea></label>
