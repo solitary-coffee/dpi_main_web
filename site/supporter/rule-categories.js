@@ -38,12 +38,19 @@ export function categoryOf(type) {
  return CATEGORIES[0].id;
 }
 
+// 準備中の項目 → 公開後の実際の種類（サーバーの availableTypes に入っていれば選べる）
+const RELEASED_TYPE = Object.freeze({thunder: 'thunder-radar', typhoon: 'typhoon', 'rain-forecast': 'upcoming-rain', himawari: 'himawari', wdist: 'weather-distribution', amedas: 'amedas'});
+
 export function typeChoices(categoryId, availableTypes) {
  const cat = CATEGORIES.find(c => c.id === categoryId) || CATEGORIES[0];
  const choices = [];
  for (const [val, label] of cat.types) {
   if (val.startsWith('pending:')) {
-   choices.push([val, label, true]);
+   // 正式リリース後は、サーバーが実際の種類を返す。返ったら「準備中」を外して選べる項目に置き換える。
+   const real = RELEASED_TYPE[val.slice('pending:'.length)];
+   const avail = real && availableTypes.find(a => a[0] === real);
+   if (avail) choices.push([real, avail[1], false]);
+   else choices.push([val, label, true]);
   } else {
    const avail = availableTypes.find(a => a[0] === val);
    if (avail) choices.push([val, avail[1], false]);
