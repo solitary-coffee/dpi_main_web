@@ -2869,7 +2869,7 @@ function buildDiscordMentionPayload(roleIds, options = {}) {
     return payload;
 }
 
-async function sendDiscordApiMessage(channelId, payload, env, options = {}) {
+export async function sendDiscordApiMessage(channelId, payload, env, options = {}) {
     const token = cleanConfigValue(env.DISCORD_BOT_TOKEN);
     if (!token) {
         const error = new Error('discord_delivery_not_configured');
