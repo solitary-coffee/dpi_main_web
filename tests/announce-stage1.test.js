@@ -109,3 +109,44 @@ test('メールの HTML は本文を無害化し、https 以外のリンクを�
  assert.ok(!/href="javascript/.test(html));
  assert.ok(html.includes('<a href="https://dpi-bot.com/">ok</a>'));
 });
+
+import {sendSummary} from '../worker/announce-audience.js';
+import {buildPreview} from '../worker/announce-content.js';
+
+test('「含まない」条件: 無料配信枠は送らない、プランなし（該当なし）も選べる',()=>{
+ const exceptFree={op:'and',groups:[{op:'and',conditions:[{field:'kind',values:['free_channel'],negate:true}]}]};
+ assert.deepEqual(ids(exceptFree),['a','b','c','d','g']);
+ const noPlan={op:'and',groups:[{op:'and',conditions:[{field:'plan',values:['none']}]}]};
+ assert.deepEqual(ids(noPlan),['e','f','g']);
+ const paidOnly={op:'and',groups:[{op:'and',conditions:[{field:'plan',values:['none'],negate:true}]}]};
+ assert.deepEqual(ids(paidOnly),['a','b','c','d']);
+});
+
+test('送信前のまとめ: メール・Discord それぞれの件数と合計、送らない選択',()=>{
+ const rs=[
+  {id:'u1',kind:'paid_user',hasEmail:true,channelId:'111'},
+  {id:'u2',kind:'paid_user',hasEmail:true,channelId:'111'},
+  {id:'u3',kind:'custom_user',hasEmail:false,channelId:'222'},
+  {id:'u4',kind:'free_channel',hasEmail:false,channelId:'333'},
+ ];
+ const both=sendSummary(rs);
+ assert.deepEqual([both.mail,both.discord,both.total,both.recipients],[2,3,5,4]);
+ assert.deepEqual(both.byKind.paid_user,{recipients:2,mail:2,discord:2});
+ const mailOff=sendSummary(rs,{mail:false,discord:true});
+ assert.deepEqual([mailOff.mail,mailOff.discord,mailOff.total,mailOff.send.mail],[0,3,3,false]);
+ const discordOff=sendSummary(rs,{mail:true,discord:false});
+ assert.deepEqual([discordOff.mail,discordOff.discord,discordOff.total],[2,0,2]);
+ assert.equal(sendSummary(rs,{mail:false,discord:false}).total,0);
+ assert.equal(sendSummary([]).total,0);
+});
+
+test('プレビュー: メールと Discord を別々に出し、送らない側は出さない',()=>{
+ const c=fillTemplate('notice',{内容:'テスト'});
+ const both=buildPreview(c,{roles:['1538768646430793768']});
+ assert.ok(both.mail.htmlDocument.includes('<h2>お知らせ</h2>'));
+ assert.equal(both.discord.view.mention,'<@&1538768646430793768>');
+ assert.equal(both.discord.view.title,both.mail.subject);
+ assert.equal(buildPreview(c,{send:{mail:false,discord:true}}).mail,undefined);
+ assert.equal(buildPreview(c,{send:{mail:true,discord:false}}).discord,undefined);
+ assert.equal(buildPreview(c,{roles:Array.from({length:11},(_,i)=>'1000000000000000'+String(i).padStart(2,'0'))}).ok,false);
+});

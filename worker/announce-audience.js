@@ -7,6 +7,7 @@
 //                 conditions: [ { field, values: [...], match: 'any'|'all' } ] } ] }
 // 例: 「緊急地震速報（警報）の図を選んでいる かつ Pro か Ultra」
 //   { op:'and', groups:[ {op:'and', conditions:[ {field:'imageKind', values:['eew_warning']}, {field:'plan', values:['pro','ultra']} ]} ] }
+// 条件に negate:true を付けると「含まない」（例: 無料配信枠のチャンネルは送らない = kind が free_channel を含まない）。
 // 受け手（recipient）の形:
 //   { id, kind: 'paid_user'|'custom_user'|'free_channel'|'official_channel', plan, deliveryTypes:[], imageKinds:[],
 //     guildId, channelId, slot, mailSubscribed, hasEmail }
@@ -21,7 +22,8 @@ export const RECIPIENT_KINDS = Object.freeze({
 // field → { label, list: 受け手の値が配列か, allowed: 許す値（null なら自由）}
 export const AUDIENCE_FIELDS = Object.freeze({
     kind: { label: '宛先の種類', list: false, allowed: Object.keys(RECIPIENT_KINDS) },
-    plan: { label: 'プラン', list: false, allowed: ['supporter', 'plus', 'pro', 'ultra', 'custom'] },
+    // 'none' は「プランなし（該当なし）」。受け手の plan が空のときに合う。
+    plan: { label: 'プラン', list: false, allowed: ['supporter', 'plus', 'pro', 'ultra', 'custom', 'none'], emptyAs: 'none' },
     deliveryType: { label: '配信の種類', list: true, allowed: null, recipientKey: 'deliveryTypes' },
     imageKind: { label: '画像の種類', list: true, allowed: null, recipientKey: 'imageKinds' },
     guildId: { label: 'サーバー', list: false, allowed: null },
@@ -66,7 +68,7 @@ export function validateFilter(input) {
             }
             const match = text(condition.match || 'any', 3).toLowerCase();
             if (!MATCHES.has(match)) errors.push(`グループ ${gi + 1} の条件 ${ci + 1}: match は any か all です。`);
-            return { field, values: values.slice(0, MAX_VALUES), match: definition.list ? match : 'any' };
+            return { field, values: values.slice(0, MAX_VALUES), match: definition.list ? match : 'any', negate: condition.negate === true };
         }).filter(Boolean);
         return { op: gop, conditions };
     });
@@ -79,16 +81,16 @@ function recipientValues(recipient, field) {
     const definition = AUDIENCE_FIELDS[field];
     const raw = recipient[definition.recipientKey || field];
     if (definition.list) return (Array.isArray(raw) ? raw : []).map((v) => String(v));
-    if (raw === undefined || raw === null || raw === '') return [];
+    if (raw === undefined || raw === null || raw === '') return definition.emptyAs ? [definition.emptyAs] : [];
     return [String(raw)];
 }
 
 function matchCondition(recipient, condition) {
     const have = new Set(recipientValues(recipient, condition.field));
-    if (!have.size) return false;
-    return condition.match === 'all'
+    const hit = have.size > 0 && (condition.match === 'all'
         ? condition.values.every((v) => have.has(v))
-        : condition.values.some((v) => have.has(v));
+        : condition.values.some((v) => have.has(v)));
+    return condition.negate ? !hit : hit;
 }
 
 // 検証済みの条件に、受け手が合うか。
@@ -114,5 +116,33 @@ export function selectRecipients(filterInput, recipients, { sampleSize = 5 } = {
         byKind,
         sample: selected.slice(0, sampleSize).map((r) => ({ kind: r.kind, plan: r.plan || '', slot: r.slot || '', guildId: r.guildId || '' })),
         recipients: selected,
+    };
+}
+
+// ---- 送信前のまとめ ----
+// send: { mail: true|false, discord: true|false }（それぞれ送らない選択）。受け手の hasEmail / channelId で、何件に送るかを数える。
+// メールは同じアドレスを 1 通にまとめる（emailKey があれば使う）。Discord は同じチャンネルを 1 件にまとめる。
+export function sendSummary(recipients, send = { mail: true, discord: true }) {
+    const list = recipients || [];
+    const mailKeys = new Set();
+    const discordKeys = new Set();
+    for (const r of list) {
+        if (send.mail !== false && r.hasEmail === true) mailKeys.add(String(r.emailKey || r.id));
+        if (send.discord !== false && r.channelId) discordKeys.add(String(r.channelId));
+    }
+    const byKind = {};
+    for (const r of list) {
+        const entry = byKind[r.kind] || (byKind[r.kind] = { recipients: 0, mail: 0, discord: 0 });
+        entry.recipients += 1;
+        if (send.mail !== false && r.hasEmail === true) entry.mail += 1;
+        if (send.discord !== false && r.channelId) entry.discord += 1;
+    }
+    return {
+        send: { mail: send.mail !== false, discord: send.discord !== false },
+        mail: mailKeys.size,
+        discord: discordKeys.size,
+        total: mailKeys.size + discordKeys.size,
+        recipients: list.length,
+        byKind,
     };
 }

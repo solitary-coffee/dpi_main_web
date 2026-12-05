@@ -194,3 +194,21 @@ export function toDiscordPayload(content, { roles = [] } = {}) {
 export function toMail(content) {
     return { subject: String(content.subject), text: `${content.subject}\n\n${markdownToText(content.body)}`, html: markdownToHtml(content.body) };
 }
+
+// 送信前のプレビュー（画面に出す）。実際に送る内容と同じ関数から作る。
+// mail: 件名・テキスト・HTML（HTML は画面では sandbox の iframe の srcdoc などで表示する）。
+// discord: 送信する JSON そのもの＋画面用の見え方（題名・説明・色・メンション）。
+export function buildPreview(content, { roles = [], send = { mail: true, discord: true } } = {}) {
+    const preview = { ok: true, send: { mail: send.mail !== false, discord: send.discord !== false } };
+    if (preview.send.mail) {
+        const mail = toMail(content);
+        preview.mail = { ...mail, htmlDocument: `<!doctype html><html lang="ja"><head><meta charset="utf-8"></head><body style="font-family:sans-serif;max-width:640px;margin:0 auto;padding:16px">${mail.html}</body></html>` };
+    }
+    if (preview.send.discord) {
+        const discord = toDiscordPayload(content, { roles });
+        if (!discord.ok) return { ok: false, error: discord.error };
+        const embed = discord.payload.embeds[0];
+        preview.discord = { payload: discord.payload, view: { mention: discord.payload.content || '', title: embed.title, description: embed.description, color: embed.color } };
+    }
+    return preview;
+}
