@@ -180,7 +180,7 @@ export function imageRuleOptions(v2 = false, availability = {}) {
  const thunder = availability.thunderRadar === true;
  const extraImages = availability.extraImages === true;
  return {
-  imageRuleTypes: IMAGE_RULE_TYPE_OPTIONS.filter(([id]) => id !== 'record-heavy-rain' && (v2 || !V2_TYPE_SET.has(id)) && (id !== 'thunder-radar' || thunder) && (!['upcoming-rain','himawari','weather-distribution','amedas','volcano','typhoon'].includes(id) || extraImages)),
+  imageRuleTypes: IMAGE_RULE_TYPE_OPTIONS.filter(([id]) => (v2 || !V2_TYPE_SET.has(id)) && (id !== 'thunder-radar' || thunder) && (!['upcoming-rain','himawari','weather-distribution','amedas','volcano','typhoon','record-heavy-rain'].includes(id) || extraImages)),
   tsunamiMapOutputs: TSUNAMI_MAP_OUTPUTS,
   warningTableKinds: WARNING_TABLE_KINDS.filter(([id]) => id !== 'timeseries'),
   warningTableDeliverOn: WARNING_TABLE_DELIVER_ON,
