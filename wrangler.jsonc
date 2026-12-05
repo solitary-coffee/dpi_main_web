@@ -102,6 +102,7 @@
   },
 
   "vars": {
+    "ANNOUNCE_TEST_CHANNEL_ID": "1572865650798628974",
     "CONTACT_FROM_EMAIL": "noreply@dpi-bot.com",
     "RECAPTCHA_ALLOWED_HOSTS": "dpi-bot.com,www.dpi-bot.com",
     "NOTICE_FROM_EMAIL": "notice@dpi-bot.com",
