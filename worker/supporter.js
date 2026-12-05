@@ -828,7 +828,7 @@ export async function assertSupporterRate(env, key) {
 function supporterPlansResponse(env) {
  const enabled=imageOptionsEnabled(env);
  const items=IMAGE_OPTIONS.filter(option=>optionNeeded(PLAN_FEATURES.supporter,option)).map(option=>({...option,enabled:enabled&&(option.id!=='thunder-radar'||thunderRadarEnabled(env))}));
- return {mode:billingMode(env), billingEnabled:billingReady(env), intakePaused:supporterIntakePaused(env), previewOpen:supporterPreviewOpen(env)&&!supporterPublicEnabled(env), deliveryEnabled:supporterPublicEnabled(env)&&billingReady(env), customRequests:{enabled:customRequestsEnabled(env)}, thunderRadar:thunderRadarEnabled(env), plans:publicPlans(env), imageOptions:{enabled,items}, addons:{channel:{yen:200,channels:3},server:{yen:200,servers:2},rule:{yen:200,rules:3},prorated:false},billingDay:26};
+ return {released:releaseOpen(env), mode:billingMode(env), billingEnabled:billingReady(env), intakePaused:supporterIntakePaused(env), previewOpen:supporterPreviewOpen(env)&&!supporterPublicEnabled(env), deliveryEnabled:supporterPublicEnabled(env)&&billingReady(env), customRequests:{enabled:customRequestsEnabled(env)}, thunderRadar:thunderRadarEnabled(env), plans:publicPlans(env), imageOptions:{enabled,items}, addons:{channel:{yen:200,channels:3},server:{yen:200,servers:2},rule:{yen:200,rules:3},prorated:false},billingDay:26};
 }
 export function supporterTestUserAllowed(env, discordUserId) {
  if (isSupporterDeveloper(env,discordUserId)) return true;
