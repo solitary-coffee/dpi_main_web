@@ -184,4 +184,7 @@ test('ダッシュボードは独立した URL で、未ログインならDiscor
  assert.match(html,/href="\/api\/reuse\/oauth\/start\?returnTo=%2Fsite%2Fdashboard%2F"/);
  assert.match(script,/el\.id!=='login-box'/);
  assert.match(redirect,/url=\/site\/dashboard\//);
+ assert.match(html,/id="account-row" class="account-row" hidden/);
+ assert.match(html,/id="logout-btn"/);
+ assert.match(script,/\/api\/reuse\/logout/);
 });
