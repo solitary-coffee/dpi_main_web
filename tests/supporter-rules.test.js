@@ -64,9 +64,13 @@ test('Proは雨雲レーダーの複数条件をAND・ORで保存できる',()=>
 });
 
 test('緊急地震速報の警報だけ対象警報地方条件を保存する', () => {
- const warning=normalizeSupporterRules([{...base,type:'eew',detail:'warning',intensity:'4',eewWarningAreaMode:'target-only'}],guilds)[0];
+ const plus={servers:3,channels:10,rules:15,eewWarningArea:true,complexConditions:true};
+ const warning=normalizeSupporterRules([{...base,type:'eew',detail:'warning',intensityMode:'threshold',intensity:'4',magnitudeMode:'threshold',magnitudeMin:5,conditions:[{kind:'intensity',operator:'at_least',value:'4'}],eewWarningAreaMode:'target-only'}],guilds,plus)[0];
  assert.equal(warning.eewWarningAreaMode,'target-only');
- const forecast=normalizeSupporterRules([{...base,type:'eew',detail:'forecast',intensity:'4',eewWarningAreaMode:'target-only'}],guilds)[0];
+ assert.equal(warning.intensityMode,'');assert.equal(warning.intensity,'');assert.equal(warning.magnitudeMode,'');assert.equal(warning.magnitudeMin,null);
+ assert.throws(()=>normalizeSupporterRules([{...base,type:'eew',detail:'warning',eewWarningAreaMode:'target-only'}],guilds),/Plus以上/);
+ assert.equal(normalizeSupporterRules([{...base,type:'eew',detail:'warning'}],guilds)[0].eewWarningAreaMode,'all');
+ const forecast=normalizeSupporterRules([{...base,type:'eew',detail:'forecast',intensity:'4',eewWarningAreaMode:'target-only'}],guilds,plus)[0];
  assert.equal(forecast.eewWarningAreaMode,'');
 });
 

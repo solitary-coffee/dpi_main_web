@@ -286,6 +286,7 @@ function conditionKinds(rule){
  if(rule.type==='rain-radar')return [['region','対象地方'],['radarCondition','雨雲レーダー（簡略版）の配信条件'],['rainfallThreshold','1時間降水量の下限']];
  if(rule.type==='weather')return [...common,['weatherLevel','警戒レベル'],['warningLevel','警報・注意報']];
  if(rule.type==='tsunami')return common;
+ if(rule.type==='eew'&&rule.details?.length===1&&rule.details[0]==='warning')return common;
  return [...common,['intensity','震度の下限'],['magnitude','マグニチュードの下限']];
 }
 function conditionValues(rule,kind){
@@ -952,7 +953,7 @@ function render() {
    const eewRow=ruleRow(article,'rule-row-eew');
    const finalSelect=field(eewRow,{sendFinalReport:String(rule.sendFinalReport!==false)},'sendFinalReport','最終報',[['true','送信する'],['false','予想最大震度が変わらない最終報は省略する']]);
    finalSelect.onchange=()=>{rule.sendFinalReport=finalSelect.value==='true';};
-   if(rule.details.includes('warning'))field(eewRow, rule, 'eewWarningAreaMode', '警報地方の条件', options.eewWarningAreaModes);
+   if(rule.details.includes('warning')){const areaField=field(eewRow, rule, 'eewWarningAreaMode', '警報地方の条件', options.eewWarningAreaModes);if(!entitlements.eewWarningArea){areaField.disabled=true;rule.eewWarningAreaMode='all';helpNote(eewRow,'警報の対象地方の条件はPlus以上のプランで利用できます。');}}
   }
   const conditionFields=document.createElement('div');conditionFields.className='rule-condition-fields';
   if (rule.type === 'rain-radar') {
@@ -969,7 +970,7 @@ function render() {
   } else if (rule.type === 'weather') {
    if (rule.details.some(detail=>WEATHER_ALERT_DETAILS.has(detail))) field(conditionFields, rule, 'weatherLevel', '警戒レベル', options.weatherLevels);
    if (rule.details.some(detail=>WEATHER_WARNING_DETAILS.has(detail))) field(conditionFields, rule, 'warningLevel', '警報・注意報', options.warningLevels);
-  } else if (rule.type === 'earthquake' || rule.type === 'eew') {
+  } else if (rule.type === 'earthquake' || (rule.type === 'eew' && !(rule.details.length === 1 && rule.details[0] === 'warning'))) {
    const intensityRow=document.createElement('div');intensityRow.className='intensity-condition-row';
    field(intensityRow, rule, 'intensityMode', '震度の通知条件', options.thresholdModes);
    if(rule.intensityMode==='threshold')field(intensityRow, rule, 'intensity', '震度の閾値', INTENSITIES);

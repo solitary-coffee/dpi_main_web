@@ -726,15 +726,18 @@ export function normalizeSupporterRules(input, guilds, limits = {servers:1,chann
    if (warningLevel && !WARNING_LEVEL_IDS.has(warningLevel)) throw Object.assign(new Error('警報・注意報の条件を確認してください。'),{status:400});
    return {name,...(groupId?{groupId}:{}),guildId,channelId,channelIds,type,detail,details,region,regions,...geographic,conditionLogic,conditions,...(Object.keys(templates).length?{templates}:{}),intensityMode:'',intensity:'',magnitudeMode:'',magnitudeMin:null,weatherLevel,warningLevel,eewWarningAreaMode:'',radarCondition:'',rainfallThresholdMmPerHour:null,deliveryIntervalHours:null};
   }
-  const intensityMode = thresholdMode(rule,'intensityMode','intensityChange',rule?.intensity);
-  const magnitudeMode = thresholdMode(rule,'magnitudeMode','magnitudeChange',rule?.magnitudeMin);
+  // 緊急地震速報（警報）だけのルールには、震度・マグニチュードの条件を付けない（警報は条件なしで届く）
+  const eewWarningOnly = type === 'eew' && details.length === 1 && details[0] === 'warning';
+  const intensityMode = eewWarningOnly ? '' : thresholdMode(rule,'intensityMode','intensityChange',rule?.intensity);
+  const magnitudeMode = eewWarningOnly ? '' : thresholdMode(rule,'magnitudeMode','magnitudeChange',rule?.magnitudeMin);
   const intensity = intensityMode === 'threshold' ? clean(rule?.intensity) : '';
   const magnitudeMin = magnitudeMode === 'threshold' ? optionalMagnitude(rule?.magnitudeMin) : null;
   if (intensityMode === 'threshold' && !INTENSITIES.has(intensity)) throw Object.assign(new Error('閾値以上で通知する震度を確認してください。'),{status:400});
   if (magnitudeMode === 'threshold' && magnitudeMin === null) throw Object.assign(new Error('閾値以上で通知するマグニチュードを入力してください。'),{status:400});
   const eewWarningAreaMode = type === 'eew' && details.includes('warning') ? (clean(rule?.eewWarningAreaMode) || 'all') : '';
   if (eewWarningAreaMode && !EEW_WARNING_AREA_MODE_IDS.has(eewWarningAreaMode)) throw Object.assign(new Error('緊急地震速報（警報）の対象地方条件を確認してください。'),{status:400});
-  return {name,...(groupId?{groupId}:{}),guildId,channelId,channelIds,type,detail,details,region,regions,...geographic,conditionLogic,conditions,...(Object.keys(templates).length?{templates}:{}),intensityMode,intensity,magnitudeMode,magnitudeMin,weatherLevel:'',warningLevel:'',eewWarningAreaMode,sendFinalReport:type==='eew'?rule?.sendFinalReport!==false:true,radarCondition:'',rainfallThresholdMmPerHour:null,deliveryIntervalHours:null};
+  if (eewWarningAreaMode && eewWarningAreaMode !== 'all' && limits.eewWarningArea !== true) throw Object.assign(new Error('警報の対象地方の条件はPlus以上のプランで利用できます。'),{status:400});
+  return {name,...(groupId?{groupId}:{}),guildId,channelId,channelIds,type,detail,details,region,regions,...geographic,conditionLogic,conditions:eewWarningOnly?conditions.filter(item=>!['intensity','magnitude'].includes(item.kind)):conditions,...(Object.keys(templates).length?{templates}:{}),intensityMode,intensity,magnitudeMode,magnitudeMin,weatherLevel:'',warningLevel:'',eewWarningAreaMode,sendFinalReport:type==='eew'?rule?.sendFinalReport!==false:true,radarCondition:'',rainfallThresholdMmPerHour:null,deliveryIntervalHours:null};
  });
  if (!limits.complexConditions) {
   const groups = new Map();

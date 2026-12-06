@@ -38,7 +38,7 @@ test('the entitlement matrix per standard plan',()=>{
   riverFlood:[false,false,true],
   tsunamiMapNational:[true,true,true], tsunamiMap:[false,true,true], tsunamiEnlarged:[false,false,true],
   earthquakeMap:[false,true,true], earthquakeMapFilter:[false,false,true],
-  rainfallThreshold:[false,true,true], prefectureScope:[false,true,true],
+  rainfallThreshold:[false,true,true], eewWarningArea:[false,true,true], prefectureScope:[false,true,true],
   municipalityScope:[false,false,true], strictMunicipality:[false,false,true],
   complexConditions:[false,false,true], multiDestination:[false,false,true],
   messageTemplate:[false,false,false],
