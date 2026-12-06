@@ -6,7 +6,7 @@ const DEFAULT_IMAGE = `${ORIGIN}/img/dpi.png`;
 export const ADVENT_ARTICLES = Object.freeze({
   '20261202_sub': Object.freeze({
     title: 'LAN対応の積層灯が高すぎたので、Arduinoを使って自作してみた話 | 防災アプリ開発 Advent Calendar 2026',
-    description: 'DPI-Botの状態や緊急地震速報を光で知らせる積層灯を、中古のPATLITEとArduino・リレーで自作した話。約1万6,000円でネットワークから操作できるようにしました。',
+    description: 'DPI-Botの状態や緊急地震速報を光で知らせる積層灯を、中古のPATLITEとArduino・リレーで自作した話。約1万9,000円でネットワークから操作できるようにしました。',
     image: `${ORIGIN}/img/advent2026_sub_og.png`,
     card: 'summary_large_image',
   }),
