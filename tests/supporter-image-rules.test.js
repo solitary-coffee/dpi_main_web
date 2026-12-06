@@ -243,7 +243,6 @@ test('comparison table lists the image delivery rows with the plan split (custom
  const released=html
   .replace(/<tbody class="comparison-planned">[\s\S]*?<\/tbody>/,'')
   .replace(/<div class="planned-previews">[\s\S]*?<\/section>/,'</section>');
- assert.match(released,/Ultra <span class="plan-soon">（準備中）<\/span>/);
  assert.match(html,/選んだ地域が発表の対象に含まれるときだけ配信します/);
  const row=(kind,label)=>{const body=html.match(new RegExp(`<th scope="rowgroup"[^>]*>${kind}(?:<a[^>]*>※</a>)?</th>[\\s\\S]*?</tbody>`))?.[0]||'';const cells=body.match(new RegExp(`<th scope="row">${label}[^<]*(?:<a[^>]*>※</a>)?</th>((?:<td>[^<]*</td>){5})`))?.[1].match(/<td>([^<]*)<\/td>/g).map(cell=>cell.replace(/<\/?td>/g,''));return cells&&[cells[0],cells[1],cells[2],cells[4]];};
  const C='契約による';

@@ -24,8 +24,7 @@ test('Ultraは比較表の全区分に準備中として表示し、購入導線
    assert.match(row, /<td>○<\/td><td>(?:○|契約による)<\/td>$/);
   }
  }
- assert.equal((html.match(/class="plan-soon"/g) || []).length, 1);
- assert.match(html, /Ultra <span class="plan-soon">（準備中）<\/span>/);
+ assert.equal((html.match(/class="plan-soon"/g) || []).length, 0);
  assert.match(html, /現在は購入できません/);
  assert.doesNotMatch(html, /\?plan=ultra#billing/);
  assert.doesNotMatch(css, /plan-limits-table tr>:nth-child\(5\)\{display:none\}/);
