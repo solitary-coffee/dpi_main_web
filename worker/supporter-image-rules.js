@@ -81,6 +81,7 @@ export const WEATHER_MAP_CHOICES = Object.freeze(WEATHER_MAP_PRODUCTS.filter(([i
 export const WEATHER_BULLETIN_PRODUCTS = Object.freeze([
  ['VPHW50', '竜巻注意情報'],
  ['VPBS50', '線状降水帯（発生・直前予想を含む）'],
+ ['VPOA50', '記録的短時間大雨情報'],
 ]);
 // Initial selection for a new weather-map rule: the VPWW55..VPWW60 warning maps only.
 export const WEATHER_MAP_DEFAULT_PRODUCTS = Object.freeze(['VPWW55', 'VPWW56', 'VPWW57', 'VPWW58', 'VPWW59', 'VPWW60']);

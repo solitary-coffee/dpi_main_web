@@ -143,7 +143,16 @@ export async function buildSupporterSnapshot(db, env, loadSubscriptions, nowMs =
                 if (!fields) continue;
                 const id = `rule-${await digestPrefix(`${row.discord_user_id}:${Number(row.revision) || 0}:${index + 1}`)}`;
                 const base = normalizedRule(rule, id);
-                if (base) rules.push({id, name: clean(rule.name).slice(0, 80), type: deliveredImageType(base.type), guildId: base.guildId, channelId: base.channelId, channelIds: base.channelIds, ...fields});
+                if (base) {
+                    // 気象防災速報の「記録的短時間大雨情報」は、配信側の既存の描画（record-heavy-rain）へ内部ルールとして渡す
+                    const withRecord = rule.type === 'weather-bulletin' && Array.isArray(fields.products) && fields.products.includes('VPOA50');
+                    const products = withRecord ? fields.products.filter(item => item !== 'VPOA50') : fields.products;
+                    if (!withRecord || products.length) rules.push({id, name: clean(rule.name).slice(0, 80), type: deliveredImageType(base.type), guildId: base.guildId, channelId: base.channelId, channelIds: base.channelIds, ...fields, ...(withRecord ? {products} : {})});
+                    if (withRecord) {
+                        const recordId = `rule-${await digestPrefix(`${row.discord_user_id}:${Number(row.revision) || 0}:${index + 1}:record`)}`;
+                        rules.push({id: recordId, name: clean(rule.name).slice(0, 80), type: 'record-heavy-rain', guildId: base.guildId, channelId: base.channelId, channelIds: base.channelIds, region: fields.region, tier: fields.tier, features: [...new Set([...(fields.features || []), 'recordHeavyRain'])].sort()});
+                    }
+                }
                 continue;
             }
             // Never broaden a previously paid geographic filter on downgrade.

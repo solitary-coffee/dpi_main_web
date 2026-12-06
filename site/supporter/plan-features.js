@@ -43,7 +43,7 @@ export const FEATURE_DEFINITIONS = Object.freeze([
  {name: 'eewMapRegion', section: 'eew-map', plan: 'plus', label: '地方を選んで、その地方が対象になったときだけ配信', requires: ['eewMap']},
  // --- weather-map: 気象警報・注意報の地図 ---
  {name: 'weatherMap', section: 'weather-map', plan: 'plus', label: '全国・地方の選択'},
- {name: 'weatherBulletin', section: 'weather-map', plan: 'plus', label: '気象防災速報（竜巻注意情報・線状降水帯）'},
+ {name: 'weatherBulletin', section: 'weather-map', plan: 'plus', label: '気象防災速報（竜巻注意情報・線状降水帯・記録的短時間大雨情報）'},
  {name: 'weatherMunicipality', section: 'weather-map', plan: 'pro', label: '都道府県・市区町村の指定と市区町村の詳細', requires: ['weatherMap']},
  // --- river-flood: 指定河川洪水予報 (VXKO50-VXKO89) ---
  {name: 'riverFlood', section: 'river-flood', plan: 'pro', label: '全国・地方の選択'},
