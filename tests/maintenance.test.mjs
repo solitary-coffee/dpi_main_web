@@ -42,3 +42,22 @@ test('KV lookup failure closes only web pages',async()=>{
  assert.equal((await publicMaintenanceGate(request('/'),e,SITE)).status,503);
  assert.equal(await publicMaintenanceGate(request('/api/notify'),e,SITE),null);
 });
+
+test('maintenance page links to the status page',async()=>{
+ const r=await publicMaintenanceGate(request('/'),env({['maintenance:site:'+SITE]:{enabled:true}}),SITE);
+ assert.match(await r.text(),/href="https:\/\/coffeebousai\.statuspage\.io\/"/);
+});
+test('developer bypass: token sets cookie, cookie passes, wrong or short token does not',async()=>{
+ const TOKEN='a'.repeat(32),on=env({['maintenance:site:'+SITE]:{enabled:true}});
+ const e={...on,MAINTENANCE_BYPASS_TOKEN:TOKEN};
+ let r=await publicMaintenanceGate(request('/supporter?dev='+TOKEN+'&x=1'),e,SITE);
+ assert.equal(r.status,302);
+ assert.equal(r.headers.get('location'),'/supporter?x=1');
+ assert.match(r.headers.get('set-cookie'),/dpi_dev=a{32}; .*HttpOnly; Secure/);
+ assert.equal(await publicMaintenanceGate(new Request('https://example.com/supporter',{headers:{cookie:'q=1; dpi_dev='+TOKEN}}),e,SITE),null);
+ assert.equal((await publicMaintenanceGate(request('/?dev=wrong'),e,SITE)).status,503);
+ assert.equal((await publicMaintenanceGate(new Request('https://example.com/',{headers:{cookie:'dpi_dev=bad'}}),e,SITE)).status,503);
+ const short={...on,MAINTENANCE_BYPASS_TOKEN:'short'};
+ assert.equal((await publicMaintenanceGate(request('/?dev=short'),short,SITE)).status,503);
+ assert.equal((await publicMaintenanceGate(request('/'),on,SITE)).status,503);
+});
