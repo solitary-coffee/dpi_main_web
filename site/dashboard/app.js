@@ -258,7 +258,7 @@ async function remove(){
 async function load(){
  try{
   session=await api('/api/reuse/session');
-  if(!session.authenticated){showStatus('Discordログインが必要です。','error');return;}
+  if(!session.authenticated){showStatus('Discordログインが必要です。','error');for(const el of document.querySelectorAll('main > section.section'))el.hidden=el.id!=='login-box';return;}
   replaceOptions($('guild'),session.guilds || [],'サーバーを選択');
   showStatus('サーバーを選択してください。');
  }catch(error){showStatus(error.message,'error');}
