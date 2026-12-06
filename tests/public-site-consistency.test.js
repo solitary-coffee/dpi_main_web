@@ -38,6 +38,7 @@ const expectedMenu = [
     ['/site/survey/', '利用者アンケート'],
     ['/site/reuse/', '二次利用申請'],
     ['/site/supporter/plans.html', '有料プラン'],
+    ['/site/supporter/free/', 'ダッシュボード'],
     ['/site/invi/index.html', 'BOTを招待'],
     ['/terms/index.html', '利用規約等'],
     ['/site/supp/index.html', 'お問い合わせ'],
