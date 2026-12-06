@@ -1267,10 +1267,20 @@ for(const option of basicImageOptions){
  row.append(input,text,reason);imageOptionList.append(row);imageOptionInputs.set(option.id,{input,row,reason});
 }
 const imageOptionWarning=document.createElement('p');imageOptionWarning.className='image-option-warning';imageOptionWarning.setAttribute('role','alert');imageOptionWarning.hidden=true;imageOptionWarning.textContent='このプランに含まれているため、オプションから外してください。';
-imageOptionsFieldset.append(imageOptionsLegend,imageOptionsLead,imageOptionWarning,imageOptionList);
+// 追加する画像は、プルダウン（複数選択）で選ぶ
+const imageOptionDropdown=document.createElement('div');imageOptionDropdown.className='multi-select image-option-dropdown';
+const imageOptionToggle=document.createElement('button');imageOptionToggle.type='button';imageOptionToggle.id='image-option-toggle';imageOptionToggle.setAttribute('aria-expanded','false');imageOptionToggle.setAttribute('aria-controls','image-option-list');
+imageOptionList.id='image-option-list';imageOptionList.classList.add('multi-list');imageOptionList.setAttribute('role','group');imageOptionList.setAttribute('aria-label','追加する画像');imageOptionList.hidden=true;
+const imageOptionSelected=document.createElement('p');imageOptionSelected.className='image-option-selected';imageOptionSelected.setAttribute('aria-live','polite');
+const setImageOptionListOpen=open=>{imageOptionList.hidden=!open;imageOptionToggle.setAttribute('aria-expanded',String(open));};
+imageOptionToggle.addEventListener('click',()=>setImageOptionListOpen(imageOptionList.hidden));
+document.addEventListener('click',event=>{if(!imageOptionDropdown.contains(event.target))setImageOptionListOpen(false);});
+imageOptionDropdown.append(imageOptionToggle,imageOptionList);
+imageOptionsFieldset.append(imageOptionsLegend,imageOptionsLead,imageOptionWarning,imageOptionDropdown,imageOptionSelected);
 const selectedImageOptionIds=()=>imageOptionsEnabled?basicImageOptions.filter(option=>imageOptionInputs.get(option.id).input.checked).map(option=>option.id):[];
 const normalizeImageOptionIds=value=>[...new Set((Array.isArray(value)?value:[]).map(item=>typeof item==='string'?item:item?.id).filter(id=>IMAGE_OPTIONS.some(option=>option.id===id)))];
-const setSelectedImageOptions=ids=>{const selected=new Set(normalizeImageOptionIds(ids));for(const [id,{input}] of imageOptionInputs)input.checked=selected.has(id);};
+const updateImageOptionSummary=()=>{const labels=selectedImageOptionIds().map(id=>IMAGE_OPTIONS.find(option=>option.id===id).label);imageOptionToggle.textContent=labels.length?`追加する画像：${labels.length}件を選択中`:'追加する画像を選択（複数選択できます）';imageOptionSelected.textContent=labels.length?`選択中：${labels.join('、')}`:'';imageOptionSelected.hidden=!labels.length;};
+const setSelectedImageOptions=ids=>{const selected=new Set(normalizeImageOptionIds(ids));for(const [id,{input}] of imageOptionInputs)input.checked=selected.has(id);updateImageOptionSummary();};
 const imageOptionLabels=ids=>normalizeImageOptionIds(ids).map(id=>IMAGE_OPTIONS.find(option=>option.id===id).label);
 const planPrice=id=>({supporter:300,plus:800,pro:1280,ultra:1980}[id]||300);
 const planLabel=id=>({supporter:'Basic',plus:'Plus',pro:'Pro',ultra:'Ultra'}[id]||'Basic');
@@ -1286,6 +1296,7 @@ const updateImageOptionAvailability=()=>{
   reason.textContent=selectedIncluded?'このプランに含まれているため、オプションから外してください。':'';
  }
  imageOptionWarning.hidden=!hasIncludedImageOption;
+ updateImageOptionSummary();
  updateCheckoutAvailability();
 };
 const applyImageOptionsGate=enabled=>{
