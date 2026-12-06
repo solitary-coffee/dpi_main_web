@@ -1229,7 +1229,7 @@ const topupPaymentHelp=document.createElement('p');topupPaymentHelp.className='h
 // 正式リリース前の案内（正式リリース時に外す）
 const creditConsent=document.createElement('label');creditConsent.className='credit-consent pre-release-notice';
 const creditConsentInput=document.createElement('input');creditConsentInput.type='checkbox';creditConsentInput.required=true;
-const creditConsentText=document.createElement('span');creditConsentText.append('β版（正式リリース前）の提供であり、不具合や配信停止が起こる場合があります。原則として補填はありません。',document.createElement('br'),'入金確認後にチャージ金額が残高へ反映され、反映した日から1年後に未使用分が失効すること、および');const creditConsentTerms=document.createElement('a');creditConsentTerms.href='/terms/terms.html';creditConsentTerms.target='_blank';creditConsentTerms.rel='noopener noreferrer';creditConsentTerms.textContent='利用規約';creditConsentText.append(creditConsentTerms,'を確認しました。');
+const creditConsentText=document.createElement('span');creditConsentText.append('入金確認後にチャージ金額が残高へ反映され、反映した日から1年後に未使用分が失効すること、および');const creditConsentTerms=document.createElement('a');creditConsentTerms.href='/terms/terms.html';creditConsentTerms.target='_blank';creditConsentTerms.rel='noopener noreferrer';creditConsentTerms.textContent='利用規約';creditConsentText.append(creditConsentTerms,'を確認しました。');
 creditConsent.append(creditConsentInput,creditConsentText);
 const topupButton=document.createElement('button');topupButton.type='button';topupButton.className='primary-btn';topupButton.textContent='チャージ手続きへ';
 topupButton.disabled=true;
@@ -1342,7 +1342,7 @@ if(new URLSearchParams(location.search).get('credit')==='completed'){
 // 正式リリース前の案内（正式リリース時に外す）
 const legalConsentLabel=document.createElement('label');legalConsentLabel.className='legal-consent pre-release-notice';
 const legalConsent=document.createElement('input');legalConsent.type='checkbox';legalConsent.id='legal-consent';legalConsent.required=true;
-const legalConsentText=document.createElement('span');legalConsentText.append('β版（正式リリース前）の提供であり、不具合や配信停止が起こる場合があります。原則として補填はありません。申込み内容を確認し、');
+const legalConsentText=document.createElement('span');legalConsentText.append('申込み内容を確認し、');
 for(const [label,href] of [['利用規約','/terms/terms.html'],['プライバシーポリシー','/terms/policy.html'],['特定商取引法に基づく表記','/terms/Specified.html']]){const link=document.createElement('a');link.textContent=label;link.href=href;link.target='_blank';link.rel='noopener noreferrer';legalConsentText.append(link,label==='特定商取引法に基づく表記'?'に同意します。':'、');}
 legalConsentLabel.append(legalConsent,legalConsentText);application.append(legalConsentLabel);
 // 正式リリース後：同意文からβ版の注意書きを外す（同意のチェックは残す）

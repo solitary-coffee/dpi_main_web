@@ -4,19 +4,18 @@ import {readFile} from 'node:fs/promises';
 
 const read = path => readFile(new URL(path, import.meta.url), 'utf8');
 
-test('正式リリース前の案内はJSなしでも両画面と支払い欄に表示される', async () => {
+test('正式リリース後はβ版の案内が画面と同意文に残らない', async () => {
  const [index, plans, app, style] = await Promise.all([
   read('../site/supporter/index.html'), read('../site/supporter/plans.html'),
   read('../site/supporter/app.js'), read('../site/supporter/style.css'),
  ]);
  for(const html of [index, plans]){
-  assert.match(html, /<!-- 正式リリース前の案内（正式リリース時に外す） -->/);
-  assert.match(html, /class="pre-release-notice"/);
-  assert.match(html, /有料プランはβ版（正式リリース前）です/);
-  assert.match(html, /当方の故意または重大な過失/);
+  assert.doesNotMatch(html, /有料プランはβ版（正式リリース前）です/);
+  assert.doesNotMatch(html, /<aside class="pre-release-notice"/);
  }
- assert.match(index, /id="billing"[\s\S]*?class="pre-release-notice"[\s\S]*?原則として補填はありません[\s\S]*?\/terms\/terms\.html/);
- assert.equal((app.match(/className='(?:credit-consent|legal-consent) pre-release-notice'/g)||[]).length, 2);
+ assert.doesNotMatch(index, /id="billing"[\s\S]*?class="pre-release-notice"/);
+ assert.doesNotMatch(app, /creditConsentText\.append\('β版/);
+ assert.doesNotMatch(app, /legalConsentText\.append\('β版/);
  assert.match(style, /\.pre-release-notice\{[^}]*max-width:100%[^}]*overflow-wrap:anywhere/);
 });
 
