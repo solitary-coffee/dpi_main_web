@@ -32,6 +32,7 @@ export const FEATURE_DEFINITIONS = Object.freeze([
  {name: 'messageTemplate', section: 'message-template', plan: 'ultra', label: '配信文面のカスタム（テキスト・embed・変数・ロールメンション）'},
  // --- text rules (earthquake / eew / weather / rain-radar) ---
  {name: 'rainfallThreshold', section: 'text', plan: 'plus', label: '雨雲レーダー（簡略版）：1時間降水量のしきい値'},
+ {name: 'eewWarningArea', section: 'text', plan: 'plus', label: '緊急地震速報（警報）：警報の対象地方の条件'},
  {name: 'prefectureScope', section: 'text', plan: 'plus', label: '都道府県単位の指定'},
  {name: 'municipalityScope', section: 'text', plan: 'pro', label: '市区町村単位の指定', requires: ['prefectureScope']},
  {name: 'strictMunicipality', section: 'text', plan: 'pro', label: '指定した市区町村だけの本文抽出', requires: ['municipalityScope']},

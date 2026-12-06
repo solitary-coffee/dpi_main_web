@@ -28,7 +28,7 @@ test('plan features are defined once and attached to the plan catalogue',()=>{
  const enabled=id=>FEATURE_NAMES.filter(name=>PLAN_FEATURES[id][name]);
  // Basic: 緊急地震速報（警報）の図 (national) and the national tsunami map.
  assert.deepEqual(enabled('supporter'),['eewMap','tsunamiMapNational']);
- assert.deepEqual(enabled('plus'),['rainfallThreshold','prefectureScope','eewMap','eewMapRegion','weatherMap','warningTableNational','hiresRadar','hiresRadarRainbandOnly','tsunamiMapNational','tsunamiMap','earthquakeMap','thunderRadar','himawari','amedas','volcano','typhoon','recordHeavyRain']);
+ assert.deepEqual(enabled('plus'),['rainfallThreshold','eewWarningArea','prefectureScope','eewMap','eewMapRegion','weatherMap','warningTableNational','hiresRadar','hiresRadarRainbandOnly','tsunamiMapNational','tsunamiMap','earthquakeMap','thunderRadar','himawari','amedas','volcano','typhoon','recordHeavyRain']);
  assert.equal(PLAN_FEATURES.supporter.imageDelivery,true);
  assert.equal(PLAN_FEATURES.supporter.hiresRadar,false);
  const EXTRA_IMAGES=FEATURE_DEFINITIONS.filter(item=>item.section==='extra-images').map(item=>item.name);
@@ -263,7 +263,7 @@ test('comparison table lists the image delivery rows with the plan split (custom
   ['組み合わせ・配信先','AND・OR',['—','—','○',C]],['組み合わせ・配信先','1つのルールから複数チャンネル',['—','—','○',C]],
   ['地震情報','情報の種類',['○','○','○','○']],['地震情報','全国・地方',['○','○','○','○']],['地震情報','震度・マグニチュード',['○','○','○','○']],['地震情報','都道府県',['—','○','○',C]],['地震情報','市区町村',['—','—','○',C]],['地震情報','市区町村の本文だけ',['—','—','○',C]],
   ['緊急地震速報（予報）','全国・地方',['○','○','○','○']],['緊急地震速報（予報）','震度・マグニチュード',['○','○','○','○']],['緊急地震速報（予報）','最終報',['○','○','○','○']],['緊急地震速報（予報）','都道府県',['—','○','○',C]],
-  ['緊急地震速報（警報）','全国・地方',['○','○','○','○']],['緊急地震速報（警報）','警報の対象地方の条件',['○','○','○','○']],['緊急地震速報（警報）','震度・マグニチュード',['○','○','○','○']],['緊急地震速報（警報）','最終報',['○','○','○','○']],['緊急地震速報（警報）','都道府県',['—','○','○',C]],
+  ['緊急地震速報（警報）','全国・地方',['○','○','○','○']],['緊急地震速報（警報）','警報の対象地方の条件',['—','○','○',C]],['緊急地震速報（警報）','最終報',['○','○','○','○']],['緊急地震速報（警報）','都道府県',['—','○','○',C]],
   ['気象情報','警戒レベル',['○','○','○','○']],['気象情報','都道府県',['—','○','○',C]],['気象情報','市区町村',['—','—','○',C]],
  ])assert.deepEqual(row(kind,label),expected,`${kind} ${label}`);
  // 種類の見出し（rowspan）と、その行数が合っている

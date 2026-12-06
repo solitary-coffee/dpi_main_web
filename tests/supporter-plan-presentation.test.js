@@ -98,7 +98,8 @@ test('comparison detail references resolve and list the Worker choices',async()=
  for(const label of EARTHQUAKE_DETAILS.map(([,label])=>label))assert.ok(earthquake.includes(label),label);
  for(const label of EEW_DETAILS.map(([,label])=>label))assert.ok((forecast+warning).includes(label),label);
  for(const label of WEATHER_DETAILS.map(([,label])=>label))assert.ok(weather.includes(label),label);
- for(const label of THRESHOLD_MODES.map(([,label])=>label))assert.ok(earthquake.includes(label)&&forecast.includes(label)&&warning.includes(label),label);
+ for(const label of THRESHOLD_MODES.map(([,label])=>label))assert.ok(earthquake.includes(label)&&forecast.includes(label),label);
+ assert.ok(!warning.includes('震度・マグニチュード'),'警報には震度・マグニチュードの条件を載せない');
  for(const label of EEW_WARNING_AREA_MODES.map(([,label])=>label))assert.ok(warning.includes(label),label);
  for(const label of [...WEATHER_LEVELS,...WARNING_LEVELS].map(([,label])=>label))assert.ok(weather.includes(label),label);
  for(const label of SUPPORTER_REGIONS.map(([,label])=>label))assert.ok(area.includes(label),label);

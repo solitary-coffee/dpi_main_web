@@ -71,6 +71,7 @@ export function expandSupporterRule(rule) {
             if(!WEATHER_WARNING_DETAILS.has(detail))expanded.warningLevel='';
         }
         if(rule.type==='eew'&&detail!=='warning')expanded.eewWarningAreaMode='';
+        if(rule.type==='eew'&&detail==='warning'){expanded.intensityMode='';expanded.intensity='';expanded.magnitudeMode='';expanded.magnitudeMin=null;if(Array.isArray(rule.conditions))expanded.conditions=rule.conditions.filter(item=>!['intensity','magnitude'].includes(item?.kind));}
         return expanded;
     }));
 }
