@@ -259,11 +259,13 @@ async function load(){
  try{
   session=await api('/api/reuse/session');
   if(!session.authenticated){showStatus('Discordログインが必要です。','error');for(const el of document.querySelectorAll('main > section.section'))el.hidden=el.id!=='login-box';return;}
+  $('account-name').textContent=session.user?.username||'';$('account-row').hidden=false;
   replaceOptions($('guild'),session.guilds || [],'サーバーを選択');
   showStatus('サーバーを選択してください。');
  }catch(error){showStatus(error.message,'error');}
 }
 
+$('logout-btn').addEventListener('click',async()=>{try{await api('/api/reuse/logout','POST',{});}catch{}location.href='/site/dashboard/';});
 $('guild').addEventListener('change',loadChannels);
 $('channel').addEventListener('change',()=>{$('reload').disabled=!$('channel').value;loadChannel();});
 $('reload').addEventListener('click',()=>{loadChannel();loadGuildOverview();});
