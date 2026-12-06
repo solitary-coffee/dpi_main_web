@@ -8,11 +8,6 @@ try {
   // β版（正式リリース前）の案内を外す
   for (const el of document.querySelectorAll('aside.pre-release-notice, p.pre-release-notice')) el.remove();
   for (const h1 of document.querySelectorAll('h1')) h1.textContent = h1.textContent.replace('（β版）', '');
-  for (const th of document.querySelectorAll('th[scope="row"]')) {
-   if (th.textContent.trim() !== '記録的短時間大雨情報（準備中）') continue;
-   th.textContent = '記録的短時間大雨情報';
-   ['—', '○', '○', '○', '契約による'].forEach((text, i) => { const td = th.parentElement.children[i + 1]; if (td) td.textContent = text; });
-  }
   const note = document.getElementById('pending-note');
   if (note) {
    note.textContent = '表の○は対象プランです。画像は「各画像配信の見本」で確認できます。';

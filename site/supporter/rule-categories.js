@@ -17,7 +17,7 @@ export const CATEGORIES = [
  {
   id: 'weather',
   name: '気象情報関連',
-  types: [['weather', '気象情報'], ['weather-bulletin', '気象防災速報'], ['river-flood', '指定河川洪水予報'], ['pending:record-rain', '気象防災速報：記録的短時間大雨情報（準備中）']]
+  types: [['weather', '気象情報'], ['weather-bulletin', '気象防災速報'], ['river-flood', '指定河川洪水予報']]
  },
  {
   id: 'volcano',
@@ -39,7 +39,7 @@ export function categoryOf(type) {
 }
 
 // 準備中の項目 → 公開後の実際の種類（サーバーの availableTypes に入っていれば選べる）
-const RELEASED_TYPE = Object.freeze({'record-rain': 'record-heavy-rain', 'volcano-warning': 'volcano', ashfall: 'volcano', thunder: 'thunder-radar', typhoon: 'typhoon', 'rain-forecast': 'upcoming-rain', himawari: 'himawari', wdist: 'weather-distribution', amedas: 'amedas'});
+const RELEASED_TYPE = Object.freeze({'volcano-warning': 'volcano', ashfall: 'volcano', thunder: 'thunder-radar', typhoon: 'typhoon', 'rain-forecast': 'upcoming-rain', himawari: 'himawari', wdist: 'weather-distribution', amedas: 'amedas'});
 
 export function typeChoices(categoryId, availableTypes) {
  const cat = CATEGORIES.find(c => c.id === categoryId) || CATEGORIES[0];

@@ -656,7 +656,7 @@ export function normalizeSupporterRules(input, guilds, limits = {servers:1,chann
    // Image rules are gated by SUPPORTER_IMAGE_RULES_ENABLED (default off); eew-map and
    // warning-table / warning-timeseries also by SUPPORTER_IMAGE_RULES_V2_ENABLED (default off).
    if (type === 'thunder-radar' && !thunderRadar) throw Object.assign(new Error('雷レーダーは現在準備中のため保存できません。'),{status:400});
-   if (['upcoming-rain','himawari','weather-distribution','amedas','volcano','typhoon','record-heavy-rain'].includes(type) && !extraImages) throw Object.assign(new Error('この画像配信は現在準備中のため保存できません。'),{status:400});
+   if (['upcoming-rain','himawari','weather-distribution','amedas','volcano','typhoon'].includes(type) && !extraImages) throw Object.assign(new Error('この画像配信は現在準備中のため保存できません。'),{status:400});
    if(rule?.template||rule?.templates)throw Object.assign(new Error('画像配信ルールでは配信文面のカスタムは利用できません。'),{status:400});
    if (!imageRules || (isImageRuleV2Type(type) && !imageRulesV2)) {
     const kept = storedImageRuleMatch(rule, storedImageRules);

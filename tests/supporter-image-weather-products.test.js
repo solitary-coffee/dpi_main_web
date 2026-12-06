@@ -55,7 +55,7 @@ test('weather-bulletin is Plus+, offers only VPHW50 / VPBS50, and validates stri
  assert.throws(()=>normalizeSupporterRules([bulletin(['VPHW50'])],guilds,limitsFor(active('supporter')),catalogue,ENABLED),/Plus以上/);
  for(const products of [[],['VPWW55'],['VPHW51']])assert.throws(()=>normalizeSupporterRules([bulletin(products)],guilds,limitsFor(active('plus')),catalogue,ENABLED),/1つ以上選択/);
  const withExtras=supporterOptions({SUPPORTER_IMAGE_RULES_ENABLED:'1',SUPPORTER_IMAGE_OPTIONS_ENABLED:'true'});
- assert.equal(withExtras.imageRuleTypes.some(([id])=>id==='record-heavy-rain'),true);   // 実電文 4 件で描画を確認（12-06）
+ assert.equal(withExtras.imageRuleTypes.some(([id])=>id==='record-heavy-rain'),false);   // 記録的短時間大雨情報の図は廃止（12-06）
 });
 
 test('snapshot sends the new products for Plus, and never adds them to rules without them',()=>{

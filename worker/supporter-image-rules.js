@@ -7,7 +7,7 @@ import { flagOpen } from './release.js';
 import { PREFECTURES } from './supporter-geo.js';
 import { hasFeature, imageTypeAllowed, featureList } from '../site/supporter/plan-features.js';
 
-export const IMAGE_RULE_TYPES = Object.freeze(['hires-radar', 'thunder-radar', 'tsunami-map', 'weather-map', 'weather-bulletin', 'river-flood', 'earthquake-map', 'eew-map', 'warning-table', 'warning-timeseries', 'upcoming-rain', 'himawari', 'weather-distribution', 'amedas', 'volcano', 'typhoon', 'record-heavy-rain']);
+export const IMAGE_RULE_TYPES = Object.freeze(['hires-radar', 'thunder-radar', 'tsunami-map', 'weather-map', 'weather-bulletin', 'river-flood', 'earthquake-map', 'eew-map', 'warning-table', 'warning-timeseries', 'upcoming-rain', 'himawari', 'weather-distribution', 'amedas', 'volcano', 'typhoon']);
 export const IMAGE_RULE_TYPE_SET = new Set(IMAGE_RULE_TYPES);
 // Types that need a home server and AWS Lambda that know them (SUPPORTER_IMAGE_RULES_V2_ENABLED).
 export const IMAGE_RULE_TYPES_V2 = Object.freeze(['eew-map', 'warning-table', 'warning-timeseries']);
@@ -32,7 +32,6 @@ export const IMAGE_RULE_TYPE_OPTIONS = Object.freeze([
  ['amedas', 'アメダス'],
  ['volcano', '火山情報の図'],
  ['typhoon', '台風の進路予想図'],
- ['record-heavy-rain', '記録的短時間大雨情報の図'],
 ]);
 // tsunami-map outputs: the map, the tables and the observations can go to different channels by separate rules.
 export const TSUNAMI_MAP_OUTPUTS = Object.freeze([['map', '地図'], ['table', '表（満潮時刻を含む）'], ['observation', '津波観測の表（沖合・沿岸）']]);
@@ -180,7 +179,7 @@ export function imageRuleOptions(v2 = false, availability = {}) {
  const thunder = availability.thunderRadar === true;
  const extraImages = availability.extraImages === true;
  return {
-  imageRuleTypes: IMAGE_RULE_TYPE_OPTIONS.filter(([id]) => (v2 || !V2_TYPE_SET.has(id)) && (id !== 'thunder-radar' || thunder) && (!['upcoming-rain','himawari','weather-distribution','amedas','volcano','typhoon','record-heavy-rain'].includes(id) || extraImages)),
+  imageRuleTypes: IMAGE_RULE_TYPE_OPTIONS.filter(([id]) => (v2 || !V2_TYPE_SET.has(id)) && (id !== 'thunder-radar' || thunder) && (!['upcoming-rain','himawari','weather-distribution','amedas','volcano','typhoon'].includes(id) || extraImages)),
   tsunamiMapOutputs: TSUNAMI_MAP_OUTPUTS,
   warningTableKinds: WARNING_TABLE_KINDS.filter(([id]) => id !== 'timeseries'),
   warningTableDeliverOn: WARNING_TABLE_DELIVER_ON,
@@ -440,8 +439,8 @@ export function normalizeImageRuleFields(rule, type, limits = {}, catalogue = nu
   return {region, products: BULLETIN_PRODUCTS.filter(id => requested.includes(id))};
  }
  if (type === 'river-flood') return {region};
- if (['upcoming-rain','himawari','weather-distribution','amedas','volcano','typhoon','record-heavy-rain'].includes(type)) {
-  return {region, ...(type === 'record-heavy-rain' ? {products: ['VPOA50']} : {})};
+ if (['upcoming-rain','himawari','weather-distribution','amedas','volcano','typhoon'].includes(type)) {
+  return {region};
  }
  if (type !== 'weather-map') reject('情報種別を確認してください。');
  const requested = Array.isArray(rule?.products) ? rule.products.map(clean) : [];
@@ -484,7 +483,7 @@ function imageRuleSnapshotFieldsOnly(rule, features, tier, availability) {
  const type = clean(rule?.type);
  if (!IMAGE_RULE_TYPE_SET.has(type) || !tier || !imageTypeAllowed(features, type)) return null;
  if (type === 'thunder-radar' && availability?.thunderRadar !== true) return null;
- if (['upcoming-rain','himawari','weather-distribution','amedas','volcano','typhoon','record-heavy-rain'].includes(type) && availability?.extraImages !== true) return null;
+ if (['upcoming-rain','himawari','weather-distribution','amedas','volcano','typhoon'].includes(type) && availability?.extraImages !== true) return null;
  if (type === 'earthquake-map') return earthquakeMapSnapshotFields(rule, features, tier);
  if (type === 'eew-map') {
   const regions = Array.isArray(rule?.regions) ? rule.regions.map(clean).filter(id => id && id !== 'all') : [];
@@ -537,8 +536,8 @@ function imageRuleSnapshotFieldsOnly(rule, features, tier, availability) {
   return products.length ? {region, tier, products} : null;
  }
  if (type === 'river-flood') return {region, tier};
- if (['upcoming-rain','himawari','weather-distribution','amedas','volcano','typhoon','record-heavy-rain'].includes(type)) {
-  return {region, tier, ...(type === 'record-heavy-rain' ? {products: ['VPOA50']} : {})};
+ if (['upcoming-rain','himawari','weather-distribution','amedas','volcano','typhoon'].includes(type)) {
+  return {region, tier};
  }
  const prefecture = clean(rule?.prefecture);
  const municipalities = Array.isArray(rule?.municipalities) ? rule.municipalities.map(clean).filter(Boolean) : [];

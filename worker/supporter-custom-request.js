@@ -8,7 +8,6 @@ import {isSupporterDeveloper} from './supporter-developer.js';
 // 準備中の画像配信。公開済み機能と同じキー空間で申請・回答を扱う。
 export const CUSTOM_PLANNED_ITEMS = Object.freeze([
  {name:'typhoon',label:'台風の進路予想図'},
- {name:'rainDisaster',label:'記録的短時間大雨情報の図'},
  {name:'volcano',label:'火山（噴火警報・噴火速報・降灰予報）の図'},
  {name:'rainForecast',label:'今後の雨（15時間先までの予想）'},
  {name:'himawari',label:'気象衛星（ひまわり）'},

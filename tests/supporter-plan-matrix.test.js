@@ -54,7 +54,7 @@ test('the entitlement matrix per standard plan',()=>{
   amedasRegion:[false,false,true],
   volcano:[false,true,true],
   typhoon:[false,true,true],
-  recordHeavyRain:[false,true,true],
+  weatherBulletin:[false,true,true],
  };
  assert.deepEqual(Object.keys(matrix).sort(),[...FEATURE_NAMES].sort());
  for(const [name,expected] of Object.entries(matrix))assert.deepEqual(['supporter','plus','pro'].map(plan=>yes(plan,name)),expected,name);

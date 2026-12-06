@@ -12,7 +12,7 @@ export const IMAGE_OPTIONS = Object.freeze([
  Object.freeze({id:'amedas',label:'アメダス（全国）',yen:200,features:Object.freeze(['amedas'])}),
  Object.freeze({id:'volcano',label:'火山情報の図',yen:300,features:Object.freeze(['volcano'])}),
  Object.freeze({id:'typhoon',label:'台風の進路予想図',yen:300,features:Object.freeze(['typhoon'])}),
- Object.freeze({id:'record-heavy-rain',label:'記録的短時間大雨情報の図',yen:200,features:Object.freeze(['recordHeavyRain'])}),
+ Object.freeze({id:'weather-bulletin',label:'気象防災速報（竜巻注意情報・線状降水帯）',yen:200,features:Object.freeze(['weatherBulletin'])}),
 ]);
 
 const OPTION_BY_ID = new Map(IMAGE_OPTIONS.map(option => [option.id, option]));
