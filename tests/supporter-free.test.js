@@ -180,7 +180,7 @@ test('無料版ページに、閲覧のみの案内がある',async()=>{
 
 test('ダッシュボードは独立した URL で、未ログインならDiscordログイン画面を出す', async () => {
  const [html,script,redirect]=await Promise.all([readFile(new URL('../site/dashboard/index.html',import.meta.url),'utf8'),readFile(new URL('../site/dashboard/app.js',import.meta.url),'utf8'),readFile(new URL('../site/supporter/free/index.html',import.meta.url),'utf8')]);
- assert.match(html,/id="login-box" hidden/);
+ assert.match(html,/id="login-box" class="section" hidden/);
  assert.match(html,/href="\/api\/reuse\/oauth\/start\?returnTo=%2Fsite%2Fdashboard%2F"/);
  assert.match(script,/el\.id!=='login-box'/);
  assert.match(redirect,/url=\/site\/dashboard\//);
