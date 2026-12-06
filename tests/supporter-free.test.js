@@ -82,7 +82,7 @@ test('Lambda設定がない場合は503を返す',async t=>{
 });
 
 test('無料版ページに注意文と有料画面リンクがある',async()=>{
- const html=await readFile(new URL('../site/supporter/free/index.html',import.meta.url),'utf8');
+ const html=await readFile(new URL('../site/dashboard/index.html',import.meta.url),'utf8');
  assert.match(html,/同じ配信先をサイトとコマンドで短時間に続けて編集しないでください。競合した場合はコマンドの内容が優先され、サイトの編集は破棄されます。/u);
  assert.match(html,/編集・登録・削除の直後は最大5分間ロックされます（コマンドで編集した直後も同様）。反映には最大約1分かかります。/u);
  assert.match(html,/href="\/site\/supporter\/">有料プランのダッシュボードはこちら/u);
@@ -90,7 +90,7 @@ test('無料版ページに注意文と有料画面リンクがある',async()=>
 
 test('有料画面の無料版リンクは既定で非表示で、いまは開発者にだけ出る',async()=>{
  const [html,script]=await Promise.all([readFile(new URL('../site/supporter/index.html',import.meta.url),'utf8'),readFile(new URL('../site/supporter/app.js',import.meta.url),'utf8')]);
- assert.match(html,/id="free-dashboard-link" hidden><a href="\/site\/supporter\/free\/">ダッシュボードはこちら/u);
+ assert.match(html,/id="free-dashboard-link" hidden><a href="\/site\/dashboard\/">ダッシュボードはこちら/u);
  assert.match(script,/if\(developerMode\)\{\s*\$\('free-dashboard-link'\)\.hidden=false;/u);
 });
 
@@ -116,12 +116,12 @@ test('サーバー単位の一覧は、管理権限のあるサーバーだけLa
 });
 
 test('無料版ページ：プルダウンで複数選択、登録済みの項目を最初から選択、有料の登録を表示、左メニューは単独のリンク',async()=>{
- const [html,script,css]=await Promise.all(['index.html','app.js','free.css'].map(name=>readFile(new URL('../site/supporter/free/'+name,import.meta.url),'utf8')));
+ const [html,script,css]=await Promise.all(['index.html','app.js','free.css'].map(name=>readFile(new URL('../site/dashboard/'+name,import.meta.url),'utf8')));
  assert.match(html,/id="free-items-toggle"[^>]*aria-expanded="false"/u);
  assert.match(html,/id="free-items-list" class="multi-list" role="group"/u);
  assert.match(html,/id="guild-overview" hidden/u);
  assert.match(html,/<title>ダッシュボード \| DPI-Bot<\/title>/u);
- assert.match(html,/<li><a href="\/site\/supporter\/free\/" class="active" aria-current="page">ダッシュボード<\/a><\/li>/u);
+ assert.match(html,/<li><a href="\/site\/dashboard\/" class="active" aria-current="page">ダッシュボード<\/a><\/li>/u);
  assert.match(html,/<li><a href="\/site\/supporter\/plans\.html">有料プラン<\/a><\/li>/u);   // 有料プランの配下ではなく、単独のリンク
  assert.doesNotMatch(html,/site\/mail\/index\.html/u);   // メール配信は左メニューに置かない
  assert.match(script,/input\.checked=selected\.has\(item\)/u);
@@ -173,7 +173,15 @@ test('編集できる人の保存には、Workerが canWrite を付けてLambda�
 });
 
 test('無料版ページに、閲覧のみの案内がある',async()=>{
- const [html,script]=await Promise.all([readFile(new URL('../site/supporter/free/index.html',import.meta.url),'utf8'),readFile(new URL('../site/supporter/free/app.js',import.meta.url),'utf8')]);
+ const [html,script]=await Promise.all([readFile(new URL('../site/dashboard/index.html',import.meta.url),'utf8'),readFile(new URL('../site/dashboard/app.js',import.meta.url),'utf8')]);
  assert.match(html,/id="view-only"[^>]*hidden>いまは<strong>閲覧のみ<\/strong>です。無料版の登録の編集は、Basic 以上の有料プランで利用できます/u);
  assert.match(script,/\$\('save'\)\.disabled=!botAvailable\|\|!canEdit/u);
+});
+
+test('ダッシュボードは独立した URL で、未ログインならDiscordログイン画面を出す', async () => {
+ const [html,script,redirect]=await Promise.all([readFile(new URL('../site/dashboard/index.html',import.meta.url),'utf8'),readFile(new URL('../site/dashboard/app.js',import.meta.url),'utf8'),readFile(new URL('../site/supporter/free/index.html',import.meta.url),'utf8')]);
+ assert.match(html,/id="login-box" hidden/);
+ assert.match(html,/href="\/api\/reuse\/oauth\/start\?returnTo=%2Fsite%2Fdashboard%2F"/);
+ assert.match(script,/el\.id!=='login-box'/);
+ assert.match(redirect,/url=\/site\/dashboard\//);
 });
