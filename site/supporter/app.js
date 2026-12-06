@@ -56,7 +56,7 @@ const isImageType = type => IMAGE_TYPES.some(([value]) => value === type);
 // Default (new rule) selection stays VPWW55..VPWW60; VPWW61/VPHW50/VPBS50 are opt-in.
 const WEATHER_MAP_DEFAULT_PRODUCT_IDS = ['VPWW55','VPWW56','VPWW57','VPWW58','VPWW59','VPWW60'];
 const WEATHER_MAP_PRODUCT_IDS = [...WEATHER_MAP_DEFAULT_PRODUCT_IDS,'VPWW61','VPHW50','VPBS50'];
-const WEATHER_BULLETIN_PRODUCT_IDS = ['VPHW50','VPBS50'];
+const WEATHER_BULLETIN_PRODUCT_IDS = ['VPHW50','VPBS50','VPOA50'];
 const LEGACY_WEATHER_MAP_BULLETINS = [['VPHW50','竜巻注意情報（保存済み設定）'],['VPBS50','線状降水帯（保存済み設定）']];
 // earthquake-map: 震度速報 / 震源に関する情報 / 各地の震度. A new rule selects all three.
 const EARTHQUAKE_MAP_PRODUCT_IDS = ['VXSE51','VXSE52','VXSE53','VXSE62','EIM'];
@@ -778,7 +778,7 @@ function imageRuleFields(article,rule){
   :rule.radarCondition==='rainfall-threshold'?'選んだ地方で閾値以上の雨を観測していないときは配信されません。':'定時配信は、雨の有無にかかわらず選んだ地方の図を配信します。');
  if(rule.type==='weather-bulletin'){
   checkboxGroup(box,'配信する気象防災速報（1つ以上）',options.weatherBulletinProducts||[],rule.products,next=>{rule.products=next;});
-  helpNote(box,'竜巻注意情報（VPHW50）と、線状降水帯の発生情報・直前予想（VPBS50）を図で配信します。記録的短時間大雨情報は準備中です。');
+  helpNote(box,'竜巻注意情報（VPHW50）、線状降水帯の発生情報・直前予想（VPBS50）、記録的短時間大雨情報（VPOA50）を図で配信します。');
   previewImages(box,rulePreviews(rule));
   return;
  }

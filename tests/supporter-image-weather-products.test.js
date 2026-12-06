@@ -44,13 +44,13 @@ test('unknown weather-map products are rejected, not dropped',()=>{
   assert.throws(()=>normalizeSupporterRules([weather(products)],guilds,limits,catalogue,ENABLED),/1つ以上選択/);
 });
 
-test('weather-bulletin is Plus+, offers only VPHW50 / VPBS50, and validates strictly',()=>{
+test('weather-bulletin is Plus+, offers VPHW50 / VPBS50 / VPOA50, and validates strictly',()=>{
  const options=supporterOptions({SUPPORTER_IMAGE_RULES_ENABLED:'1'});
  assert.deepEqual(options.weatherBulletinProducts,WEATHER_BULLETIN_PRODUCTS);
- assert.deepEqual(WEATHER_BULLETIN_PRODUCTS,[['VPHW50','竜巻注意情報'],['VPBS50','線状降水帯（発生・直前予想を含む）']]);
+ assert.deepEqual(WEATHER_BULLETIN_PRODUCTS,[['VPHW50','竜巻注意情報'],['VPBS50','線状降水帯（発生・直前予想を含む）'],['VPOA50','記録的短時間大雨情報']]);
  for(const plan of ['plus','pro']){
-  const [rule]=normalizeSupporterRules([bulletin(['VPBS50','VPHW50'])],guilds,limitsFor(active(plan)),catalogue,ENABLED);
-  assert.deepEqual(rule.products,['VPHW50','VPBS50']);
+  const [rule]=normalizeSupporterRules([bulletin(['VPOA50','VPBS50','VPHW50'])],guilds,limitsFor(active(plan)),catalogue,ENABLED);
+  assert.deepEqual(rule.products,['VPHW50','VPBS50','VPOA50']);
  }
  assert.throws(()=>normalizeSupporterRules([bulletin(['VPHW50'])],guilds,limitsFor(active('supporter')),catalogue,ENABLED),/Plus以上/);
  for(const products of [[],['VPWW55'],['VPHW51']])assert.throws(()=>normalizeSupporterRules([bulletin(products)],guilds,limitsFor(active('plus')),catalogue,ENABLED),/1つ以上選択/);
@@ -72,7 +72,7 @@ test('default selection stays VPWW55-60 on the server and in the dashboard',asyn
  const source=await readFile(new URL('../site/supporter/app.js',import.meta.url),'utf8');
  assert.match(source,/const WEATHER_MAP_DEFAULT_PRODUCT_IDS = \['VPWW55','VPWW56','VPWW57','VPWW58','VPWW59','VPWW60'\];/);
  assert.match(source,/const WEATHER_MAP_PRODUCT_IDS = \[\.\.\.WEATHER_MAP_DEFAULT_PRODUCT_IDS,'VPWW61','VPHW50','VPBS50'\];/);
- assert.match(source,/const WEATHER_BULLETIN_PRODUCT_IDS = \['VPHW50','VPBS50'\];/);
+ assert.match(source,/const WEATHER_BULLETIN_PRODUCT_IDS = \['VPHW50','VPBS50','VPOA50'\];/);
  assert.match(source,/LEGACY_WEATHER_MAP_BULLETINS\.filter\(\(\[id\]\)=>rule\.products\.includes\(id\)\)/);
  assert.match(source,/:\[\.\.\.WEATHER_MAP_DEFAULT_PRODUCT_IDS\]/);
  assert.match(source,/新しく設定する場合は「気象防災速報」を使ってください/);
@@ -89,4 +89,21 @@ test('admin details describe weather-bulletin separately',()=>{
  const values=Object.fromEntries(details.rules[0].details.map(item=>[item.label,item.value]));
  assert.equal(values['情報種別'],'気象防災速報');
  assert.equal(values['配信する気象防災速報'],'竜巻注意情報（気象防災速報）、線状降水帯（発生・直前予想を含む）');
+});
+
+test('気象防災速報の記録的短時間大雨情報は、配信側の既存の描画（record-heavy-rain）へ内部ルールとして渡す',async()=>{
+ const {buildSupporterSnapshot}=await import('../worker/supporter-snapshot.js');
+ const guildId='12345678901234567',channelId='98765432109876543';
+ const make=products=>({name:'速報',guildId,channelId,channelIds:[channelId],type:'weather-bulletin',detail:'all',details:['all'],region:'all',regions:['all'],products});
+ const row=rules=>({discord_user_id:'99999999999999999',customer_id:'cus_x',revision:1,settings_json:JSON.stringify({rules}),guilds_json:'[]'});
+ const load=async()=>new Map([['cus_x',[{status:'active',recognizedPlan:true,planId:'plus'}]]]);
+ const env={SUPPORTER_IMAGE_RULES_ENABLED:'1',SUPPORTER_IMAGE_RULES_V2_ENABLED:'1',SUPPORTER_IMAGE_OPTIONS_ENABLED:'true',RELEASE_OPEN:'true'};
+ const snap=async rules=>(await buildSupporterSnapshot({prepare:()=>({all:async()=>({results:[row(rules)]})})},env,load,1800000001000)).rules;
+ const both=await snap([make(['VPHW50','VPOA50'])]);
+ assert.deepEqual(both.map(rule=>rule.type).sort(),['record-heavy-rain','weather-bulletin']);
+ assert.deepEqual(both.find(rule=>rule.type==='weather-bulletin').products,['VPHW50']);
+ assert.ok(both.find(rule=>rule.type==='record-heavy-rain').features.includes('recordHeavyRain'));
+ const only=await snap([make(['VPOA50'])]);
+ assert.deepEqual(only.map(rule=>rule.type),['record-heavy-rain']);
+ assert.deepEqual((await snap([make(['VPHW50','VPBS50'])])).map(rule=>rule.type),['weather-bulletin']);
 });
