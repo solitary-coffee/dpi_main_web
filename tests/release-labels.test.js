@@ -8,6 +8,7 @@ test('プランの応答に released が含まれ、比較表が release-labels.
     const script = await readFile(new URL('../site/supporter/release-labels.js', import.meta.url), 'utf8');
     assert.match(worker, /released:releaseOpen\(env\)/u);
     assert.match(html, /release-labels\.js/u);
+    assert.match(html, /id="pending-note"/u);
     assert.doesNotMatch(script, /innerHTML/u);
     assert.match(script, /data\.released === true/u);
 });
@@ -22,4 +23,16 @@ test('正式リリース: 人数の上限は外れ、β版の案内は同意の�
     assert.match(html, /release-labels\.js/u);
     assert.match(app, /flags\.released===true\)applyReleasedConsent\(\)/u);
     assert.match(app, /legalConsent\.required=true|legalConsent\.type='checkbox';legalConsent\.id='legal-consent';legalConsent\.required=true/u);   // 同意のチェックは必須のまま
+});
+
+test('公開スイッチは静的な表示（トップ・状況・開発者・有料プラン各ページ）も data-release で切り替える', async () => {
+    const script = await readFile(new URL('../site/release-switch.js', import.meta.url), 'utf8');
+    assert.match(script, /\/api\/supporter\/plans/u);
+    assert.match(script, /data-release="before"/u);
+    assert.match(script, /data-release="after"/u);
+    for (const file of ['../index.html', '../site/status/index.html', '../site/dever/index.html', '../site/supporter/index.html', '../site/supporter/plans.html']) {
+        const html = await readFile(new URL(file, import.meta.url), 'utf8');
+        assert.match(html, /<script src="\/site\/release-switch\.js"><\/script>/u, file);
+        assert.match(html, /data-release="before"/u, file);
+    }
 });

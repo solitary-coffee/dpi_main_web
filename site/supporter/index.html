@@ -10,6 +10,7 @@
  <link rel="stylesheet" href="/site/reuse/style.css">
  <link rel="stylesheet" href="style.css">
  <link rel="stylesheet" href="preview-lightbox.css">
+ <script src="/site/release-switch.js"></script>
 </head>
 <body>
  <button id="menu-toggle-btn" type="button" aria-label="メニューを開く"><span></span><span></span><span></span></button>
@@ -35,7 +36,12 @@
       </ul>
   </nav>
   <main class="main-content">
-   <header><h1>有料プラン</h1></header>
+   <header><h1>有料プラン<span data-release="before">（β版）</span></h1></header>
+   <!-- 正式リリース前の案内（正式リリース時に外す） -->
+   <aside data-release="before" class="pre-release-notice" role="note" aria-labelledby="pre-release-title">
+    <strong id="pre-release-title">有料プランはβ版（正式リリース前）です</strong>
+    <p>現在の有料プランは、β版（正式リリース前）としての提供です。予期しない不具合や、配信の遅延・停止が起こる場合があります。正式リリースまでの間に生じた不具合や配信の停止については、原則として残高への加算等による補填を行いません。ただし、当方の故意または重大な過失による場合、二重請求など当方が返金相当と認めた場合、法令上返金や賠償が必要な場合を除きます。</p>
+   </aside>
    <!-- 準備中（メンテナンス中）の案内：/api/supporter/plans の intakePaused が true のときだけ app.js が表示する -->
    <div id="intake-paused-notice" class="intake-paused-notice hidden" role="alert">
     <strong>現在準備中（メンテナンス中）です</strong>
@@ -63,7 +69,7 @@
      <article data-plan="supporter"><h3>Basic</h3><strong>300円<small> / 月</small></strong><p>1サーバー / 2チャンネル</p><p>通知ルール5件</p><p class="plan-image-summary">画像配信：緊急地震速報（全国）、雨雲レーダー（簡略版・地方）、津波の全国地図</p></article>
      <article data-plan="plus"><h3>Plus</h3><strong>800円<small> / 月</small></strong><p>3サーバー / 10チャンネル</p><p>通知ルール15件／都道府県まで選択可能</p><p class="plan-image-summary">画像配信：Basicの種類に加え、警報の地図・全国表、高解像度レーダー、地方の津波、地震情報の全国図</p></article>
      <article data-plan="pro"><h3>Pro</h3><strong>1,280円<small> / 月</small></strong><p>5サーバー / 20チャンネル</p><p>通知ルール30件／市区町村まで選択可能</p><p>AND・OR条件 / 1ルール最大8件の追加条件 / 複数チャンネル配信</p><p class="plan-image-summary">画像配信：Plusの全種類に加え、警報の地方表・時系列予想、市区町村指定、各種しきい値・予想・拡大図</p><span class="service-badge plan-feature-badge">複数条件対応</span></article>
-     <article data-plan="ultra"><h3>Ultra</h3><strong>1,980円<small> / 月</small></strong><p>20サーバー / チャンネル無制限</p><p>通知ルール無制限／市区町村まで選択可能</p><p>AND・OR条件 / 複数チャンネル配信 / 配信文面のカスタム（テキスト・embed・変数・ロールメンション）</p><p class="plan-image-summary">画像配信：Proの全種類。追加の画像は追加オプションで選べます</p><span class="service-badge plan-feature-badge">文面カスタム対応</span></article>
+     <article data-plan="ultra"><h3>Ultra<span data-release="before"> <span class="plan-soon" id="ultra-soon">（準備中）</span></span></h3><strong>1,980円<small> / 月</small></strong><p>20サーバー / チャンネル無制限</p><p>通知ルール無制限／市区町村まで選択可能</p><p>AND・OR条件 / 複数チャンネル配信 / 配信文面のカスタム（テキスト・embed・変数・ロールメンション）</p><p class="plan-image-summary">画像配信：Proの全種類。追加の画像は追加オプションで選べます</p><span class="service-badge plan-feature-badge">文面カスタム対応</span></article>
      <article data-plan="custom"><h3>カスタム</h3><strong>個別相談</strong><p>団体・多数拠点・独自条件向け</p><p>条件や配信先を個別設計（管理者の承認した機能のみ）</p><p>ご要望に応じて、専用の画像配信もご用意できます。内容と料金はご相談のうえで決めます。</p><a href="/site/supp/index.html">お問い合わせ</a><br><a href="/site/supporter/custom/" data-feature-gate="customRequests" hidden>カスタムプランを申請</a></article>
     </div>
     <div class="plan-options"><h3>追加オプション</h3><div class="option-cards"><article><strong>＋200円 / 月</strong><p>チャンネル上限を3件追加</p></article><article><strong>＋200円 / 月</strong><p>サーバー上限を2件追加</p></article><article><strong>＋200円 / 月</strong><p>通知ルール上限を3件追加</p></article></div><p class="option-policy">追加オプションの変更には日割り計算を適用しません。追加・削除は次回26日の請求から月額へ反映し、当月分の追加請求・返金は行いません。</p></div>
@@ -117,7 +123,7 @@
     <div id="rules"></div>
     <div class="button-row"><button id="add" class="secondary-btn" disabled>＋ ルールを追加</button><button id="save" class="primary-btn" disabled>通知設定を保存</button></div>
    </section>
-   <section id="billing" class="section"><h2>お支払い・契約情報</h2><p>読み込み中…</p></section>
+   <section id="billing" class="section"><h2>お支払い・契約情報</h2><!-- 正式リリース前の案内（正式リリース時に外す） --><p data-release="before" class="pre-release-notice">β版（正式リリース前）の提供であり、不具合や配信停止が起こる場合があります。原則として補填はありません。詳しくは<a href="/terms/terms.html">利用規約</a>をご確認ください。</p><p>読み込み中…</p></section>
    <section class="section billing-policy"><h2>請求日のご案内</h2><p>請求日は毎月26日です。1〜25日の申込は当月分を申込時、翌月分を26日に請求します。26〜31日の申込は当月分と翌月分の2か月分を申込時にまとめて請求し、以後は毎月26日に翌月分を請求します。</p><p>アップグレードは即時適用し、基本プランの差額を精算します。ダウングレードは返金を行わず、現在の内容を今期末まで利用したうえで次回26日から適用します。</p></section>
       <!-- dpi-public-footer:start -->
       <footer class="site-footer" style="margin-top:48px;padding:20px 0 8px;border-top:1px solid rgba(128,128,128,.35);font-size:13px;line-height:1.9;opacity:.85;text-align:center">

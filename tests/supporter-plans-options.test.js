@@ -24,8 +24,9 @@ test('Ultraは比較表の全区分に準備中として表示し、購入導線
    assert.match(row, /<td>○<\/td><td>(?:○|契約による)<\/td>$/);
   }
  }
- assert.equal((html.match(/class="plan-soon"/g) || []).length, 0);
- assert.doesNotMatch(html, /現在は購入できません/);
+ assert.equal((html.match(/class="plan-soon"/g) || []).length, 1);
+ assert.match(html, /data-release="before" class="plan-unavailable">現在は購入できません/);
+ assert.match(html, /data-release="after" href="\/site\/supporter\/\?plan=ultra#billing"/);
  assert.match(html, /\?plan=ultra#billing/);
  assert.doesNotMatch(css, /plan-limits-table tr>:nth-child\(5\)\{display:none\}/);
  assert.ok(Object.entries(PLAN_FEATURES.pro).every(([name, enabled]) => !enabled || PLAN_FEATURES.ultra[name] === true));
