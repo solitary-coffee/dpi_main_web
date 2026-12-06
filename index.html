@@ -33,6 +33,7 @@
     <title>DPI-Bot</title>
     <link rel="stylesheet" href="style.css">
 
+ <script src="/site/release-switch.js"></script>
 </head>
 
 <body>
@@ -78,9 +79,9 @@
 
             <aside class="survey-callout" aria-labelledby="paid-callout-heading">
                 <div class="survey-callout-copy">
-                    <p class="survey-callout-label">有料プラン受付中（月額300円から）</p>
-                    <h2 id="paid-callout-heading">通知を自分たちに合わせる。</h2>
-                    <p>震度・地域・情報の種類などを選んで通知でき、画像配信にも対応しています。これまでの無料の配信は、引き続きご利用いただけます。</p>
+                    <p class="survey-callout-label">有料プラン<span data-release="before">（β版）受付開始</span><span data-release="after">受付中</span>（月額300円から）</p>
+                    <h2 id="paid-callout-heading"><span data-release="after">通知を自分たちに合わせる。</span><span data-release="before">通知の条件を細かく選べる「有料プラン（β版）」の受付を開始しました</span></h2>
+                    <p>震度・地域・情報の種類などを選んで通知でき、画像配信にも対応しています。これまでの無料の配信は、引き続きご利用いただけます。<span data-release="before">β版（正式リリース前）のため、不具合や配信の停止が起こる場合があります。</span></p>
                 </div>
                 <a class="survey-callout-action" href="/site/supporter/plans.html">プランを見る</a>
             </aside>
@@ -133,7 +134,7 @@
                         <p>このBOTの招待リンクや簡単な招待方法などを確認できます。</p>
                     </a>
                     <a href="/site/supporter/plans.html" class="link-card">
-                        <h3>有料プラン</h3>
+                        <h3>有料プラン<span data-release="before">（β版）</span></h3>
                         <p>通知の条件を細かく選べる有料プランの内容と料金を確認できます。</p>
                     </a>
                     <a href="site/status/index.html" class="link-card">
