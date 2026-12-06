@@ -43,6 +43,7 @@ export const FEATURE_DEFINITIONS = Object.freeze([
  {name: 'eewMapRegion', section: 'eew-map', plan: 'plus', label: '地方を選んで、その地方が対象になったときだけ配信', requires: ['eewMap']},
  // --- weather-map: 気象警報・注意報の地図 ---
  {name: 'weatherMap', section: 'weather-map', plan: 'plus', label: '全国・地方の選択'},
+ {name: 'weatherBulletin', section: 'weather-map', plan: 'plus', label: '気象防災速報（竜巻注意情報・線状降水帯）'},
  {name: 'weatherMunicipality', section: 'weather-map', plan: 'pro', label: '都道府県・市区町村の指定と市区町村の詳細', requires: ['weatherMap']},
  // --- river-flood: 指定河川洪水予報 (VXKO50-VXKO89) ---
  {name: 'riverFlood', section: 'river-flood', plan: 'pro', label: '全国・地方の選択'},
@@ -78,7 +79,6 @@ export const FEATURE_DEFINITIONS = Object.freeze([
  {name: 'amedasRegion', section: 'extra-images', plan: 'pro', label: 'アメダスの地方指定・過去の実測', requires: ['amedas']},
  {name: 'volcano', section: 'extra-images', plan: 'plus', label: '火山情報の図'},
  {name: 'typhoon', section: 'extra-images', plan: 'plus', label: '台風の進路予想図'},
- {name: 'recordHeavyRain', section: 'extra-images', plan: 'plus', label: '記録的短時間大雨情報の図'},
 ].map(item => Object.freeze({...item, requires: Object.freeze(item.requires || [])})));
 
 export const FEATURE_NAMES = Object.freeze(FEATURE_DEFINITIONS.map(item => item.name));
@@ -91,7 +91,7 @@ export const IMAGE_TYPE_FEATURES = Object.freeze({
  'hires-radar': Object.freeze(['hiresRadar']),
  'tsunami-map': Object.freeze(['tsunamiMap', 'tsunamiMapNational']),
  'weather-map': Object.freeze(['weatherMap']),
- 'weather-bulletin': Object.freeze(['weatherMap']),
+ 'weather-bulletin': Object.freeze(['weatherBulletin']),
  'river-flood': Object.freeze(['riverFlood']),
  'earthquake-map': Object.freeze(['earthquakeMap']),
  'warning-table': Object.freeze(['warningTableNational', 'warningTableRegional']),
@@ -103,7 +103,6 @@ export const IMAGE_TYPE_FEATURES = Object.freeze({
  'amedas': Object.freeze(['amedas']),
  'volcano': Object.freeze(['volcano']),
  'typhoon': Object.freeze(['typhoon']),
- 'record-heavy-rain': Object.freeze(['recordHeavyRain']),
 });
 const IMAGE_BASE_FEATURES = [...new Set(Object.values(IMAGE_TYPE_FEATURES).flat())];
 
@@ -114,7 +113,7 @@ export function sortFeatureNames(names) {
 // Feature names of a legacy custom contract (saved before per-contract feature flags existed):
 // every image feature (custom used to match Pro) plus the rainfall threshold, and the text
 // features its old columns allowed. migrations/0032 writes exactly this list into features_json.
-const AFTER_LEGACY = new Set(['messageTemplate', 'tsunamiMapNational', 'hiresRadarRainbandOnly', 'hiresRadarInterval', 'hiresRadarForecast', 'riverFlood', 'thunderRadar', 'thunderRadarRegion', 'thunderRadarThreshold', 'thunderRadarInterval', 'thunderRadarForecast', 'upcomingRain', 'himawari', 'weatherDistribution', 'amedas', 'amedasRegion', 'volcano', 'typhoon', 'recordHeavyRain']);
+const AFTER_LEGACY = new Set(['messageTemplate', 'tsunamiMapNational', 'hiresRadarRainbandOnly', 'hiresRadarInterval', 'hiresRadarForecast', 'riverFlood', 'thunderRadar', 'thunderRadarRegion', 'thunderRadarThreshold', 'thunderRadarInterval', 'thunderRadarForecast', 'upcomingRain', 'himawari', 'weatherDistribution', 'amedas', 'amedasRegion', 'volcano', 'typhoon', 'weatherBulletin']);
 export function legacyCustomFeatureNames(flags = {}) {
  const branching = flags.municipalityBranching === true;
  // 後から増えた機能（AFTER_LEGACY）は含めない（従来のカスタム契約の一覧 = migrations/0032 は変えない）
@@ -130,7 +129,8 @@ export function legacyCustomFeatureNames(flags = {}) {
 // Adds the derived legacy flag `imageDelivery` (= at least one image rule type is available).
 // It is kept so older call sites keep working; it is never a grantable feature by itself.
 function withDerived(flags) {
- return Object.freeze({...flags, imageDelivery: IMAGE_BASE_FEATURES.some(name => flags[name] === true)});
+ // 気象防災速報は、気象警報・注意報の地図（weatherMap）を使える契約には従来どおり含まれる
+ return Object.freeze({...flags, weatherBulletin: flags.weatherBulletin === true || flags.weatherMap === true, imageDelivery: IMAGE_BASE_FEATURES.some(name => flags[name] === true || (name === 'weatherBulletin' && flags.weatherMap === true))});
 }
 const featureSet = enabled => withDerived(Object.fromEntries(FEATURE_NAMES.map(name => [name, enabled.includes(name)])));
 const upTo = plan => FEATURE_DEFINITIONS.filter(item => PLAN_RANK[item.plan] <= PLAN_RANK[plan]).map(item => item.name);

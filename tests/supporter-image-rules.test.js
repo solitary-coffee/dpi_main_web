@@ -28,7 +28,7 @@ test('plan features are defined once and attached to the plan catalogue',()=>{
  const enabled=id=>FEATURE_NAMES.filter(name=>PLAN_FEATURES[id][name]);
  // Basic: 緊急地震速報（警報）の図 (national) and the national tsunami map.
  assert.deepEqual(enabled('supporter'),['eewMap','tsunamiMapNational']);
- assert.deepEqual(enabled('plus'),['rainfallThreshold','eewWarningArea','prefectureScope','eewMap','eewMapRegion','weatherMap','warningTableNational','hiresRadar','hiresRadarRainbandOnly','tsunamiMapNational','tsunamiMap','earthquakeMap','thunderRadar','himawari','amedas','volcano','typhoon','recordHeavyRain']);
+ assert.deepEqual(enabled('plus'),['rainfallThreshold','eewWarningArea','prefectureScope','eewMap','eewMapRegion','weatherMap','weatherBulletin','warningTableNational','hiresRadar','hiresRadarRainbandOnly','tsunamiMapNational','tsunamiMap','earthquakeMap','thunderRadar','himawari','amedas','volcano','typhoon']);
  assert.equal(PLAN_FEATURES.supporter.imageDelivery,true);
  assert.equal(PLAN_FEATURES.supporter.hiresRadar,false);
  const EXTRA_IMAGES=FEATURE_DEFINITIONS.filter(item=>item.section==='extra-images').map(item=>item.name);
@@ -248,7 +248,7 @@ test('comparison table lists the image delivery rows with the plan split (custom
  for(const [kind,label,expected] of [
   ['緊急地震速報（警報）の図','全国',['○','○','○','○']],['緊急地震速報（警報）の図','地方',['—','○','○',C]],
    ['気象警報・注意報の地図','全国・地方',['—','○','○',C]],['気象警報・注意報の地図','都道府県・市区町村',['—','—','○',C]],
-  ['気象防災速報','竜巻注意情報',['—','○','○',C]],['気象防災速報','線状降水帯（発生・直前予想を含む）',['—','○','○',C]],['気象防災速報','記録的短時間大雨情報（準備中）',['—','—','—','—']],
+  ['気象防災速報','竜巻注意情報',['—','○','○',C]],['気象防災速報','線状降水帯（発生・直前予想を含む）',['—','○','○',C]],
   ['気象警報・注意報の表','全国',['—','○','○',C]],['気象警報・注意報の表','地方',['—','—','○',C]],['気象警報・注意報の表','発表のたびに配信',['—','—','○',C]],
   ['気象警報・注意報の時系列予想','地方',['—','—','○',C]],['気象警報・注意報の時系列予想','発表のたびに配信',['—','—','○',C]],
    ['雨雲レーダー（高解像度版）','配信頻度の選択',['—','○','○',C]],['雨雲レーダー（高解像度版）','線状降水帯の解析時だけ配信',['—','○','○',C]],['雨雲レーダー（高解像度版）','1時間先までの予想',['—','—','○',C]],['雨雲レーダー（高解像度版）','配信頻度の自由な指定',['—','—','○',C]],['雨雲レーダー（高解像度版）','今後の雨（15時間先までの予想）',['—','—','○',C]],
@@ -276,7 +276,7 @@ test('comparison table lists the image delivery rows with the plan split (custom
  assert.deepEqual(cell(rows.find(([,label])=>label==='月額（税込）')[2]).slice(0,4),['300円','800円','1,280円','1,980円']);
  // カスタムは、Basic で使えるものは○（必ず含む）、それ以外は契約による。
  for(const [,label,values] of rows){
-  if(['月額（税込）','サーバー','チャンネル','ルール','記録的短時間大雨情報（準備中）'].includes(label)||label.startsWith('追加'))continue;
+  if(['月額（税込）','サーバー','チャンネル','ルール'].includes(label)||label.startsWith('追加'))continue;
   assert.equal(cell(values)[4],cell(values)[0]==='○'?'○':C,label);
  }
  // 緊急地震速報は予報と警報を分け、予報に警報限定条件や市区町村を出さない
@@ -336,4 +336,16 @@ test('tsunami-map: 地図・表・津波観測の表を別々に選べる。保�
  assert.throws(() => normalizeImageRuleFields(rule({outputs: ['observation']}), 'tsunami-map', limits));
  const saved = normalizeImageRuleFields(rule({tsunamiOutputs: ['observation'], enlargedArea: true}), 'tsunami-map', limits);
  assert.deepEqual([saved.tsunamiOutputs, saved.enlargedArea], [['observation'], false]);   // 拡大図は地図を送るルールだけ
+});
+
+test('画像の追加オプションは気象防災速報があり、記録的短時間大雨情報の図は無い', async () => {
+ const {IMAGE_OPTIONS,optionNeeded}=await import('../site/supporter/image-options.js');
+ const {PLAN_FEATURES}=await import('../site/supporter/plan-features.js');
+ const ids=IMAGE_OPTIONS.map(option=>option.id);
+ assert.ok(ids.includes('weather-bulletin'));
+ assert.ok(!ids.includes('record-heavy-rain'));
+ const option=IMAGE_OPTIONS.find(item=>item.id==='weather-bulletin');
+ assert.equal(optionNeeded(PLAN_FEATURES.supporter,option),true);
+ assert.equal(optionNeeded(PLAN_FEATURES.plus,option),false);
+ assert.equal(optionNeeded(PLAN_FEATURES.ultra,option),false);
 });

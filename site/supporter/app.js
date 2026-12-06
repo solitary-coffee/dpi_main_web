@@ -40,7 +40,7 @@ const status = text => { $('status').textContent = text; };
 const INTENSITIES = [['1','1'],['2','2'],['3','3'],['4','4'],['5-','5弱'],['5+','5強'],['6-','6弱'],['6+','6強'],['7','7']];
 const TYPES = [['earthquake','地震情報'],['eew','緊急地震速報'],['tsunami','津波情報'],['weather','気象情報'],['rain-radar','雨雲レーダー（簡略版）']];
 // Paid image rules; offered only when /api/supporter/options reports imageRulesEnabled.
-const IMAGE_TYPES = [['hires-radar','雨雲レーダー（高解像度版）'],['thunder-radar','雷レーダー'],['tsunami-map','津波警報・注意報・津波観測（地図・表）'],['weather-map','気象警報・注意報の地図'],['weather-bulletin','気象防災速報'],['river-flood','指定河川洪水予報'],['earthquake-map','地震情報（図）'],['eew-map','緊急地震速報（警報）の図'],['warning-table','気象警報・注意報の表'],['warning-timeseries','気象警報・注意報の時系列予想'],['upcoming-rain','今後の雨'],['himawari','気象衛星ひまわり'],['weather-distribution','天気分布予報'],['amedas','アメダス'],['volcano','火山情報の図'],['typhoon','台風の進路予想図'],['record-heavy-rain','記録的短時間大雨情報の図']];
+const IMAGE_TYPES = [['hires-radar','雨雲レーダー（高解像度版）'],['thunder-radar','雷レーダー'],['tsunami-map','津波警報・注意報・津波観測（地図・表）'],['weather-map','気象警報・注意報の地図'],['weather-bulletin','気象防災速報'],['river-flood','指定河川洪水予報'],['earthquake-map','地震情報（図）'],['eew-map','緊急地震速報（警報）の図'],['warning-table','気象警報・注意報の表'],['warning-timeseries','気象警報・注意報の時系列予想'],['upcoming-rain','今後の雨'],['himawari','気象衛星ひまわり'],['weather-distribution','天気分布予報'],['amedas','アメダス'],['volcano','火山情報の図'],['typhoon','台風の進路予想図']];
 // warning-table: which feature allows each table (plan-features.js).
 const AREA_NOTE = '選んだ地域が発表の対象に含まれないときは配信されません。';
 const RADAR_CONTENT_IDS = ['current','forecast'];
@@ -839,8 +839,7 @@ function imageRuleFields(article,rule){
   previewImages(box,rulePreviews(rule));
   return;
  }
- if(['upcoming-rain','himawari','weather-distribution','amedas','volcano','typhoon','record-heavy-rain'].includes(rule.type)){
-  if(rule.type==='record-heavy-rain')helpNote(box,'記録的短時間大雨情報（VPOA50）の図だけを配信します。土砂災害警戒情報（VXWW50）は対象外です。');
+ if(['upcoming-rain','himawari','weather-distribution','amedas','volcano','typhoon'].includes(rule.type)){
   previewImages(box,rulePreviews(rule));
   return;
  }
@@ -1281,7 +1280,7 @@ const updateImageOptionAvailability=()=>{
  hasIncludedImageOption=false;
  for(const option of basicImageOptions){
   const {input,row,reason}=imageOptionInputs.get(option.id);const included=!optionNeeded(features,option);
-  const unavailable=(option.id==='thunder-radar'&&options?.thunderRadar!==true)||(['upcoming-rain','himawari','weather-distribution','amedas','volcano','typhoon','record-heavy-rain'].includes(option.id)&&options?.extraImages!==true);
+  const unavailable=(option.id==='thunder-radar'&&options?.thunderRadar!==true)||(['upcoming-rain','himawari','weather-distribution','amedas','volcano','typhoon'].includes(option.id)&&options?.extraImages!==true);
   const selectedIncluded=included&&input.checked;hasIncludedImageOption ||= selectedIncluded;
   row.hidden=unavailable||(included&&!input.checked);input.disabled=unavailable||(included&&!input.checked);
   reason.textContent=selectedIncluded?'このプランに含まれているため、オプションから外してください。':'';
