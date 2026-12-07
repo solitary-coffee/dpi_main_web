@@ -138,6 +138,7 @@ def svg(w, h, body):
 
 # ---------- 1 枠目（高速配信と冗長性） ----------
 def main_architecture():
+    # 2026-12-07 から記事の構成図はサイトの運用構成図（site/infre/img/aws_new2.png）を使う。この関数は以前の簡略図。
     b = [box(100, 30, 1000, 54, "DM-D.S.S様　または　気象庁XML（上流の防災情報）", 18)]
     b.append(group(100, 120, 1000, 140, "自宅鯖"))
     b += [box(160, 175, 200, 56, "受信・XML解析", 13), box(500, 175, 200, 56, "Discord用データの生成", 13),
@@ -178,7 +179,6 @@ def main_architecture():
     b.append(f'<polyline points="530,538 530,553 890,553 890,538" fill="none" stroke="{BLUE}" stroke-width="1.3" '
              f'stroke-dasharray="2 3" marker-start="url(#ab)" marker-end="url(#ab)"/>')
     b.append(text(710, 542, "東京⇔大阪の相互バックアップ", 11, color="#3d5f8f"))
-    b.append(text(110, 905, "※東京・大阪とも、このほかに\n　有料プラン用の配信（各10）があります", 12, anchor="start", color="#555"))
     b.append(person(600, 885, "利用者（Discord）"))
     b.append(legend(820, 895, [(GREEN, "通常の流れ", None), (BLUE, "障害時・バックアップ", None),
                                (RED, "状態の報告（監視）", None)]))
