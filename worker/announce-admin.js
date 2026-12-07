@@ -7,6 +7,7 @@ import { ADMIN_NOTICE_SLOT, channelWarnings } from './announce-warnings.js';
 import { OFFICIAL_ROLES, MAX_ROLES, TEMPLATES, buildPreview, fillTemplate, normalizeImage } from './announce-content.js';
 import { sendDiscordApiMessage } from './newsletter.js';
 import { loadRecipients } from './announce-recipients.js';
+import { cancelSend, sendBatch, sendEnabled, sendStatus, startSend } from './announce-send.js';
 import { DELIVERY_CATALOG } from './delivery-catalog.js';
 import { IMAGE_RULE_TYPE_OPTIONS } from './supporter-image-rules.js';
 
@@ -28,9 +29,10 @@ async function readBody(request) {
 }
 const sendOptions = (input) => ({ mail: input?.mail !== false, discord: input?.discord !== false });
 
-export function announceConfig() {
+export function announceConfig(env = {}) {
     return {
         success: true,
+        sendEnabled: sendEnabled(env),
         kinds: RECIPIENT_KINDS,
         fields: Object.fromEntries(Object.entries(AUDIENCE_FIELDS).map(([key, f]) => [key, { label: f.label, list: f.list, allowed: f.allowed }])),
         slotOptions: DELIVERY_CATALOG.map(({ id, label, status }) => ({ id, label, status })),
@@ -47,7 +49,7 @@ export function announceConfig() {
         roles: Object.entries(OFFICIAL_ROLES).map(([id, label]) => ({ id, label })),
         maxRoles: MAX_ROLES,
         templates: Object.entries(TEMPLATES).map(([id, t]) => ({ id, label: t.label, subject: t.subject, fields: t.fields, suggestedRole: t.suggestedRole })),
-        note: '宛先の件数確認・警告・プレビューと、管理者本人・試験用チャンネルへの試験送信だけです。利用者へは送信されません。',
+        note: '宛先の件数確認・警告・プレビュー・試験送信ができます。本送信は、送信スイッチが有効なときだけ使えます。',
     };
 }
 
@@ -110,7 +112,7 @@ export async function handleAnnounceAdminRequest(request, env, deps = {}) {
     try {
         const admin = await (deps.authenticate || authenticateNewsletterAdmin)(request, env);
         const route = url.pathname.slice(PREFIX.length).replace(/\/+$/, '');
-        if (route === 'config' && request.method === 'GET') return json(announceConfig());
+        if (route === 'config' && request.method === 'GET') return json(announceConfig(env));
         if (route === 'audience' && request.method === 'POST') {
             assertSameOrigin(request);
             return json(await audienceReport(env, await readBody(request), deps));
@@ -123,6 +125,19 @@ export async function handleAnnounceAdminRequest(request, env, deps = {}) {
             assertSameOrigin(request);
             return json(await testSend(env, await readBody(request), admin, deps));
         }
+        if (route === 'send' && request.method === 'POST') {
+            assertSameOrigin(request);
+            return json(await startSend(env, await readBody(request), admin, { previewReport, loadRecipientsFn: deps.loadRecipients || loadRecipients }));
+        }
+        if (route === 'send-batch' && request.method === 'POST') {
+            assertSameOrigin(request);
+            return json(await sendBatch(env, await readBody(request), deps));
+        }
+        if (route === 'send-cancel' && request.method === 'POST') {
+            assertSameOrigin(request);
+            return json(await cancelSend(env, await readBody(request)));
+        }
+        if (route === 'send-status' && request.method === 'GET') return json(await sendStatus(env, url.searchParams.get('id')));
         throw fail(404, '指定された管理 API はありません。', 'not_found');
     } catch (error) {
         const status = Number(error?.status) || 500;

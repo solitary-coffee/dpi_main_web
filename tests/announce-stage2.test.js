@@ -125,7 +125,7 @@ test('画面: HTML 文字列を差し込まず、インラインのスクリプ�
  const script=await readFile(new URL('../site/mail-admin/announce/script.js',import.meta.url),'utf8');
  assert.doesNotMatch(script,/innerHTML|insertAdjacentHTML|document\.write|eval\(/u);
  assert.doesNotMatch(html,/<script(?![^>]*\bsrc=)[^>]*>|\sstyle=|\son[a-z]+=/u);
- assert.match(html,/id="send-button" disabled/u);
+ assert.match(html,/id="send-button"[^>]* disabled/u);
  assert.match(html,/sandbox=""/u);
  assert.doesNotMatch(script,/method:\s*'(PUT|DELETE)'/u);
 });

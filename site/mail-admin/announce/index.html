@@ -79,8 +79,10 @@
             <button type="button" id="check-audience">宛先を確認する</button>
             <button type="button" id="check-preview" class="secondary">プレビューを見る</button>
             <button type="button" id="test-send" class="secondary">試験送信（自分のメール・試験チャンネルだけ）</button>
-            <button type="button" id="send-button" disabled title="段階 3 で有効になります">送信（まだ使えません）</button>
+            <button type="button" id="send-button" class="danger" disabled title="送信スイッチが閉じています">本送信（まだ使えません）</button>
+            <button type="button" id="cancel-send" class="secondary" hidden>残りの送信を止める</button>
         </div>
+        <div id="send-progress" role="status" class="hint"></div>
         <div id="warnings" role="alert"></div>
         <div id="summary"></div>
         <div id="notes" class="hint"></div>
