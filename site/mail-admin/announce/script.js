@@ -2,7 +2,6 @@
 const API = '/site/mail-admin/api/announce/';
 const $ = (id) => document.getElementById(id);
 let config = null;
-let blobUrl = '';
 
 function el(tag, props = {}, ...children) {
     const node = document.createElement(tag);
@@ -150,11 +149,10 @@ function roleLabel(mention) {
     return '@' + (role ? role.label : id);
 }
 function renderMail(mail) {
-    if (blobUrl) { URL.revokeObjectURL(blobUrl); blobUrl = ''; }
-    if (!mail) { $('mail-subject').textContent = 'メールは送らない設定です。'; $('mail-frame').removeAttribute('src'); return; }
+    if (!mail) { $('mail-subject').textContent = 'メールは送らない設定です。'; $('mail-frame').removeAttribute('srcdoc'); return; }
     $('mail-subject').textContent = mail.subject;
-    blobUrl = URL.createObjectURL(new Blob([mail.htmlDocument], { type: 'text/html;charset=utf-8' }));
-    $('mail-frame').src = blobUrl;
+    // blob の URL だと環境によって表示されないことがあるため、srcdoc（sandbox のまま）で表示する。
+    $('mail-frame').srcdoc = mail.htmlDocument;
 }
 
 async function checkAudience() {
