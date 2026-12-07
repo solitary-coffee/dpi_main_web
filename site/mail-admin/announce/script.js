@@ -34,8 +34,10 @@ function renderTemplateFields() {
     const box = $('template-fields');
     box.replaceChildren();
     for (const name of template.fields) {
-        const multiline = name.length > 4 && /内容|変更|概要|状況|原因|影響|対策|防止/.test(name);
-        const input = multiline ? el('textarea', { name }) : el('input', { type: 'text', name, maxLength: 500 });
+        // 「内容」は一般のお知らせの本文なので、長文を入れやすい広い欄にする。
+        const longBody = name === '内容';
+        const multiline = longBody || (name.length > 4 && /内容|変更|概要|状況|原因|影響|対策|防止/.test(name));
+        const input = multiline ? el('textarea', { name, ...(longBody ? { className: 'big', rows: 16 } : { rows: 5 }) }) : el('input', { type: 'text', name, maxLength: 500 });
         box.append(el('label', { text: name }, input));
     }
     $('subject').placeholder = template.subject;
