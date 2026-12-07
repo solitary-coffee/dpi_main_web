@@ -2624,7 +2624,7 @@ function emailSignatureHtml() {
     return commonMailSignatureHtml();
 }
 
-async function createUnsubscribeToken(subscriber, secret) {
+export async function createUnsubscribeToken(subscriber, secret) {
     assertTokenSecret(secret);
     const payload = encodeBase64Url(new TextEncoder().encode(JSON.stringify({
         version: 1,
@@ -2727,7 +2727,7 @@ function isSignedTokenShape(value) {
         && /^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/u.test(value);
 }
 
-function normalizePublicOrigin(value) {
+export function normalizePublicOrigin(value) {
     const configured = cleanConfigValue(value);
     if (!configured) return '';
     try {

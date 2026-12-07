@@ -1,6 +1,7 @@
 // 統合お知らせ（段階 2）: 宛先の件数確認・警告・プレビューだけ。送信はしない。DOM は textContent で組み立てる（HTML 文字列を入れない）。
 const API = '/site/mail-admin/api/announce/';
 const $ = (id) => document.getElementById(id);
+let lastAudience = null; let currentSendId = '';
 let config = null;
 
 function el(tag, props = {}, ...children) {
@@ -158,7 +159,8 @@ function renderMail(mail) {
 async function checkAudience() {
     status('宛先を確認しています…（Stripe と配信先の一覧を読むので、数十秒かかることがあります）');
     try {
-        renderSummary(await call('audience', { filter: currentFilter(), send: sendOptions() }));
+        lastAudience = await call('audience', { filter: currentFilter(), send: sendOptions() });
+        renderSummary(lastAudience);
         status('宛先を確認しました（送信はしていません）。');
     } catch (error) { status(error.message, true); }
 }
@@ -172,6 +174,61 @@ async function checkPreview() {
         document.getElementById('h-preview')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
         status(result.missing.length ? `未入力の欄があります: ${result.missing.join('、')}` : 'プレビューを更新しました（送信はしていません）。');
     } catch (error) { status(error.message, true); }
+}
+
+// ---- 本送信（段階 3）----
+const newSendId = () => (crypto.randomUUID ? crypto.randomUUID().replace(/-/g, '') : String(Date.now()) + Math.random().toString(36).slice(2, 12).padEnd(10, '0'));
+const progressText = (c) => `送信済み ${c.sent} 件 / 失敗 ${c.failed} 件 / 残り ${c.pending + c.sending} 件`;
+async function runBatches(sendId) {
+    for (let i = 0; i < 2000; i += 1) {
+        const r = await call('send-batch', { sendId });
+        $('send-progress').textContent = progressText(r.counts);
+        if (r.status !== 'running' || r.remaining === 0) return r;
+    }
+    return null;
+}
+async function showResult(sendId) {
+    const r = await call(`send-status?id=${encodeURIComponent(sendId)}`);
+    const lines = [`状態: ${r.status}。${progressText(r.counts)}（メール 成功 ${r.counts.byKind.mail.sent}・失敗 ${r.counts.byKind.mail.failed} / Discord 成功 ${r.counts.byKind.discord.sent}・失敗 ${r.counts.byKind.discord.failed}）`];
+    if (r.problems.length) lines.push('届いたか分からない・失敗した宛先（自動では再送しません）: ' + r.problems.map((p) => `${p.kind === 'mail' ? 'メール' : 'Discord'} ${p.target}（${p.error}）`).join('、'));
+    $('send-progress').textContent = lines.join(' ');
+}
+async function startRealSend() {
+    if (!config.sendEnabled) { status('本送信は、送信スイッチが閉じているため使えません。', true); return; }
+    if (!lastAudience) { status('先に「宛先を確認する」を押してください。', true); return; }
+    const total = lastAudience.summary.total;
+    if (!window.confirm(`【本送信】次の内容を、実際の利用者へ送ります。取り消せません。
+
+メール ${lastAudience.summary.mail} 件 / Discord チャンネル ${lastAudience.summary.discord} 件（合計 ${total} 件）
+
+件名: ${$('subject').value.trim() || '（テンプレートのまま）'}
+
+プレビューと試験送信で内容を確認しましたか？`)) return;
+    let acknowledge = false;
+    if (lastAudience.warnings.requiresConfirm) {
+        if (!window.confirm('【警告】' + lastAudience.warnings.confirmText)) return;
+        acknowledge = true;
+    }
+    const typed = window.prompt('最終確認です。送信する場合は、「送信」と入力してください。');
+    if (typed === null) return;
+    $('send-button').disabled = true;
+    currentSendId = newSendId();
+    status('送信を始めています…');
+    try {
+        const body = { sendId: currentSendId, template: $('template').value, values: templateValues(), subject: $('subject').value.trim(), imageUrl: $('image-url').value.trim(), imageAlt: $('image-alt').value.trim(), roles: selectedRoles(), send: sendOptions(), filter: currentFilter(), expectedCount: lastAudience.count, confirmText: typed, acknowledgeWarnings: acknowledge };
+        const started = await call('send', body);
+        $('cancel-send').hidden = false;
+        status(`送信中です（${started.total} 件）。この画面を閉じないでください。`);
+        await runBatches(started.sendId);
+        await showResult(started.sendId);
+        status('送信が終わりました。結果を確認してください。');
+    } catch (error) { status(error.message, true); if (currentSendId) { try { await showResult(currentSendId); } catch { /* 開始前の失敗 */ } } }
+    $('cancel-send').hidden = true;
+    $('send-button').disabled = false;
+}
+async function cancelRealSend() {
+    if (!currentSendId || !window.confirm('残りの送信を止めます。送信済みの分は取り消せません。よろしいですか？')) return;
+    try { await call('send-cancel', { sendId: currentSendId }); await showResult(currentSendId); status('残りの送信を止めました。'); } catch (error) { status(error.message, true); }
 }
 
 async function testSend() {
@@ -197,6 +254,9 @@ async function init() {
         $('check-audience').addEventListener('click', checkAudience);
         $('check-preview').addEventListener('click', checkPreview);
         $('test-send').addEventListener('click', testSend);
+        $('send-button').addEventListener('click', startRealSend);
+        $('cancel-send').addEventListener('click', cancelRealSend);
+        if (config.sendEnabled) { $('send-button').disabled = false; $('send-button').textContent = '本送信（利用者へ送ります）'; $('send-button').title = ''; }
         addGroup();
         status(config.note);
     } catch (error) { status('読み込めませんでした: ' + error.message, true); }
