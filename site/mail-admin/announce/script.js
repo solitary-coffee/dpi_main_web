@@ -170,6 +170,8 @@ async function checkPreview() {
         const result = await call('preview', { template: $('template').value, values: templateValues(), subject: $('subject').value.trim(), imageUrl: $('image-url').value.trim(), imageAlt: $('image-alt').value.trim(), roles: selectedRoles(), send: sendOptions() });
         renderMail(result.mail);
         renderDiscord(result.discord?.view);
+        // 入力欄が広くなり、プレビューが画面の下に出るので、更新したら自動でそこまで移動する。
+        document.getElementById('h-preview')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
         status(result.missing.length ? `未入力の欄があります: ${result.missing.join('、')}` : 'プレビューを更新しました（送信はしていません）。');
     } catch (error) { status(error.message, true); }
 }
