@@ -3,6 +3,8 @@ import { assertCsrf, assertSameOrigin, requireSession } from './reuse.js';
 const ACCESS_TOKEN_SECONDS = 30 * 60;
 const ACCESS_CREDENTIAL_VERSION = 'v1';
 const MAX_BODY_BYTES = 32 * 1024;
+const ANONYMOUS_WINDOW_MS = 60 * 60 * 1000;
+const ANONYMOUS_LIMIT_PER_WINDOW = 300;
 const JSON_HEADERS = Object.freeze({
     'Content-Type': 'application/json; charset=utf-8',
     'Cache-Control': 'no-store',
@@ -45,7 +47,21 @@ export async function handleSurveyRequest(request, rawEnv) {
 
 async function surveyStatus(request, env) {
     await ensureSurveyDatabase(env);
-    const session = await requireSession(request, env);
+    const session = await optionalSession(request, env);
+    if (!session) {
+        // ログインしていない場合も回答できる（Discordログインは任意）。名前と回答者UUIDは None と表示する。
+        return jsonResponse({
+            success: true,
+            authenticated: false,
+            user: { username: 'None', avatar: null },
+            csrfToken: '',
+            participantUuid: 'None',
+            answered: false,
+            editable: false,
+            submittedAt: null,
+            updatedAt: null,
+        });
+    }
     const participant = await findOrCreateParticipant(env, session.discord_user_id);
     const response = await env.REUSE_DB.prepare(
         'SELECT response_id, submitted_at, updated_at FROM survey_responses WHERE participant_uuid = ?',
@@ -66,9 +82,11 @@ async function surveyStatus(request, env) {
 async function surveyAccess(request, env) {
     assertSurveyConfigured(env);
     assertSameOrigin(request);
-    const session = await requireSession(request, env);
-    assertCsrf(request, session);
-    const participant = await findOrCreateParticipant(env, session.discord_user_id);
+    const session = await optionalSession(request, env);
+    if (session) assertCsrf(request, session);
+    const participant = session
+        ? await findOrCreateParticipant(env, session.discord_user_id)
+        : await createAnonymousParticipant(env);
     const existing = await env.REUSE_DB.prepare(
         'SELECT response_id, edit_url_ciphertext FROM survey_responses WHERE participant_uuid = ?',
     ).bind(participant.participant_uuid).first();
@@ -146,6 +164,35 @@ async function googleSubmission(request, env) {
         ).bind(nowMs, responseId, tokenHash, participantUuid),
     ]);
     return jsonResponse({ success: true, accepted: true, mode: firstSubmission ? 'new' : 'edit' });
+}
+
+// ログインしていなければ null。セッションの期限切れなど、ログイン以外の失敗は、そのまま投げる。
+async function optionalSession(request, env) {
+    try {
+        return await requireSession(request, env);
+    } catch (error) {
+        if (error?.status === 401 && ['login_required', 'session_expired'].includes(error.code)) return null;
+        throw error;
+    }
+}
+
+// Discord にログインしない回答者。Discord ID の代わりに、使い捨ての識別子（anon:…）で行を作る。
+// 1 時間あたりの発行数に上限を設け、大量の作成を防ぐ。
+async function createAnonymousParticipant(env) {
+    const nowMs = Date.now();
+    const recent = await env.REUSE_DB.prepare(
+        "SELECT COUNT(*) AS n FROM survey_participants WHERE discord_user_id LIKE 'anon:%' AND created_at >= ?",
+    ).bind(new Date(nowMs - ANONYMOUS_WINDOW_MS).toISOString()).first();
+    if (Number(recent?.n || 0) >= ANONYMOUS_LIMIT_PER_WINDOW) {
+        throw new SurveyError(429, 'ただいま回答用URLの発行が集中しています。しばらくしてから、もう一度お試しください。', 'anonymous_rate_limited');
+    }
+    const participantUuid = crypto.randomUUID();
+    const now = new Date(nowMs).toISOString();
+    await env.REUSE_DB.prepare(
+        `INSERT INTO survey_participants (discord_user_id, participant_uuid, active, created_at, updated_at)
+         VALUES (?, ?, 1, ?, ?)`,
+    ).bind(`anon:${participantUuid}`, participantUuid, now, now).run();
+    return { participant_uuid: participantUuid, active: 1 };
 }
 
 async function findOrCreateParticipant(env, discordUserId) {

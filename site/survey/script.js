@@ -1,5 +1,7 @@
 const statusBox = document.getElementById('page-status');
-const loginPanel = document.getElementById('login-panel');
+const loginLink = document.getElementById('login-link');
+const accountLabel = document.getElementById('account-label');
+const uuidNote = document.getElementById('uuid-note');
 const accountPanel = document.getElementById('account-panel');
 const accountName = document.getElementById('account-name');
 const participantUuid = document.getElementById('participant-uuid');
@@ -34,14 +36,29 @@ async function api(path, options = {}) {
     return body;
 }
 
+function showAnonymous() {
+    csrfToken = '';
+    accountLabel.textContent = 'ログイン状態';
+    accountName.textContent = 'None';
+    participantUuid.textContent = 'None';
+    loginLink.classList.remove('hidden');
+    logoutButton.classList.add('hidden');
+    answerState.classList.remove('answered');
+    appendState('ログインしていません', 'ログインしなくても、ボタンからGoogleフォームを開いて回答できます。Discordにログインすると、あとから回答内容を編集できます。');
+    openFormButton.textContent = 'ログインせずに回答する';
+    setStatus('Discordにログインしていません（ログインは任意です）。', 'info');
+}
+
 async function loadStatus() {
     try {
         const result = await api('/api/survey/status');
+        if (!result.authenticated) { showAnonymous(); return; }
         csrfToken = result.csrfToken;
+        accountLabel.textContent = 'ログイン中';
         accountName.textContent = result.user.username;
         participantUuid.textContent = result.participantUuid;
-        loginPanel.classList.add('hidden');
-        accountPanel.classList.remove('hidden');
+        loginLink.classList.add('hidden');
+        logoutButton.classList.remove('hidden');
         if (result.answered) {
             answerState.classList.add('answered');
             appendState('回答済みです', 'ボタンから以前の回答内容を開き、必要に応じて編集できます。');
@@ -53,12 +70,6 @@ async function loadStatus() {
         }
         setStatus('Discord認証と回答者UUIDを確認しました。', 'success');
     } catch (error) {
-        if (error.status === 401 || ['login_required', 'session_expired'].includes(error.code)) {
-            loginPanel.classList.remove('hidden');
-            accountPanel.classList.add('hidden');
-            setStatus('回答するにはDiscordログインが必要です。', 'info');
-            return;
-        }
         setStatus(error.message, 'error');
     }
 }
@@ -69,7 +80,7 @@ openFormButton.addEventListener('click', async () => {
     try {
         const result = await api('/api/survey/access', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json', 'X-Reuse-CSRF': csrfToken },
+            headers: { 'Content-Type': 'application/json', ...(csrfToken ? { 'X-Reuse-CSRF': csrfToken } : {}) },
             body: '{}',
         });
         window.location.assign(result.url);
@@ -87,9 +98,7 @@ logoutButton.addEventListener('click', async () => {
             headers: { 'Content-Type': 'application/json' },
             body: '{}',
         });
-        csrfToken = '';
-        accountPanel.classList.add('hidden');
-        loginPanel.classList.remove('hidden');
+        showAnonymous();
         setStatus('ログアウトしました。', 'success');
     } catch (error) {
         setStatus(error.message, 'error');

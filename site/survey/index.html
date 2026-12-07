@@ -40,33 +40,28 @@
 
             <section class="section intro">
                 <h2>アンケートについて</h2>
-                <p>DPI-Botの利用状況や改善点を確認するためのアンケートです。回答にはDiscordログインが必要です。</p>
+                <p>DPI-Botの利用状況や改善点を確認するためのアンケートです。Discordログインは任意です。ログインせずに回答することもできます。</p>
                 <ul>
                     <li>Discord IDはGoogleフォームへ送信せず、内部で発行した回答者UUIDを使用します。</li>
                     <li>Googleフォームでメールアドレスを収集し、必要な場合はDPI-Bot公式メールから連絡します。</li>
                     <li>利用規約とプライバシーポリシーへの同意をフォーム内で確認します。</li>
-                    <li>回答済みの場合は、同じDiscordアカウントでログインすると回答内容を編集できます。</li>
+                    <li>Discordにログインして回答すると、あとから同じアカウントで回答内容を編集できます。ログインせずに回答した場合は、回答の編集はできません。</li>
                 </ul>
             </section>
 
-            <section id="login-panel" class="section login-panel hidden">
-                <h2>Discordで本人確認</h2>
-                <p>回答者UUIDを確認するため、Discordでログインしてください。</p>
-                <a class="discord-btn" href="/api/reuse/oauth/start?returnTo=%2Fsite%2Fsurvey%2F">Discordでログイン</a>
-            </section>
-
-            <section id="account-panel" class="section hidden">
+            <section id="account-panel" class="section">
                 <div class="account-row">
                     <div>
-                        <span class="account-label">ログイン中</span>
-                        <h2 id="account-name"></h2>
+                        <span class="account-label" id="account-label">ログイン状態</span>
+                        <h2 id="account-name">None</h2>
                     </div>
-                    <button id="logout-btn" type="button" class="secondary-btn">ログアウト</button>
+                    <button id="logout-btn" type="button" class="secondary-btn hidden">ログアウト</button>
+                    <a id="login-link" class="discord-btn" href="/api/reuse/oauth/start?returnTo=%2Fsite%2Fsurvey%2F">Discordでログイン（任意）</a>
                 </div>
                 <div class="uuid-card">
                     <span>回答者UUID</span>
-                    <code id="participant-uuid"></code>
-                    <p>このUUIDはDiscord IDの代わりに回答の確認・編集に使用します。</p>
+                    <code id="participant-uuid">None</code>
+                    <p id="uuid-note">ログインしていない間は None と表示します。ログインせずに回答する場合は、回答用URLを開くときに、回答ごとの識別子が自動で発行されます。</p>
                 </div>
                 <div id="answer-state" class="answer-state"></div>
                 <button id="open-form-btn" type="button" class="primary-btn">Googleフォームで回答する</button>
