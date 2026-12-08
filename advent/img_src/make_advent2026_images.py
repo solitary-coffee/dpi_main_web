@@ -318,24 +318,53 @@ def sub_future():
     return svg(1000, 380, "".join(b))
 
 
-def sub_colors():
-    cases = [("緊急地震速報\n（警報）", {"白": "flash", "赤": "flash"}, "白＋赤・点滅"),
-             ("大津波警報", {"白": "flash", "赤": "flash"}, "白＋赤・点滅"),
-             ("津波警報", {"白": "flash", "黄": "flash"}, "白＋黄・点滅"),
-             ("震度6弱以上", {"白": "on", "赤": "on"}, "白＋赤・点灯"),
-             ("自宅の配信の\n重大な障害", {"赤": "flash"}, "赤・点滅→点灯"),
-             ("AWSのバックアップ\nで配信中", {"赤": "flash", "青": "flash"}, "赤＋青・点滅→点灯")]
+SUB_COLOR_CASES = [("緊急地震速報\n（警報）", {"白": "flash", "赤": "flash"}, "白＋赤・点滅", False),
+                   ("大津波警報", {"白": "flash", "赤": "flash"}, "白＋赤・点滅", False),
+                   ("津波警報", {"白": "flash", "黄": "flash"}, "白＋黄・点滅", False),
+                   ("震度6弱以上", {"白": "on", "赤": "on"}, "白＋赤・点灯", False),
+                   ("自宅の配信の\n重大な障害", {"赤": "flash"}, "赤・点滅→点灯", True),
+                   ("AWSのバックアップ\nで配信中", {"赤": "flash", "青": "flash"}, "赤＋青・点滅→点灯", True)]
+
+
+def sub_colors(frame=None):
+    """frame=None は静止画（点滅は左右の線）。frame=(番号, 点灯に変わる番号) は GIF の 1 コマ（点滅は実際に消える）。"""
     b = [text(600, 30, "積層灯の光り方（白＝防災情報、赤・黄・青＝システムの状態）", 18, True)]
-    for i, (name, on, how) in enumerate(cases):
+    for i, (name, on, how, settles) in enumerate(SUB_COLOR_CASES):
         cx = 100 + i * 200
+        if frame is not None:
+            k, settle_at = frame
+            lit = k % 2 == 0 or (settles and k >= settle_at)
+            on = {color: "on" for color, mode in on.items() if mode == "on" or lit}
         b.append(tower(cx, 75, on, 1.0))
         b.append(text(cx, 290, name, 14, True))
         b.append(text(cx, 330, how, 13, color="#444"))
-    b.append(''.join(f'<line x1="{430}" y1="{367 + d * 0.5}" x2="{440}" y2="{367 + d}" stroke="#e53935" stroke-width="2.4" '
-                     f'stroke-linecap="round"/>' for d in (-7, 0, 7))
-             + text(450, 367, "左右の線＝点滅", 12, anchor="start"))
-    b.append(text(640, 367, "正常なときは全部消灯（ランプの並びはイメージです）", 12, anchor="start"))
+    if frame is None:
+        b.append(''.join(f'<line x1="{430}" y1="{367 + d * 0.5}" x2="{440}" y2="{367 + d}" stroke="#e53935" stroke-width="2.4" '
+                         f'stroke-linecap="round"/>' for d in (-7, 0, 7))
+                 + text(450, 367, "左右の線＝点滅", 12, anchor="start"))
+        b.append(text(640, 367, "正常なときは全部消灯（ランプの並びはイメージです）", 12, anchor="start"))
+    else:
+        b.append(text(600, 367, "正常なときは全部消灯（ランプの並びと点滅の速さはイメージです）", 12))
     return svg(1200, 395, "".join(b))
+
+
+# GIF：1 コマ 0.4 秒。12 コマ目から「点滅→点灯」の 2 つが点灯に変わり、20 コマで最初に戻る
+GIF_FRAMES, GIF_SETTLE_AT, GIF_FRAME_MS = 20, 12, 400
+
+
+def render_sub_colors_gif(workdir: Path) -> Path:
+    from PIL import Image   # GIF を作るときだけ使う
+    frames = []
+    for k in range(GIF_FRAMES):
+        name = f"sub_colors_f{k:02d}"
+        svg_text = sub_colors((k, GIF_SETTLE_AT))
+        png = render(name, svg_text, workdir, out=workdir / f"{name}.png", scale=1)
+        frames.append(Image.open(png).convert("RGB"))
+    palette = frames[0].quantize(colors=96, method=Image.Quantize.MEDIANCUT)
+    gif = OUT / "advent2026_sub_colors.gif"
+    images = [frame.quantize(palette=palette, dither=Image.Dither.NONE) for frame in frames]
+    images[0].save(gif, save_all=True, append_images=images[1:], duration=GIF_FRAME_MS, loop=0, optimize=True, disposal=1)
+    return gif
 
 
 def sub_cost():
@@ -364,13 +393,13 @@ FIGURES = {
 }
 
 
-def render(name: str, svg_text: str, workdir: Path) -> Path:
+def render(name: str, svg_text: str, workdir: Path, out: Path | None = None, scale: int = 2) -> Path:
     w, h = (int(v) for v in re.search(r'width="(\d+)" height="(\d+)"', svg_text).groups())
     html = workdir / f"{name}.html"
     html.write_text(f'<!doctype html><meta charset="utf-8"><style>html,body{{margin:0;background:#fff}}</style>{svg_text}',
                     encoding="utf-8")
-    png = OUT / f"advent2026_{name}.png"
-    subprocess.run([EDGE, "--headless=new", "--disable-gpu", "--hide-scrollbars", "--force-device-scale-factor=2",
+    png = out or OUT / f"advent2026_{name}.png"
+    subprocess.run([EDGE, "--headless=new", "--disable-gpu", "--hide-scrollbars", f"--force-device-scale-factor={scale}",
                     f"--user-data-dir={workdir / 'profile'}", f"--window-size={w},{h}", f"--screenshot={png}",
                     html.as_uri()], check=True, timeout=90, capture_output=True)
     return png
@@ -379,7 +408,10 @@ def render(name: str, svg_text: str, workdir: Path) -> Path:
 def main(names: list[str]) -> int:
     OUT.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory() as tmp:
-        for name in names or FIGURES:
+        for name in names or [*FIGURES, "sub_colors_gif"]:
+            if name == "sub_colors_gif":
+                print(render_sub_colors_gif(Path(tmp)).relative_to(ROOT))
+                continue
             print(render(name, FIGURES[name](), Path(tmp)).relative_to(ROOT))
     return 0
 
