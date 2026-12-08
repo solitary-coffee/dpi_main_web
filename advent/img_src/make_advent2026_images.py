@@ -208,34 +208,38 @@ def main_dedup():
 
 
 def main_latency():
-    # 2026-12-07 に直近 7 日（11-30〜12-06）の配信の記録（ワーカーごとの Discord 送信の開始→担当分の完了）を集計。
-    # ワーカーごとの中央値・p95 の幅の真ん中、最大は全ワーカーの最大。
-    rows = [("緊急地震速報", 1.49, 3.8, 8.1), ("震度変化関連", 0.52, 2.6, 5.2), ("地震・津波関連", 1.41, 3.0, 5.1),
-            ("気象系", 0.82, 2.96, 8.0), ("火山情報", 1.37, 3.69, 8.3)]
-    x0, y0, scale = 220, 80, 95   # 1 秒 = 95px
-    b = [text(600, 30, "配信ワーカーがDiscordへの送信を終えるまでの時間（直近7日間）", 18, True)]
+    # 2026-12-08 に直近 7 日（12-01〜12-08）の配信の記録（AWS が受け付けてから全配信先へ送り終わるまで）を集計。
+    # 遅い配信先を除く＝Discord への 1 回の送信に 1.5 秒以上かかった配信先を含む配信処理を除いた値。
+    rows = [("緊急地震速報", 1.6, 3.5, 6.1, 8.4), ("地震情報", 1.7, 3.8, 5.3, 8.4), ("気象情報", 1.4, 3.1, 4.2, 8.2),
+            ("火山情報", 1.5, 3.7, 5.0, 9.3), ("その他（お知らせなど）", 1.1, 2.8, 4.0, 8.2)]
+    x0, y0, scale = 230, 80, 88   # 1 秒 = 88px
+    b = [text(600, 30, "AWSが受け付けてからすべての配信先へ送り終わるまで（直近7日間）", 18, True)]
     bottom = y0 + len(rows) * 70
-    for s in range(0, 10):
+    for s in range(0, 11):
         x = x0 + s * scale
         b.append(f'<line x1="{x}" y1="{y0 - 6}" x2="{x}" y2="{bottom}" stroke="#e5e5e5"/>')
         b.append(text(x, bottom + 16, f"{s}秒", 12, color="#555"))
-    for i, (name, p50, p95, mx) in enumerate(rows):
+    for i, (name, fast, p50, p95, mx) in enumerate(rows):
         y = y0 + i * 70
         b.append(text(x0 - 14, y + 25, name, 14, anchor="end"))
         b.append(f'<rect x="{x0}" y="{y + 8}" width="{p95 * scale}" height="34" fill="#cfe2f3" stroke="{BLUE}"/>')
-        b.append(f'<rect x="{x0}" y="{y + 8}" width="{p50 * scale}" height="34" fill="{GREEN}"/>')
+        b.append(f'<rect x="{x0}" y="{y + 8}" width="{p50 * scale}" height="34" fill="#8fb8de"/>')
+        b.append(f'<rect x="{x0}" y="{y + 8}" width="{fast * scale}" height="34" fill="{GREEN}"/>')
+        b.append(text(x0 + fast * scale - 5, y + 25, f"{fast:.1f}", 12, True, anchor="end", color="#fff"))
+        b.append(text(x0 + p50 * scale - 5, y + 25, f"{p50:.1f}", 12, True, anchor="end"))
+        b.append(text(x0 + p95 * scale + 6, y + 25, f"95% {p95:.1f}", 12, anchor="start", color="#3d5f8f"))
         b.append(f'<line x1="{x0 + mx * scale}" y1="{y + 2}" x2="{x0 + mx * scale}" y2="{y + 48}" stroke="{RED}" stroke-width="3"/>')
-        b.append(text(x0 + p50 * scale - 5, y + 25, f"{p50:.1f}", 12, True, anchor="end", color="#fff")
-                 if p50 >= 0.8 else text(x0 + p50 * scale + 5, y + 25, f"{p50:.1f}", 12, True, anchor="start"))
-        b.append(text(x0 + p95 * scale + 6, y + 25, f"p95 {p95:.1f}", 12, anchor="start", color="#3d5f8f"))
         b.append(text(x0 + mx * scale + 8, y + 25, f"最大 {mx:.1f}", 12, anchor="start", color=RED))
     ly = bottom + 46
-    b.append(f'<rect x="{x0}" y="{ly - 8}" width="22" height="16" fill="{GREEN}"/>' + text(x0 + 30, ly, "中央値", 12, anchor="start"))
-    b.append(f'<rect x="{x0 + 110}" y="{ly - 8}" width="22" height="16" fill="#cfe2f3" stroke="{BLUE}"/>'
-             + text(x0 + 140, ly, "p95（95%がこの時間以内）", 12, anchor="start"))
-    b.append(f'<line x1="{x0 + 360}" y1="{ly - 9}" x2="{x0 + 360}" y2="{ly + 9}" stroke="{RED}" stroke-width="3"/>'
-             + text(x0 + 370, ly, "最大", 12, anchor="start"))
-    b.append(text(600, ly + 30, "※ワーカーごとの値の真ん中あたり。気象庁の発表から利用者の画面に表示されるまでの時間ではありません。",
+    b.append(f'<rect x="{x0 - 120}" y="{ly - 8}" width="22" height="16" fill="{GREEN}"/>'
+             + text(x0 - 92, ly, "遅い配信先を除く（中央値）", 12, anchor="start"))
+    b.append(f'<rect x="{x0 + 130}" y="{ly - 8}" width="22" height="16" fill="#8fb8de"/>'
+             + text(x0 + 158, ly, "すべて含む（中央値）", 12, anchor="start"))
+    b.append(f'<rect x="{x0 + 330}" y="{ly - 8}" width="22" height="16" fill="#cfe2f3" stroke="{BLUE}"/>'
+             + text(x0 + 358, ly, "95%（すべて含む）", 12, anchor="start"))
+    b.append(f'<line x1="{x0 + 490}" y1="{ly - 9}" x2="{x0 + 490}" y2="{ly + 9}" stroke="{RED}" stroke-width="3"/>'
+             + text(x0 + 500, ly, "最大", 12, anchor="start"))
+    b.append(text(600, ly + 30, "※遅い配信先＝Discordへの1回の送信に1.5秒以上かかった配信先。利用者の画面に表示されるまでの時間ではありません。",
                   12, color="#555"))
     return svg(1200, ly + 56, "".join(b))
 
