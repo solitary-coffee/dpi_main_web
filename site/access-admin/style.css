@@ -5,3 +5,20 @@
 .access-id { display: block; margin-top: 2px; opacity: .7; }
 .access-bar-cell { width: 40%; }
 .access-bar { display: block; height: 10px; border-radius: 5px; background: #5aa9ff; min-width: 2px; }
+
+/* 閲覧の推移（折れ線グラフ） */
+.access-chart { width: 100%; margin: 8px 0 4px; }
+.access-chart-svg { display: block; max-width: 100%; height: auto; }
+.access-chart-svg .grid { stroke: rgba(128, 128, 128, .25); }
+.access-chart-svg .axis { fill: currentColor; opacity: .75; font-size: 12px; }
+.access-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 0 0 12px; font-size: 13px; }
+.access-legend-item { display: inline-flex; align-items: center; gap: 6px; }
+.access-swatch { display: inline-block; width: 14px; height: 4px; border-radius: 2px; }
+.access-swatch-0 { background: #5aa9ff; }
+.access-swatch-1 { background: #ffb020; }
+.access-swatch-2 { background: #4caf50; }
+.access-swatch-3 { background: #e57373; }
+.access-swatch-4 { background: #ba68c8; }
+.access-swatch-5 { background: #4dd0e1; }
+.access-swatch-6 { background: #a1887f; }
+.access-swatch-7 { background: #90a4ae; }

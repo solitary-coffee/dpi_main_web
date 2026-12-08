@@ -60,6 +60,19 @@
                 <div class="table-wrap"><table><thead><tr><th>ページ</th><th>閲覧</th><th>人数（目安）</th><th>最初</th><th>最後</th></tr></thead><tbody id="item-rows"></tbody></table></div>
             </section>
 
+            <section aria-labelledby="chart-title">
+                <div class="section-heading"><div><p class="eyebrow">TREND</p><h2 id="chart-title">閲覧の推移</h2></div><p id="chart-note" class="muted"></p></div>
+                <div class="access-filters">
+                    <label>単位 <select id="chart-unit"><option value="600000">10分</option><option value="3600000" selected>1時間</option><option value="86400000">1日</option></select></label>
+                    <label>ページ <select id="chart-item"></select></label>
+                    <label>線の分け方 <select id="chart-split"><option value="total">合計</option><option value="source">流入元ごと</option></select></label>
+                </div>
+                <div id="chart" class="access-chart" role="img" aria-label="閲覧数の折れ線グラフ"></div>
+                <div id="chart-legend" class="access-legend"></div>
+                <div class="table-wrap"><table><thead><tr><th>流入元</th><th>閲覧</th><th>割合</th></tr></thead><tbody id="source-rows"></tbody></table></div>
+                <p class="muted">流入元は、同じ人が記事のページを開いた直後（2分以内）に本文を読み込んだ記録をつなげた目安です。防災アドカレ＝adventar.org、X＝t.co・x.com・twitter.com から来た閲覧です。</p>
+            </section>
+
             <section aria-labelledby="daily-title">
                 <div class="section-heading"><div><p class="eyebrow">DAILY</p><h2 id="daily-title">日別（日本時間）</h2></div><label>ページ <select id="item-select"></select></label></div>
                 <div class="table-wrap"><table><thead><tr><th>日付</th><th>閲覧</th><th>人数（目安）</th><th class="access-bar-cell"></th></tr></thead><tbody id="daily-rows"></tbody></table></div>
