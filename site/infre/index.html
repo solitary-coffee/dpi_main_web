@@ -89,14 +89,15 @@
                                 <tr><th>区間</th><th>中央値</th><th>95%</th></tr>
                             </thead>
                             <tbody>
-                                <tr><td>自宅サーバーでの処理</td><td>0.03 ～ 0.07秒</td><td>0.8秒以内</td></tr>
-                                <tr><td>自宅サーバー → AWS</td><td>0.03 ～ 0.04秒</td><td>0.1秒以内</td></tr>
-                                <tr><td>AWS → Discord（最初の配信先まで）</td><td>0.4 ～ 0.5秒</td><td>0.6秒以内</td></tr>
-                                <tr><td>AWS → Discord（すべての配信先に送り終わるまで）</td><td>1.7 ～ 3.8秒</td><td>6.1秒以内</td></tr>
-                                <tr class="total-row"><td><strong>合計（自宅で受信 → すべて送り終わるまで）</strong></td><td><strong>約 1.8 ～ 4.0秒</strong></td><td><strong>6.6秒以内</strong></td></tr>
+                                <tr><td>自宅での処理</td><td>0.03 ～ 0.07秒</td><td>0.8秒以内</td></tr>
+                                <tr><td>自宅 → AWS</td><td>0.03 ～ 0.04秒</td><td>0.1秒以内</td></tr>
+                                <tr><td>Discordへ（最初）</td><td>0.4 ～ 0.5秒</td><td>0.6秒以内</td></tr>
+                                <tr><td>Discordへ（全部）</td><td>1.7 ～ 3.8秒</td><td>6.1秒以内</td></tr>
+                                <tr class="total-row"><td><strong>合計</strong></td><td><strong>約 1.8 ～ 4.0秒</strong></td><td><strong>6.6秒以内</strong></td></tr>
                             </tbody>
                         </table>
                         </div>
+                        <p class="note">※Discordへ＝AWSからDiscordへ送る時間（最初＝最初の配信先に届くまで、全部＝すべての配信先に送り終わるまで）、合計＝自宅で受信してからすべて送り終わるまで。</p>
                         <h3>テキストの配信（情報の種類ごと）</h3>
                         <div class="table-scroll" role="region" aria-label="表（横にスクロールできます）" tabindex="0">
                         <table class="data-table">
