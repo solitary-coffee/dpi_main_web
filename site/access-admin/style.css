@@ -7,7 +7,16 @@
 .access-bar { display: block; height: 10px; border-radius: 5px; background: #5aa9ff; min-width: 2px; }
 
 /* 閲覧の推移（折れ線グラフ） */
-.access-chart { width: 100%; margin: 8px 0 4px; }
+.access-chart { position: relative; width: 100%; margin: 8px 0 4px; border-radius: 6px; }
+.access-chart:focus-visible { outline: 2px solid #75bfff; outline-offset: 2px; }
+.access-chart-svg { touch-action: pan-y; cursor: crosshair; -webkit-user-select: none; user-select: none; }
+.access-chart-svg .guide-line { stroke: rgba(255, 255, 255, .55); stroke-width: 1; stroke-dasharray: 4 3; }
+.access-chart-svg .guide-dot { stroke: #1f2328; stroke-width: 2; }
+.access-tip { position: absolute; top: 6px; z-index: 2; min-width: 140px; max-width: min(260px, 70%); padding: 8px 10px; border: 1px solid #5d6772; border-radius: 8px; background: rgba(31, 35, 40, .94); color: #f2f4f7; font-size: 13px; line-height: 1.5; pointer-events: none; box-shadow: 0 4px 14px rgba(0, 0, 0, .35); }
+.access-tip-time { margin-bottom: 4px; font-weight: 700; }
+.access-tip-row { display: flex; align-items: center; gap: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.access-tip-row strong { margin-left: auto; padding-left: 8px; }
+.access-tip-total { margin-top: 4px; padding-top: 4px; border-top: 1px solid #5d6772; }
 .access-chart-svg { display: block; max-width: 100%; height: auto; }
 .access-chart-svg .grid { stroke: rgba(128, 128, 128, .25); }
 .access-chart-svg .axis { fill: currentColor; opacity: .75; font-size: 12px; }

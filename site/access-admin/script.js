@@ -32,6 +32,7 @@
         for (const control of ['chart-unit', 'chart-item', 'chart-split']) $(control).addEventListener('change', () => renderChart());
         let resizeTimer = 0;
         window.addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(renderChart, 200); });
+        setupChartPointer();
         loadDrafts();
         return load();
     }
@@ -199,6 +200,12 @@
             const values = series.get(key);
             if (values) values[slot] += 1;
         }
+        // 吹き出しの「合計」は流入元を上位だけに絞る前の全件で数える
+        const totals = new Array(slots).fill(0);
+        for (const hit of hits) {
+            const slot = Math.round((bucketOf(Date.parse(hit.t), unit) - start) / unit);
+            if (slot >= 0 && slot < slots) totals[slot] += 1;
+        }
         const max = Math.max(1, ...[...series.values()].flat());
         $('chart-note').textContent = `${number(hits.length)} 閲覧・最大 ${number(max)}／${$('chart-unit').selectedOptions[0].textContent}`
             + (data.hitsTruncated ? '（件数が多いため一部だけ）' : '');
@@ -212,7 +219,7 @@
             svg.append(svgEl('line', { x1: L, x2: W - R, y1: y(v), y2: y(v), class: 'grid' }));
             svg.append(svgEl('text', { x: L - 6, y: y(v) + 4, 'text-anchor': 'end', class: 'axis' }, number(v)));
         }
-        const ticks = Math.min(6, slots);
+        const ticks = Math.min(W < 600 ? 3 : 6, slots);   // スマホの幅では目盛りの文字が重ならないように減らす
         for (let k = 0; k < ticks; k += 1) {
             const i = ticks === 1 ? 0 : Math.round((k / (ticks - 1)) * (slots - 1));
             svg.append(svgEl('text', { x: x(i), y: H - 12, 'text-anchor': k === 0 ? 'start' : k === ticks - 1 ? 'end' : 'middle', class: 'axis' },
@@ -226,13 +233,23 @@
             if (slots <= 200) {
                 values.forEach((v, i) => {
                     if (!v) return;
-                    const dot = svgEl('circle', { cx: x(i), cy: y(v), r: 3, fill: color });
-                    dot.append(svgEl('title', {}, `${label(start + i * unit, unit)}　${name}：${v}`));
-                    svg.append(dot);
+                    svg.append(svgEl('circle', { cx: x(i), cy: y(v), r: 3, fill: color }));
                 });
             }
         });
-        $('chart').replaceChildren(svg);
+        // タップ・マウスで選んだ区切りの縦線と丸印（showChartPoint で動かす）
+        const guide = svgEl('g', { class: 'access-chart-guide', visibility: 'hidden' });
+        guide.append(svgEl('line', { x1: 0, x2: 0, y1: T, y2: H - B, class: 'guide-line' }));
+        names.forEach((name, n) => guide.append(svgEl('circle', { r: 5, fill: COLORS[n % COLORS.length], class: 'guide-dot' })));
+        svg.append(guide);
+        const tip = document.createElement('div');
+        tip.className = 'access-tip';
+        tip.hidden = true;
+        tip.setAttribute('aria-live', 'polite');
+        const previous = chartState && chartState.unit === unit && chartState.start === start ? chartState.active : null;
+        chartState = { start, unit, slots, names, series, totals, x, y, W, L, R, svg, guide, tip, active: null };
+        $('chart').replaceChildren(svg, tip);
+        if (previous !== null && previous < slots) showChartPoint(previous);
         $('chart-legend').replaceChildren(...names.map((name, n) => {
             const item = document.createElement('span');
             item.className = 'access-legend-item';
@@ -241,6 +258,105 @@
             item.append(swatch, document.createTextNode(name));
             return item;
         }));
+    }
+
+    // --- グラフのタップ・マウス・キー操作で、その時点の数値を吹き出しに出す ---------------
+    let chartState = null;
+    const clock = (time) => {
+        const d = new Date(time + JST);
+        return `${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')}`;
+    };
+    // 区切り i の時間帯の文字列（1日単位は日付だけ、それ以外は「12/8 14:00〜15:00」）
+    function slotRange(state, i) {
+        const from = state.start + i * state.unit;
+        if (state.unit >= 86_400_000) return label(from, state.unit);
+        return `${label(from, state.unit)}〜${clock(from + state.unit)}`;
+    }
+    // 画面上の x 座標（clientX）から一番近い区切りの番号
+    function slotAt(state, clientX) {
+        const rect = state.svg.getBoundingClientRect();
+        if (!rect.width) return null;
+        const px = (clientX - rect.left) * (state.W / rect.width);
+        if (state.slots === 1) return 0;
+        const i = Math.round(((px - state.L) / (state.W - state.L - state.R)) * (state.slots - 1));
+        return Math.min(state.slots - 1, Math.max(0, i));
+    }
+    function showChartPoint(i) {
+        const state = chartState;
+        if (!state || i === null || i < 0 || i >= state.slots) return;
+        state.active = i;
+        const px = state.x(i);
+        const [line, ...dots] = state.guide.children;
+        line.setAttribute('x1', px);
+        line.setAttribute('x2', px);
+        state.names.forEach((name, n) => {
+            dots[n].setAttribute('cx', px);
+            dots[n].setAttribute('cy', state.y(state.series.get(name)[i]));
+        });
+        state.guide.setAttribute('visibility', 'visible');
+
+        const time = document.createElement('div');
+        time.className = 'access-tip-time';
+        time.textContent = slotRange(state, i);
+        const lines = state.names.map((name, n) => {
+            const item = document.createElement('div');
+            item.className = 'access-tip-row';
+            const swatch = document.createElement('span');
+            swatch.className = `access-swatch access-swatch-${n % COLORS.length}`;
+            const value = document.createElement('strong');
+            value.textContent = `${number(state.series.get(name)[i])} 閲覧`;
+            item.append(swatch, document.createTextNode(`${name}：`), value);
+            return item;
+        });
+        if (state.names.length > 1 || state.names[0] !== '合計') {
+            const total = document.createElement('div');
+            total.className = 'access-tip-row access-tip-total';
+            const value = document.createElement('strong');
+            value.textContent = `${number(state.totals[i])} 閲覧`;
+            total.append(document.createTextNode('合計：'), value);
+            lines.push(total);
+        }
+        state.tip.replaceChildren(time, ...lines);
+        state.tip.hidden = false;
+        // 吹き出しは縦線の横に出し、右半分では左側へ回す
+        const rect = state.svg.getBoundingClientRect();
+        const scale = rect.width ? rect.width / state.W : 1;
+        const left = px * scale;
+        if (left > rect.width / 2) {
+            state.tip.style.left = '';
+            state.tip.style.right = `${Math.max(0, rect.width - left + 10)}px`;
+        } else {
+            state.tip.style.right = '';
+            state.tip.style.left = `${left + 10}px`;
+        }
+    }
+    function hideChartPoint() {
+        if (!chartState) return;
+        chartState.active = null;
+        chartState.guide.setAttribute('visibility', 'hidden');
+        chartState.tip.hidden = true;
+    }
+    function setupChartPointer() {
+        const box = $('chart');
+        const pick = (event) => { if (chartState) showChartPoint(slotAt(chartState, event.clientX)); };
+        box.addEventListener('pointerdown', pick);
+        box.addEventListener('pointermove', (event) => {
+            // マウスは乗せるだけで、指・ペンは触れている間だけ追いかける
+            if (event.pointerType === 'mouse' || event.buttons) pick(event);
+        });
+        box.addEventListener('pointerleave', (event) => { if (event.pointerType === 'mouse') hideChartPoint(); });
+        box.addEventListener('keydown', (event) => {
+            if (!chartState) return;
+            const current = chartState.active === null ? chartState.slots - 1 : chartState.active;
+            const moves = { ArrowLeft: -1, ArrowRight: 1, Home: -Infinity, End: Infinity };
+            if (event.key === 'Escape') { hideChartPoint(); return; }
+            if (!(event.key in moves)) return;
+            event.preventDefault();
+            const next = Math.min(chartState.slots - 1, Math.max(0, current + moves[event.key]));
+            showChartPoint(chartState.active === null && Math.abs(moves[event.key]) === 1 ? current : next);
+        });
+        // グラフの外をタップ・クリックしたら消す
+        document.addEventListener('pointerdown', (event) => { if (!box.contains(event.target)) hideChartPoint(); });
     }
 
     function setStatus(message, type) {
