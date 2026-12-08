@@ -428,3 +428,10 @@ h3 {
 .lightbox-modal #caption { margin: 0; padding: 8px 12px 14px; color: #ddd; text-align: center; font-size: .9em; }
 .lightbox-modal .close-btn { position: absolute; top: 8px; right: 12px; z-index: 1; width: 44px; height: 44px; border: 0; border-radius: 50%; background: rgba(255,255,255,.15); color: #fff; font-size: 30px; line-height: 1; cursor: pointer; }
 body.lightbox-open { overflow: hidden; }
+
+/* 表：スマホでは横にスクロールして崩れないようにする（2026-12-08） */
+.table-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; margin: 0 0 12px; }
+.table-scroll .data-table { width: 100%; }
+.infra-description .data-table td:first-child { width: 9em; min-width: 9em; }
+.infra-container > * { min-width: 0; }
+.infra-description .data-table th:not(:first-child) { white-space: nowrap; }
