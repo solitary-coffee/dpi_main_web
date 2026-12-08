@@ -112,3 +112,39 @@ function retentionDays(env) {
 }
 
 export const __test = Object.freeze({ groupReferrers, NOT_BOT });
+
+// --- 公開前の記事の下書き（/site/access-admin/api/drafts） ---------------------------------
+// 本文は D1 の advent_drafts（scripts/advent-draft.mjs で書く）。Git には入れない（公開リポジトリのため）。
+// id なし＝一覧、id あり＝本文。記事ページ（/advent/?id=<id>&preview=1）がここから本文を読む。
+const DRAFT_ID = /^[A-Za-z0-9_-]{1,80}$/u;
+
+export async function adventDrafts(env, admin, url) {
+    const database = env.NEWSLETTER_DB || env.ACCESS_LOG_DB;
+    if (!database || typeof database.prepare !== 'function') {
+        throw new AccessAdminError(503, '下書きのデータベースが設定されていません。', 'drafts_not_configured');
+    }
+    const id = url.searchParams.get('id');
+    try {
+        if (id === null) {
+            const result = await database.prepare('SELECT id, updated_at, length(body) AS size FROM advent_drafts ORDER BY id').all();
+            const rows = Array.isArray(result?.results) ? result.results : [];
+            return {
+                success: true,
+                admin: admin?.email || '',
+                drafts: rows.map((row) => ({
+                    id: String(row.id), updatedAt: row.updated_at || '', size: num(row.size),
+                    title: ADVENT_ARTICLES[row.id]?.title || '',
+                    url: `/advent/?id=${encodeURIComponent(row.id)}&preview=1`,
+                })),
+            };
+        }
+        if (!DRAFT_ID.test(id)) throw new AccessAdminError(400, '記事の ID が正しくありません。', 'invalid_draft_id');
+        const row = await database.prepare('SELECT id, body, updated_at FROM advent_drafts WHERE id = ?1').bind(id).first();
+        if (!row) throw new AccessAdminError(404, 'この ID の下書きはありません。', 'draft_not_found');
+        return { success: true, id: String(row.id), body: String(row.body), updatedAt: row.updated_at || '' };
+    } catch (error) {
+        if (error instanceof AccessAdminError) throw error;
+        console.error('Advent draft query failed', { errorName: error?.name || 'Error' });
+        throw new AccessAdminError(502, '下書きを読み取れませんでした。', 'draft_query_failed');
+    }
+}
