@@ -335,11 +335,11 @@ def sub_colors():
 
 
 def sub_cost():
-    # 新品の純正で作った場合 = LR6-402LJBW-RYGB 新品 19,778 + 白ユニット 3,273 + 電源・リレー・降圧 4,500 + 小物 1,000〜3,500
+    # 新品の純正で作った場合 = LR6-402LJBW-RYGB 新品 23,562（PATLITE SHOP） + 白ユニット 3,273 + 電源・リレー・降圧 4,500 + 小物 1,000〜3,500
     b = [text(500, 30, "市販のLAN対応積層灯・新品の純正で自作・今回の自作", 18, True)]
     base, top, full = 360, 110, 153780
     bars = ((210, 153780, "153,780円", "（市販・税込の一例）", "#bdbdbd", "PATLITE NHV6-4-RYGB"),
-            (500, 30000, "約30,000円", "（新品の純正で自作）", BLUE, "新品のPATLITE＋Arduino"),
+            (500, 33500, "約33,500円", "（新品の純正で自作）", BLUE, "新品のPATLITE＋Arduino"),
             (790, 19000, "約19,000円", "（今回の自作）", GREEN, "中古のPATLITE＋Arduino"))
     for x, val, price, note, col, name in bars:
         h = (base - top) * val / full
@@ -348,7 +348,7 @@ def sub_cost():
         b.append(text(x, base + 18, name, 13))
     b.append(f'<line x1="90" y1="{base}" x2="910" y2="{base}" stroke="#000"/>')
     b.append(box(560, 120, 330, 50, "市販品との差は約13万5,000円（約88％安い）", 14, True, fill="#fff8e1", stroke="#ffb020"))
-    b.append(text(500, base + 44, "※新品の純正は、積層灯（税込19,778円・記事を書いた時点のモノタロウ）に、今回と同じ部品を足した目安（約28,600〜31,100円）", 11, color="#555"))
+    b.append(text(500, base + 44, "※新品の純正は、積層灯（PATLITE公式で税込23,562円・記事を書いた時点）に、今回と同じ部品を足した目安（約32,300〜34,800円）", 11, color="#555"))
     b.append(text(500, base + 62, "※機能が完全に同じではありません（音声合成などは自作にはありません）", 11, color="#555"))
     return svg(1000, 440, "".join(b))
 
