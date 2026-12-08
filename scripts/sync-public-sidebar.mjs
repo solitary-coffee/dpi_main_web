@@ -18,6 +18,7 @@ const excluded = new Set([
     'site/reuse-admin/index.html',
     'site/supporter-admin/index.html',
     'site/cdn-admin/index.html',
+    'site/access-admin/index.html',
     'site/supporter-admin/stats.html',
     'site/supporter-admin/payments.html',
     'site/supporter-admin/custom-requests.html',

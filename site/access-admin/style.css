@@ -1,0 +1,7 @@
+/* 閲覧数 管理画面（admin-center/style.css の上に重ねる） */
+.access-updated { margin: 0; }
+.access-filters { display: flex; flex-wrap: wrap; gap: 16px; margin: 0 0 8px; }
+.access-filters select, #item-select { margin-left: 6px; }
+.access-id { display: block; margin-top: 2px; opacity: .7; }
+.access-bar-cell { width: 40%; }
+.access-bar { display: block; height: 10px; border-radius: 5px; background: #5aa9ff; min-width: 2px; }
