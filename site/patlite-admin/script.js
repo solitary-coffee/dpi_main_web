@@ -19,7 +19,13 @@ const MAX_FILTER_HOURS = 168;
 const handledCommands = new Set();   // このページで処理済み（取れなかったものも含む）の依頼 ID
 const HISTORY_EVERY_TICKS = 60;
 const ILLUMINATION_DONE_KEY = 'patlite-illumination-done';
-const TRANSPORT_KEY = 'patlite-transport';   // 'usb' なら次回も WebUSB で自動接続
+const TRANSPORT_KEY = 'patlite-transport';
+// ブラウザから書き込む Arduino のプログラム（PatliteController.ino）。sha256 は改行を LF にそろえた HEX の中身で照合する
+const FIRMWARE = {
+    version: '2.4',
+    url: '/site/patlite-admin/firmware/PatliteController-2.4.hex',
+    sha256: '9757f297760a7883ace6d2ef20b67f9af9fa8ed188f897beb3700dc0cf4f7ab6',
+};   // 'usb' なら次回も WebUSB で自動接続
 let usbSerialModule = null;
 
 // WebUSB 版（web-serial-polyfill）を必要なときだけ読み込む
@@ -43,8 +49,8 @@ const nowSeconds = () => Date.now() / 1000;
 const esc = (value) => String(value ?? '').replace(/[&<>"']/gu, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
 
 const engine = new PatliteEngine(nowSeconds());
-const serial = { port: null, reader: null, writer: null, buffer: '', pending: null, chain: Promise.resolve(), readyWaiter: null, connected: false, opening: false, manualClose: false, failures: 0 };
-const state = { settings: null, savingSettings: false, illuminationDone: '', lastStatus: null, lastEventCounter: null, manualUntil: 0, illumUntil: 0, ticks: 0, fetchMessage: '未取得', lastFetchOk: null, busy: false, config: null, wakeLock: null, reportedFullStop: null, reportedAt: 0 };
+const serial = { port: null, reader: null, writer: null, buffer: '', pending: null, chain: Promise.resolve(), readyWaiter: null, connected: false, opening: false, manualClose: false, failures: 0, version: '' };
+const state = { settings: null, savingSettings: false, illuminationDone: '', lastStatus: null, lastEventCounter: null, manualUntil: 0, illumUntil: 0, flashing: false, ticks: 0, fetchMessage: '未取得', lastFetchOk: null, busy: false, config: null, wakeLock: null, reportedFullStop: null, reportedAt: 0 };
 
 // ---------------- シリアル ----------------
 function handleLine(line) {
@@ -101,7 +107,7 @@ function command(text, timeoutMs = 1500) {
 }
 
 async function openSerial(port) {
-    if (serial.port || serial.opening) return;
+    if (serial.port || serial.opening || state.flashing) return;   // 書き込み中は開かない
     serial.opening = true;
     try { await openPort(port); } finally { serial.opening = false; }
 }
@@ -123,6 +129,7 @@ async function openPort(port) {
     try {
         const pong = await command('PING');
         if (!pong.startsWith('OK PONG')) throw new Error(pong);
+        serial.version = pong.match(/VER=([0-9.]+)/u)?.[1] || '';
         if (!pong.includes('PATLITE_V2')) {
             setConnection('Arduino のプログラムが古い版です。PatliteController.ino Ver.2.1 以降を書き込んでください。', 'bad');
         }
@@ -311,7 +318,10 @@ function render() {
     $('connect-any-btn').hidden = serial.connected;
     $('connect-usb-btn').hidden = serial.connected || !('usb' in navigator);
     $('disconnect-btn').hidden = !serial.connected;
-    for (const button of document.querySelectorAll('[data-needs-serial]')) button.disabled = !serial.connected;
+    for (const button of document.querySelectorAll('[data-needs-serial]')) button.disabled = !serial.connected || state.flashing;
+    $('firmware-version').textContent = serial.connected
+        ? `いまの Arduino: ${serial.version ? `Ver.${serial.version}` : 'Ver.2.3 以前'}${serial.version === FIRMWARE.version ? '（最新）' : `（Ver.${FIRMWARE.version} に更新できます）`}`
+        : (state.flashing ? '書き込み中…' : 'Arduino に接続すると、いまの版を表示します。');
 }
 
 const LEVEL_NOTES = { 重大: '時間帯設定・絞り込みの「重大のみ」でも点く', 中: '「中以上」なら点く（「重大のみ」の間は点かない）', 軽: '時間帯設定・絞り込みの間は点かない' };
@@ -525,6 +535,64 @@ async function toggleFullStop() {
     render();
 }
 
+// ---------------- プログラムの書き込み（USB をつなぎ直さずに、このページから Arduino を書き換える） ----------------
+async function sha256Hex(text) {
+    const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+    return [...new Uint8Array(digest)].map((value) => value.toString(16).padStart(2, '0')).join('');
+}
+
+function setFirmwareMessage(text, tone = '') {
+    const box = $('firmware-message');
+    box.textContent = text;
+    box.dataset.tone = tone;
+}
+
+async function updateFirmware() {
+    const port = serial.port;
+    if (!port || !serial.connected || state.flashing) return;
+    const current = serial.version ? `Ver.${serial.version}` : 'Ver.2.3 以前';
+    if (!window.confirm(`Arduino に PatliteController Ver.${FIRMWARE.version} を書き込みます（いまは ${current}）。\n\n`
+        + '書き込みの 20 秒ほどは積層灯が止まります。終わると自動でつなぎ直します。\n書き込み中はこのページを閉じたり、USB を抜いたりしないでください。')) return;
+    let hexText;
+    try {
+        const response = await fetch(FIRMWARE.url, { cache: 'no-store', credentials: 'same-origin' });
+        if (!response.ok) throw new Error(`HTTP ${response.status}（ログインが切れていたら、ログインし直してください）`);
+        hexText = (await response.text()).replace(/\r\n/gu, '\n');
+        if (await sha256Hex(hexText) !== FIRMWARE.sha256) throw new Error('プログラムの中身が想定と違います（途中で切れたか、版が違います）');
+    } catch (error) {
+        setFirmwareMessage(`プログラムを読み込めませんでした: ${error.message}。Arduino は書き換えていません。`, 'bad');
+        return;
+    }
+    state.flashing = true;
+    render();
+    // 1 秒ごとの処理が Arduino と話している途中なら、終わるのを待ってから閉じる
+    for (let waited = 0; state.busy && waited < 50; waited += 1) await new Promise((resolve) => { setTimeout(resolve, 100); });
+    await closeSerial('Arduino のプログラムを書き込んでいます…（積層灯は止まっています）');
+    let ok = false;
+    try {
+        const { flashArduino } = await import('./flash.js');
+        const phases = { sync: '書き込みモードに入っています', write: '書き込み中', verify: '読み返して確認中' };
+        const result = await flashArduino(port, hexText, {
+            onProgress: ({ phase, done, total }) => setFirmwareMessage(`${phases[phase] || phase}… ${phase === 'sync' ? '' : `${Math.round((done / total) * 100)}%`}`, 'warn'),
+        });
+        ok = true;
+        setFirmwareMessage(`書き込みました（${result.bytes.toLocaleString('ja-JP')} バイト・読み返しも一致）。つなぎ直しています…`, 'good');
+    } catch (error) {
+        setFirmwareMessage(`書き込みに失敗しました: ${error.message}　もう一度「書き込む」を押してください（それでも駄目なら Arduino IDE で書き込めば戻ります）。`, 'bad');
+    } finally {
+        state.flashing = false;
+        serial.manualClose = false;
+    }
+    await new Promise((resolve) => { setTimeout(resolve, 1500); });   // 新しいプログラムが起動するのを待つ
+    await openSerial(port);
+    if (ok) {
+        setFirmwareMessage(serial.version === FIRMWARE.version
+            ? `書き込みが終わりました。いまの版は Ver.${serial.version} です。`
+            : `書き込みは終わりましたが、つなぎ直した後の版が Ver.${FIRMWARE.version} になっていません（いま ${serial.version || '不明'}）。`, serial.version === FIRMWARE.version ? 'good' : 'bad');
+    }
+    render();
+}
+
 async function saveConfig(event) {
     event.preventDefault();
     const values = { MAXD: $('cfg-maxd').value, RINT: $('cfg-rint').value, RECV: $('cfg-recv').value, PERIOD: $('cfg-period').value, HTO: $('cfg-hto').value };
@@ -625,6 +693,7 @@ function start() {
         $(`test-${color}`).addEventListener('click', () => manual(Object.fromEntries(COLORS.map((c) => [c, c === color ? 'flash' : 'off'])), 10));
     }
     $('config-form').addEventListener('submit', saveConfig);
+    $('firmware-btn').addEventListener('click', () => { updateFirmware().catch((error) => setFirmwareMessage(`書き込みを始められませんでした: ${error.message}`, 'bad')); });
     for (const button of document.querySelectorAll('[data-snooze-hours]')) {
         button.addEventListener('click', () => snooze(button.dataset.snoozeHours === 'forever' ? 'forever' : Number(button.dataset.snoozeHours)));
     }

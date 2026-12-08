@@ -5,7 +5,7 @@ self.startShellWorker({
     page: '/site/patlite-admin/',
     assets: [
         '/site/patlite-admin/script.js', '/site/patlite-admin/logic.js', '/site/patlite-admin/lamp-key.js', '/site/patlite-admin/ticker.js',
-        '/site/patlite-admin/vendor/web-serial-polyfill.js', '/site/patlite-admin/style.css',
+        '/site/patlite-admin/vendor/web-serial-polyfill.js', '/site/patlite-admin/flash.js', '/site/patlite-admin/style.css',
         '/site/admin-shell.css', '/site/admin-center/style.css', '/script.js',
     ],
 });

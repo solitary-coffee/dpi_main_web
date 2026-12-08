@@ -46,3 +46,8 @@
 .patlite-suppressed { color: #ffce6a; }
 #login-notice[hidden] { display: none; }
 #login-notice a { color: inherit; font-weight: 800; }
+/* プログラムの書き込みの結果 */
+.firmware-title { margin: 24px 0 6px; font-size: 1.05em; }
+#firmware-message[data-tone="good"] { color: #78dea6; }
+#firmware-message[data-tone="warn"] { color: #ffce6a; }
+#firmware-message[data-tone="bad"] { color: #ff8f86; }
