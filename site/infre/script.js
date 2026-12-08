@@ -63,30 +63,36 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     }
 
-    // --- ⑥ 運用構成ページの単一画像ライトボックス機能 ---
+    // --- ⑥ 運用構成ページの単一画像ライトボックス機能（タップ・クリックで拡大。図が細かいので、拡大中はスクロールで全体を見られる） ---
     const singleLightboxTrigger = document.querySelector('.lightbox-trigger');
-    if (singleLightboxTrigger) {
-        const modal = document.getElementById('lightbox-modal');
-        const modalImage = document.getElementById('modal-image');
-        const captionText = document.getElementById('caption');
-
-        if (modal && modalImage && captionText) {
-            singleLightboxTrigger.addEventListener('click', function(e) {
-                e.preventDefault();
-                modal.style.display = "block";
-                modalImage.src = this.href;
-                captionText.innerHTML = this.querySelector('img').alt;
-            });
-            const closeBtn = modal.querySelector('.close-btn');
-            closeBtn.addEventListener('click', () => {
-                modal.style.display = "none";
-            });
-            modal.addEventListener('click', function(e) {
-                if (e.target === modal) {
-                    modal.style.display = "none";
-                }
-            });
-        }
+    const modal = document.getElementById('lightbox-modal');
+    const modalImage = document.getElementById('modal-image');
+    const captionText = document.getElementById('caption');
+    if (singleLightboxTrigger && modal && modalImage && captionText) {
+        const closeBtn = modal.querySelector('.close-btn');
+        const close = () => {
+            modal.hidden = true;
+            document.body.classList.remove('lightbox-open');
+            singleLightboxTrigger.focus();
+        };
+        singleLightboxTrigger.addEventListener('click', function(e) {
+            e.preventDefault();
+            modalImage.src = this.href;
+            modalImage.alt = this.querySelector('img').alt;
+            captionText.textContent = this.querySelector('img').alt;
+            modal.hidden = false;
+            document.body.classList.add('lightbox-open');
+            closeBtn.focus();
+        });
+        closeBtn.addEventListener('click', close);
+        modal.addEventListener('click', (e) => {
+            if (e.target === modal || e.target.classList.contains('lightbox-scroll')) close();
+        });
+        // 画像をタップすると、画面幅に合わせる／元の大きさを切り替える
+        modalImage.addEventListener('click', () => modal.classList.toggle('zoomed'));
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && !modal.hidden) close();
+        });
     }
 
 }); 

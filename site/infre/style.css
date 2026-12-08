@@ -347,7 +347,7 @@ h3 {
 }
 .infra-container {
     display: grid;
-    grid-template-columns: 1fr 1fr; /* 左右に2分割 */
+    grid-template-columns: 1fr; /* 構成図を上に大きく、説明を下に（右側が空かないように） */
     gap: 30px;
     margin-top: 30px;
 }
@@ -412,3 +412,26 @@ h3 {
     color: #f1f1f1; font-size: 40px; font-weight: bold;
     cursor: pointer;
 }
+/* 配信時間の表：数字の列は折り返さない（2026-12-08） */
+.infra-description .data-table td:not(:first-child) { white-space: nowrap; }
+
+/* 構成図：上に全幅で表示し、タップで拡大（2026-12-08） */
+.infra-diagram { margin: 0; }
+.infra-diagram a { display: block; cursor: zoom-in; }
+.infra-diagram figcaption { margin-top: 6px; font-size: .85em; opacity: .75; text-align: center; }
+.lightbox-modal { position: fixed; inset: 0; z-index: 2000; background: rgba(0,0,0,.88); display: flex; flex-direction: column; }
+.lightbox-modal[hidden] { display: none; }
+.lightbox-scroll { flex: 1; overflow: auto; display: flex; align-items: center; justify-content: center; padding: 48px 12px 8px; -webkit-overflow-scrolling: touch; }
+.lightbox-modal #modal-image { max-width: 100%; max-height: 100%; cursor: zoom-in; border-radius: 6px; background: #fff; }
+.lightbox-modal.zoomed .lightbox-scroll { align-items: flex-start; justify-content: flex-start; }
+.lightbox-modal.zoomed #modal-image { max-width: none; max-height: none; width: auto; cursor: zoom-out; }
+.lightbox-modal #caption { margin: 0; padding: 8px 12px 14px; color: #ddd; text-align: center; font-size: .9em; }
+.lightbox-modal .close-btn { position: absolute; top: 8px; right: 12px; z-index: 1; width: 44px; height: 44px; border: 0; border-radius: 50%; background: rgba(255,255,255,.15); color: #fff; font-size: 30px; line-height: 1; cursor: pointer; }
+body.lightbox-open { overflow: hidden; }
+
+/* 表：スマホでは横にスクロールして崩れないようにする（2026-12-08） */
+.table-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; margin: 0 0 12px; }
+.table-scroll .data-table { width: 100%; }
+.infra-description .data-table td:first-child { width: 9em; min-width: 9em; }
+.infra-container > * { min-width: 0; }
+.infra-description .data-table th:not(:first-child) { white-space: nowrap; }
