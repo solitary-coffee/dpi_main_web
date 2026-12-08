@@ -391,9 +391,37 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
 
     try {
-        const response = await fetch(`./${encodeURIComponent(fileId)}.md?t=${Date.now()}`);
-        if (!response.ok) throw new Error(`記事が見つかりませんでした (Status: ${response.status})`);
-        await renderMarkdown(await response.text(), contentDiv);
+        // preview=1：公開前の下書きを、管理者だけが読める API（Cloudflare Access）から読む。本文は Git に入れていない。
+        const preview = params.get('preview') === '1';
+        let markdownText;
+        if (preview) {
+            const robots = document.createElement('meta');
+            robots.name = 'robots';
+            robots.content = 'noindex,nofollow';
+            document.head.appendChild(robots);
+            const response = await fetch(`/site/access-admin/api/drafts?id=${encodeURIComponent(fileId)}`,
+                { credentials: 'same-origin', redirect: 'manual', headers: { Accept: 'application/json' }, cache: 'no-store' });
+            if (response.type === 'opaqueredirect' || response.status === 401 || response.status === 403) {
+                throw new Error('この下書きは管理者だけが読めます。先に管理画面（/site/access-admin/）でログインしてください。');
+            }
+            const body = await response.json().catch(() => ({}));
+            if (!response.ok || body.success !== true) throw new Error(body.message || `下書きを読み込めませんでした (Status: ${response.status})`);
+            markdownText = body.body;
+            const banner = document.createElement('div');
+            banner.className = 'admonition warn';
+            const bannerTitle = document.createElement('div');
+            bannerTitle.className = 'admonition-title';
+            bannerTitle.textContent = '管理者向けの下書きプレビュー（未公開）';
+            const bannerText = document.createElement('p');
+            bannerText.textContent = `最終更新：${body.updatedAt || '不明'}`;
+            banner.append(bannerTitle, bannerText);
+            await renderMarkdown(markdownText, contentDiv);
+            contentDiv.prepend(banner);
+        } else {
+            const response = await fetch(`./${encodeURIComponent(fileId)}.md?t=${Date.now()}`);
+            if (!response.ok) throw new Error(`記事が見つかりませんでした (Status: ${response.status})`);
+            await renderMarkdown(await response.text(), contentDiv);
+        }
 
         const h1 = contentDiv.querySelector('h1');
         document.title = `${h1?.childNodes[0]?.textContent?.trim() || fileId} | DPI-Bot`;

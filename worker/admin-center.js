@@ -1,7 +1,7 @@
 import { AccessAuthError, authenticateNewsletterAdmin } from './access.js';
 import { DELIVERY_CATALOG } from './delivery-catalog.js';
 import { CdnAdminError, cdnAdminStats } from './cdn-admin.js';
-import { AccessAdminError, accessAdminViews } from './access-admin.js';
+import { AccessAdminError, accessAdminViews, adventDrafts } from './access-admin.js';
 import { PatliteAdminError, patliteAdminLampKey, patliteAdminCommand, patliteAdminCommandDone, patliteAdminDevice, patliteAdminHistory, patliteAdminSaveSettings, patliteAdminState } from './patlite-admin.js';
 
 const JSON_HEADERS = Object.freeze({
@@ -48,6 +48,7 @@ export async function handleAdminCenterRequest(request, env) {
     const isAuditApi = pathname === '/site/system-admin/audit/api/logs';
     const isCdnStatsApi = pathname === '/site/cdn-admin/api/stats';
     const isAccessViewsApi = pathname === '/site/access-admin/api/views';
+    const isAdventDraftsApi = pathname === '/site/access-admin/api/drafts';
     const isPatliteStateApi = pathname === '/site/patlite-admin/api/state';
     const isPatliteSettingsApi = pathname === '/site/patlite-admin/api/settings';
     const isPatliteHistoryApi = pathname === '/site/patlite-admin/api/history';
@@ -55,7 +56,7 @@ export async function handleAdminCenterRequest(request, env) {
     const isPatliteCommandDoneApi = pathname === '/site/patlite-admin/api/command/done';
     const isPatliteDeviceApi = pathname === '/site/patlite-admin/api/device';
     const isPatliteLampKeyApi = pathname === '/site/patlite-admin/api/lamp-key';
-    const isApi = isPatliteStateApi || isPatliteSettingsApi || isPatliteHistoryApi || isPatliteCommandApi || isPatliteCommandDoneApi || isPatliteDeviceApi || isPatliteLampKeyApi || isSummaryApi || isActionApi || isDeliveryStatsApi || isDmdataHistoryApi || isDeliveryFlowApi || isTestDeliveryApi || isAuditApi || isCdnStatsApi || isAccessViewsApi;
+    const isApi = isPatliteStateApi || isPatliteSettingsApi || isPatliteHistoryApi || isPatliteCommandApi || isPatliteCommandDoneApi || isPatliteDeviceApi || isPatliteLampKeyApi || isSummaryApi || isActionApi || isDeliveryStatsApi || isDmdataHistoryApi || isDeliveryFlowApi || isTestDeliveryApi || isAuditApi || isCdnStatsApi || isAccessViewsApi || isAdventDraftsApi;
     const assetRoot = !isApi ? ADMIN_ASSET_ROOTS.find((root) => pathname === root || pathname.startsWith(`${root}/`)) : null;
     const isAsset = Boolean(assetRoot);
     if (!isApi && !isAsset) return null;
@@ -115,6 +116,12 @@ export async function handleAdminCenterRequest(request, env) {
                 return jsonResponse({ success: false, message: '許可されていない操作です。' }, 405, { Allow: 'GET' });
             }
             return jsonResponse(await accessAdminViews(env, admin, url));
+        }
+        if (isAdventDraftsApi) {
+            if (request.method !== 'GET') {
+                return jsonResponse({ success: false, message: '許可されていない操作です。' }, 405, { Allow: 'GET' });
+            }
+            return jsonResponse(await adventDrafts(env, admin, url));
         }
         if (isPatliteStateApi) {
             if (request.method !== 'GET') {

@@ -29,7 +29,35 @@
         $('scope-select').addEventListener('change', () => load());
         $('days-select').addEventListener('change', () => load());
         $('item-select').addEventListener('change', () => renderDaily());
+        loadDrafts();
         return load();
+    }
+
+    // 公開前の記事の下書き（/site/access-admin/api/drafts）。開くと記事ページの preview=1 で表示する。
+    async function loadDrafts() {
+        const tbody = $('draft-rows');
+        try {
+            const response = await fetch('/site/access-admin/api/drafts', { credentials: 'same-origin', headers: { Accept: 'application/json' } });
+            const body = await response.json().catch(() => ({}));
+            if (!response.ok || body.success !== true) throw new Error(body.message || `取得に失敗しました（HTTP ${response.status}）。`);
+            const drafts = Array.isArray(body.drafts) ? body.drafts : [];
+            if (!drafts.length) { tbody.replaceChildren(emptyRow(3, '下書きはありません。')); return; }
+            tbody.replaceChildren(...drafts.map((draft) => {
+                const td = document.createElement('td');
+                const link = document.createElement('a');
+                link.href = String(draft.url || '');
+                link.target = '_blank';
+                link.rel = 'noopener';
+                link.textContent = draft.title || draft.id;
+                const id = document.createElement('div');
+                id.className = 'muted';
+                id.textContent = draft.id;
+                td.append(link, id);
+                return row(td, cell(draft.updatedAt || ''), cell(number(draft.size)));
+            }));
+        } catch (error) {
+            tbody.replaceChildren(emptyRow(3, error.message || '下書きを読み込めませんでした。'));
+        }
     }
 
     async function load() {
