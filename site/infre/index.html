@@ -81,7 +81,7 @@
                         地震の図や気象警報の地図などの画像は、AWS Lambda（東京・大阪）で描き、画像の保存先（Cloudflare R2）に置いてから、URLとしてDiscordへ配信します。AWSで描けない場合は、自宅サーバーが代わりに描きます。</p>
                         <h2>4. 配信時間（実測）</h2>
                         <p>BOTは情報の種類に応じて、配信遅延の目標値を設定しています。<strong>緊急地震速報、地震情報、津波情報は3秒以内</strong>、<strong>その他の情報は10秒以内</strong>での配信を目標とし、目標を達成するために<strong>必要に応じて配信処理を増やす</strong>体制を整えています。</p>
-                        <p>以下は、2026年12月1日〜12月8日の7日間に実際に配信した記録から集計した値です（中央値＝半分の配信がこの時間以内、95%＝95%の配信がこの時間以内）。</p>
+                        <p>以下は、2026年12月1日〜12月8日の7日間に実際に配信した記録から集計した値です（中央値＝半分の配信がこの時間以内、95%＝95%の配信がこの時間以内）。Discord側の応答が遅れて時間切れになった配信先（タイムアウトしたURL）は除いています。</p>
                         <h3>テキストの配信（区間ごと）</h3>
                         <div class="table-scroll" role="region" aria-label="表（横にスクロールできます）" tabindex="0">
                         <table class="data-table">
@@ -89,15 +89,16 @@
                                 <tr><th>区間</th><th>中央値</th><th>95%</th></tr>
                             </thead>
                             <tbody>
+                                <tr><td>配信元 → 自宅</td><td>0.02秒前後</td><td>0.07秒以内</td></tr>
                                 <tr><td>自宅での処理</td><td>0.03 ～ 0.07秒</td><td>0.8秒以内</td></tr>
                                 <tr><td>自宅 → AWS</td><td>0.03 ～ 0.04秒</td><td>0.1秒以内</td></tr>
                                 <tr><td>Discordへ（最初）</td><td>0.4 ～ 0.5秒</td><td>0.6秒以内</td></tr>
-                                <tr><td>Discordへ（全部）</td><td>2.8 ～ 3.8秒</td><td>6.1秒以内</td></tr>
-                                <tr class="total-row"><td><strong>合計</strong></td><td><strong>約 3.2 ～ 4.0秒</strong><br><small>平均 3.0～4.4秒</small></td><td><strong>6.6秒以内</strong></td></tr>
+                                <tr><td>Discordへ（全部）</td><td>1.1 ～ 1.7秒</td><td>2.3秒以内</td></tr>
+                                <tr class="total-row"><td><strong>合計</strong></td><td><strong>約 1.2 ～ 1.9秒</strong><br><small>平均 1.2～2.0秒</small></td><td><strong>2.6秒以内</strong></td></tr>
                             </tbody>
                         </table>
                         </div>
-                        <p class="note">※Discordへ＝AWSからDiscordへ送る時間（最初＝最初の配信先に届くまで、全部＝すべての配信先に送り終わるまで）、合計＝自宅で受信してからすべて送り終わるまで。</p>
+                        <p class="note">※Discordへ＝AWSからDiscordへ送る時間（最初＝最初の配信先に届くまで、全部＝すべての配信先に送り終わるまで）、合計＝配信元が送ってからすべて送り終わるまで（お知らせなど配信元がない情報は自宅から）。</p>
                         <h3>テキストの配信（情報の種類ごと）</h3>
                         <div class="table-scroll" role="region" aria-label="表（横にスクロールできます）" tabindex="0">
                         <table class="data-table">
@@ -105,15 +106,15 @@
                                 <tr><th>情報の種類</th><th>最初の配信先</th><th>すべて</th><th>すべて（95%）</th></tr>
                             </thead>
                             <tbody>
-                                <tr><td>緊急地震速報</td><td>0.5秒</td><td>3.5秒</td><td>6.1秒</td></tr>
-                                <tr><td>地震情報</td><td>0.5秒</td><td>3.8秒</td><td>5.3秒</td></tr>
-                                <tr><td>気象情報</td><td>0.5秒</td><td>3.1秒</td><td>4.2秒</td></tr>
-                                <tr><td>火山情報</td><td>0.5秒</td><td>3.7秒</td><td>5.0秒</td></tr>
-                                <tr><td>その他の情報（お知らせなど）</td><td>0.4秒</td><td>2.8秒</td><td>4.0秒</td></tr>
+                                <tr><td>緊急地震速報</td><td>0.5秒</td><td>1.6秒</td><td>2.3秒</td></tr>
+                                <tr><td>地震情報</td><td>0.5秒</td><td>1.7秒</td><td>2.2秒</td></tr>
+                                <tr><td>気象情報</td><td>0.5秒</td><td>1.4秒</td><td>2.1秒</td></tr>
+                                <tr><td>火山情報</td><td>0.5秒</td><td>1.5秒</td><td>2.3秒</td></tr>
+                                <tr><td>その他の情報（お知らせなど）</td><td>0.4秒</td><td>1.1秒</td><td>1.6秒</td></tr>
                             </tbody>
                         </table>
                         </div>
-                        <p class="note">※種類ごとの表は、AWSが受け付けてからの時間です（中央値。右端だけ95%）。配信元から自宅サーバーまでの時間と、利用者の端末に表示されるまでの時間は含みません。ほとんどの配信先には1秒以内に届き、時間の大半は一部の配信先でDiscordの応答を待つ時間です。</p>
+                        <p class="note">※種類ごとの表は、AWSが受け付けてからの時間です（中央値。右端だけ95%）。配信元から自宅サーバーまでの時間と、利用者の端末に表示されるまでの時間は含みません。ほとんどの配信先には1秒以内に届きます。</p>
                     </div>
                     </div>
             </section>
