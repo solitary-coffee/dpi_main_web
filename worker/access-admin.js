@@ -60,6 +60,11 @@ export async function accessAdminViews(env, admin, url) {
             FROM access_log_events WHERE ${views} GROUP BY day, path ORDER BY day DESC, views DESC LIMIT 1000`, since);
     const referrers = await all(database, `SELECT COALESCE(referer, '') AS referer, COUNT(*) AS count
             FROM access_log_events WHERE ${scope.pageWhere} AND ${base} GROUP BY referer ORDER BY count DESC LIMIT 500`, since);
+    // グラフ用：閲覧 1 回ずつの時刻と、同じ人が直前に開いた記事ページの参照元（流入元の目安）。IP は返さない
+    const viewRows = await all(database, `SELECT occurred_at, path, ip FROM access_log_events WHERE ${views}
+            ORDER BY occurred_at LIMIT ${MAX_HITS}`, since);
+    const pageRows = await all(database, `SELECT occurred_at, ip, COALESCE(referer, '') AS referer FROM access_log_events
+            WHERE ${scope.pageWhere} AND ${base} ORDER BY occurred_at LIMIT ${MAX_HITS}`, since);
 
     const toItem = (row) => {
         const id = scope.itemId(String(row.path || ''));
@@ -76,7 +81,52 @@ export async function accessAdminViews(env, admin, url) {
         items: items.map((row) => ({ ...toItem(row), views: num(row.views), visitors: num(row.visitors), first: row.first || '', last: row.last || '' })),
         daily: daily.map((row) => ({ day: row.day || '', id: toItem(row).id, views: num(row.views), visitors: num(row.visitors) })),
         referrers: groupReferrers(referrers),
+        hits: matchSources(viewRows, pageRows).map((hit) => ({ t: hit.t, id: scope.itemId(hit.path), source: hit.source })),
+        hitsTruncated: viewRows.length >= MAX_HITS,
     };
+}
+
+const MAX_HITS = 20000;
+// 記事ページを開いてから本文を読み込むまでの間（これより離れていれば別の閲覧とみなす）
+const PAGE_TO_VIEW_MS = 120_000;
+
+// 参照元を「防災アドカレ・X・検索・サイト内・直接・不明・その他（サイト名）」に分ける
+export function classifyReferrer(referer) {
+    let host = '';
+    try { host = referer ? new URL(referer).hostname.toLowerCase() : ''; } catch { host = ''; }
+    if (!host) return '直接・不明';
+    const is = (domain) => host === domain || host.endsWith(`.${domain}`);
+    if (is('dpi-bot.com')) return 'サイト内';
+    if (is('adventar.org')) return '防災アドカレ（Adventar）';
+    if (is('t.co') || is('x.com') || is('twitter.com')) return 'X';
+    if (/(^|\.)google\.[a-z.]+$/u.test(host) || is('bing.com') || is('search.yahoo.co.jp') || is('search.yahoo.com')
+        || is('duckduckgo.com') || is('yandex.ru') || is('ecosia.org')) return '検索';
+    return host;
+}
+
+// 本文の取得（閲覧）ごとに、同じ IP が直前（2 分以内）に開いた記事ページの参照元を流入元とする。
+// 見つからなければ「直接・不明」。記事ページの参照元がサイト内（別の記事から移動など）なら「サイト内」。
+function matchSources(viewRows, pageRows) {
+    const pagesByIp = new Map();
+    for (const row of pageRows) {
+        const time = Date.parse(row.occurred_at);
+        if (!Number.isFinite(time) || !row.ip) continue;
+        const list = pagesByIp.get(row.ip) || [];
+        list.push({ time, source: classifyReferrer(row.referer) });
+        pagesByIp.set(row.ip, list);
+    }
+    return viewRows.flatMap((row) => {
+        const time = Date.parse(row.occurred_at);
+        if (!Number.isFinite(time)) return [];
+        let source = '直接・不明';
+        const pages = pagesByIp.get(row.ip) || [];
+        for (let i = pages.length - 1; i >= 0; i -= 1) {   // 時刻順なので後ろから探す
+            if (pages[i].time > time + 5_000) continue;
+            if (time - pages[i].time <= PAGE_TO_VIEW_MS) source = pages[i].source;
+            break;
+        }
+        return [{ t: new Date(time).toISOString(), path: String(row.path || ''), source }];
+    });
 }
 
 async function all(database, sql, since) {
@@ -95,7 +145,7 @@ function groupReferrers(rows) {
     for (const row of rows) {
         let host = '';
         try { host = row.referer ? new URL(row.referer).hostname : ''; } catch { host = ''; }
-        const label = !host ? '直接・不明' : (host === 'dpi-bot.com' || host.endsWith('.dpi-bot.com')) ? 'サイト内' : host;
+        const label = host ? classifyReferrer(row.referer) : '直接・不明';
         counts.set(label, (counts.get(label) || 0) + num(row.count));
     }
     return [...counts].map(([source, count]) => ({ source, count })).sort((a, b) => b.count - a.count).slice(0, 20);
@@ -111,7 +161,7 @@ function retentionDays(env) {
     return Number.isInteger(value) && value > 0 ? value : 30;
 }
 
-export const __test = Object.freeze({ groupReferrers, NOT_BOT });
+export const __test = Object.freeze({ groupReferrers, NOT_BOT, matchSources, classifyReferrer });
 
 // --- 公開前の記事の下書き（/site/access-admin/api/drafts） ---------------------------------
 // 本文は D1 の advent_drafts（scripts/advent-draft.mjs で書く）。Git には入れない（公開リポジトリのため）。

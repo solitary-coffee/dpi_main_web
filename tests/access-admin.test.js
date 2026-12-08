@@ -85,12 +85,13 @@ test('閲覧数APIはAccess認証済みの管理者だけに返し、読み取�
             views: 9, visitors: 6, first: '2026-12-09 00:01', last: '2026-12-09 21:00',
         });
         assert.deepEqual(body.daily, [{ day: '2026-12-09', id: '20261202_sub', views: 5, visitors: 4 }]);
-        assert.deepEqual(body.referrers, [{ source: 'adventar.org', count: 4 }, { source: '直接・不明', count: 2 }, { source: 'サイト内', count: 1 }]);
+        assert.deepEqual(body.referrers, [{ source: '防災アドカレ（Adventar）', count: 4 }, { source: '直接・不明', count: 2 }, { source: 'サイト内', count: 1 }]);
         assert.deepEqual(body.scopes, [{ id: 'advent', label: 'アドベントカレンダー' }]);
 
-        assert.equal(db.queries.length, 3);
+        assert.equal(db.queries.length, 5);   // 集計 3 つ＋グラフ用の閲覧と記事ページ 2 つ
         for (const query of db.queries) {
             assert.match(query.sql, /^SELECT /u);
+            assert.ok(query.sql.includes("host IN ('dpi-bot.com', 'www.dpi-bot.com')"));   // 索引で絞れる形（全件を読まない）
             assert.doesNotMatch(query.sql, /INSERT|UPDATE|DELETE|DROP/iu);
             assert.match(query.sql, /NOT LIKE '%bot%'/u);
             assert.equal(query.params.length, 1);
@@ -117,7 +118,7 @@ test('参照元はサイト名ごとにまとめ、壊れた URL は直接・不
     assert.deepEqual(__test.groupReferrers([
         { referer: 'https://x.com/a', count: 2 }, { referer: 'https://t.co/b', count: 1 }, { referer: 'not a url', count: 1 },
         { referer: 'https://www.dpi-bot.com/advent/', count: 1 },
-    ]), [{ source: 'x.com', count: 2 }, { source: 't.co', count: 1 }, { source: '直接・不明', count: 1 }, { source: 'サイト内', count: 1 }]);
+    ]), [{ source: 'X', count: 3 }, { source: '直接・不明', count: 1 }, { source: 'サイト内', count: 1 }]);
 });
 
 test('閲覧数の画面は文字を textContent で入れ、管理メニューと管理センターから開ける', async () => {
@@ -128,4 +129,22 @@ test('閲覧数の画面は文字を textContent で入れ、管理メニュー�
     assert.match(html, /noindex,nofollow/u);
     const center = await readFile(new URL('../site/admin-center/script.js', import.meta.url), 'utf8');
     assert.match(center, /href: '\/site\/access-admin\/'/u);
+});
+
+test('流入元は防災アドカレ・X・検索などに分け、閲覧の直前に開いた記事ページの参照元を使う', () => {
+    const { classifyReferrer, matchSources } = __test;
+    assert.equal(classifyReferrer('https://adventar.org/calendars/12918'), '防災アドカレ（Adventar）');
+    assert.equal(classifyReferrer('https://t.co/abc'), 'X');
+    assert.equal(classifyReferrer('https://mobile.twitter.com/'), 'X');
+    assert.equal(classifyReferrer('https://www.google.co.jp/'), '検索');
+    assert.equal(classifyReferrer('https://dpi-bot.com/advent/'), 'サイト内');
+    assert.equal(classifyReferrer(''), '直接・不明');
+    assert.equal(classifyReferrer('https://qiita.com/x'), 'qiita.com');
+    const hits = matchSources([
+        { occurred_at: '2026-12-09T00:00:30Z', path: '/advent/20261202_sub.md', ip: 'a' },   // 1 秒前に X から記事ページ
+        { occurred_at: '2026-12-09T00:10:00Z', path: '/advent/20261202_sub.md', ip: 'a' },   // 10 分後：つながらない
+        { occurred_at: '2026-12-09T00:00:31Z', path: '/advent/20261201_main.md', ip: 'b' },  // 別の人
+    ], [{ occurred_at: '2026-12-09T00:00:29Z', ip: 'a', referer: 'https://t.co/x' }]);
+    assert.deepEqual(hits.map((hit) => hit.source), ['X', '直接・不明', '直接・不明']);
+    assert.ok(hits.every((hit) => !('ip' in hit)));   // IP は返さない
 });

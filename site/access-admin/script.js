@@ -29,6 +29,9 @@
         $('scope-select').addEventListener('change', () => load());
         $('days-select').addEventListener('change', () => load());
         $('item-select').addEventListener('change', () => renderDaily());
+        for (const control of ['chart-unit', 'chart-item', 'chart-split']) $(control).addEventListener('change', () => renderChart());
+        let resizeTimer = 0;
+        window.addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(renderChart, 200); });
         loadDrafts();
         return load();
     }
@@ -115,6 +118,11 @@
         itemSelect.replaceChildren(new Option('すべて', ''), ...items.map((item) => new Option(item.title || item.id, item.id)));
         itemSelect.value = items.some((item) => item.id === current) ? current : '';
         renderDaily();
+        const chartItem = $('chart-item');
+        const chartCurrent = chartItem.value;
+        chartItem.replaceChildren(new Option('すべて', ''), ...items.map((item) => new Option(item.title || item.id, item.id)));
+        chartItem.value = items.some((item) => item.id === chartCurrent) ? chartCurrent : '';
+        renderChart();
 
         const referrers = data.referrers || [];
         $('ref-rows').replaceChildren(...(referrers.length
@@ -144,6 +152,95 @@
             bar.append(fill);
             return row(cell(date), cell(number(day.views)), cell(number(day.visitors)), bar);
         }) : [emptyRow(4, 'この期間の閲覧はありません。')]));
+    }
+
+    // --- 閲覧の推移（折れ線グラフ）と流入元 ------------------------------------------
+    const SVG_NS = 'http://www.w3.org/2000/svg';
+    const COLORS = ['#5aa9ff', '#ffb020', '#4caf50', '#e57373', '#ba68c8', '#4dd0e1', '#a1887f', '#90a4ae'];
+    const JST = 9 * 3_600_000;
+    const svgEl = (name, attrs = {}, text = '') => {
+        const el = document.createElementNS(SVG_NS, name);
+        for (const [key, value] of Object.entries(attrs)) el.setAttribute(key, String(value));
+        if (text) el.textContent = text;
+        return el;
+    };
+    const bucketOf = (time, unit) => Math.floor((time + JST) / unit) * unit - JST;
+    const label = (time, unit) => {
+        const d = new Date(time + JST);
+        const md = `${d.getUTCMonth() + 1}/${d.getUTCDate()}`;
+        return unit >= 86_400_000 ? md : `${md} ${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')}`;
+    };
+
+    function renderChart() {
+        if (!data) return;
+        const unit = Number($('chart-unit').value) || 3_600_000;
+        const id = $('chart-item').value;
+        const split = $('chart-split').value;
+        const hits = (data.hits || []).filter((hit) => !id || hit.id === id);
+
+        // 流入元の表
+        const sources = new Map();
+        for (const hit of hits) sources.set(hit.source, (sources.get(hit.source) || 0) + 1);
+        const sourceList = [...sources].sort((a, b) => b[1] - a[1]);
+        $('source-rows').replaceChildren(...(sourceList.length
+            ? sourceList.map(([name, count]) => row(cell(name), cell(number(count)), cell(`${Math.round((count / hits.length) * 1000) / 10}%`)))
+            : [emptyRow(3, 'この期間の閲覧はありません。')]));
+
+        // 時間の区切り（期間の最初から今まで、閲覧 0 の区切りも 0 として並べる）
+        const end = bucketOf(Date.parse(data.fetchedAt) || Date.now(), unit);
+        const start = bucketOf((Date.parse(data.fetchedAt) || Date.now()) - data.days * 86_400_000, unit);
+        const slots = Math.max(1, Math.round((end - start) / unit) + 1);
+        const names = split === 'source' ? sourceList.slice(0, COLORS.length).map(([name]) => name) : ['合計'];
+        const series = new Map(names.map((name) => [name, new Array(slots).fill(0)]));
+        for (const hit of hits) {
+            const slot = Math.round((bucketOf(Date.parse(hit.t), unit) - start) / unit);
+            if (slot < 0 || slot >= slots) continue;
+            const key = split === 'source' ? hit.source : '合計';
+            const values = series.get(key);
+            if (values) values[slot] += 1;
+        }
+        const max = Math.max(1, ...[...series.values()].flat());
+        $('chart-note').textContent = `${number(hits.length)} 閲覧・最大 ${number(max)}／${$('chart-unit').selectedOptions[0].textContent}`
+            + (data.hitsTruncated ? '（件数が多いため一部だけ）' : '');
+
+        const W = Math.max(320, Math.round($('chart').clientWidth || 900)), H = W < 600 ? 220 : 280, L = 44, R = 12, T = 12, B = 36;
+        const x = (i) => L + (slots === 1 ? 0 : (i / (slots - 1)) * (W - L - R));
+        const y = (v) => T + (1 - v / max) * (H - T - B);
+        const svg = svgEl('svg', { viewBox: `0 0 ${W} ${H}`, width: W, height: H, class: 'access-chart-svg' });
+        const step = Math.max(1, Math.ceil(max / 4));
+        for (let v = 0; v <= max; v += step) {
+            svg.append(svgEl('line', { x1: L, x2: W - R, y1: y(v), y2: y(v), class: 'grid' }));
+            svg.append(svgEl('text', { x: L - 6, y: y(v) + 4, 'text-anchor': 'end', class: 'axis' }, number(v)));
+        }
+        const ticks = Math.min(6, slots);
+        for (let k = 0; k < ticks; k += 1) {
+            const i = ticks === 1 ? 0 : Math.round((k / (ticks - 1)) * (slots - 1));
+            svg.append(svgEl('text', { x: x(i), y: H - 12, 'text-anchor': k === 0 ? 'start' : k === ticks - 1 ? 'end' : 'middle', class: 'axis' },
+                label(start + i * unit, unit)));
+        }
+        names.forEach((name, n) => {
+            const values = series.get(name);
+            const color = COLORS[n % COLORS.length];
+            svg.append(svgEl('polyline', { points: values.map((v, i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' '),
+                fill: 'none', stroke: color, 'stroke-width': 2, 'stroke-linejoin': 'round' }));
+            if (slots <= 200) {
+                values.forEach((v, i) => {
+                    if (!v) return;
+                    const dot = svgEl('circle', { cx: x(i), cy: y(v), r: 3, fill: color });
+                    dot.append(svgEl('title', {}, `${label(start + i * unit, unit)}　${name}：${v}`));
+                    svg.append(dot);
+                });
+            }
+        });
+        $('chart').replaceChildren(svg);
+        $('chart-legend').replaceChildren(...names.map((name, n) => {
+            const item = document.createElement('span');
+            item.className = 'access-legend-item';
+            const swatch = document.createElement('span');
+            swatch.className = `access-swatch access-swatch-${n % COLORS.length}`;
+            item.append(swatch, document.createTextNode(name));
+            return item;
+        }));
     }
 
     function setStatus(message, type) {
