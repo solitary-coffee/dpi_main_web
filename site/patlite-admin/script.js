@@ -44,7 +44,7 @@ const esc = (value) => String(value ?? '').replace(/[&<>"']/gu, (ch) => ({ '&': 
 
 const engine = new PatliteEngine(nowSeconds());
 const serial = { port: null, reader: null, writer: null, buffer: '', pending: null, chain: Promise.resolve(), readyWaiter: null, connected: false, opening: false, manualClose: false, failures: 0 };
-const state = { settings: null, savingSettings: false, illuminationDone: '', lastStatus: null, lastEventCounter: null, manualUntil: 0, ticks: 0, fetchMessage: '未取得', lastFetchOk: null, busy: false, config: null, wakeLock: null, reportedFullStop: null, reportedAt: 0 };
+const state = { settings: null, savingSettings: false, illuminationDone: '', lastStatus: null, lastEventCounter: null, manualUntil: 0, illumUntil: 0, ticks: 0, fetchMessage: '未取得', lastFetchOk: null, busy: false, config: null, wakeLock: null, reportedFullStop: null, reportedAt: 0 };
 
 // ---------------- シリアル ----------------
 function handleLine(line) {
@@ -212,6 +212,11 @@ async function tick() {
             state.lastEventCounter = status.eventCounter;
         }
         state.lastStatus = status;
+        // イルミネーションの最中でも、防災情報・障害の表示が出たらすぐやめて、そちらを出す（SET で Arduino のイルミネーションは止まる）
+        if (state.illumUntil > now && state.manualUntil > now && Object.values(engine.pattern(now).lamps).some((mode) => mode !== 'off')) {
+            state.manualUntil = 0;
+            state.illumUntil = 0;
+        }
         if (!status.fullStop && state.manualUntil <= now && await maybeDailyIllumination(now)) {
             // 毎日の試験点灯を始めた（この間は自動表示を止める）
         } else if (!status.fullStop && state.manualUntil <= now) {
@@ -453,6 +458,7 @@ async function runIllumination(seconds) {
         const reply = await command(`ILLUM ${seconds}`);
         if (!reply.startsWith('OK')) throw new Error(reply === 'ERR UNKNOWN_COMMAND' ? 'Arduino のプログラムが古い版です（Ver.2.2 以降が必要）' : reply);
         state.manualUntil = nowSeconds() + seconds + 1;
+        state.illumUntil = state.manualUntil;
         return true;
     } catch (error) {
         setConnection(`イルミネーション試験を始められませんでした: ${error.message}`, 'bad');
@@ -482,6 +488,7 @@ async function maybeDailyIllumination(now) {
 // ---------------- 操作 ----------------
 async function manual(lampsMap, seconds) {
     state.manualUntil = nowSeconds() + seconds;
+    state.illumUntil = 0;   // 手で操作したらイルミネーションの割り込み判定はしない
     try {
         await command(setCommand(lampsMap));
     } catch (error) {
