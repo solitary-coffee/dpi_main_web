@@ -376,6 +376,71 @@ async function renderMarkdown(markdownText, contentDiv) {
     await renderMermaid(contentDiv);
 }
 
+// 記事中の画像をタップ・クリックで大きく表示する（2026-12-08）。
+// 画面いっぱいに表示し、もう一度タップすると元の大きさ（はみ出す分はスクロール）。×・背景・Esc で閉じる。
+function setupImageLightbox(container) {
+    const images = [...container.querySelectorAll('img')].filter((img) => !img.closest('a'));
+    if (!images.length) return;
+    let modal = document.getElementById('advent-lightbox');
+    if (!modal) {
+        modal = document.createElement('div');
+        modal.id = 'advent-lightbox';
+        modal.className = 'advent-lightbox';
+        modal.hidden = true;
+        modal.setAttribute('role', 'dialog');
+        modal.setAttribute('aria-modal', 'true');
+        modal.setAttribute('aria-label', '画像の拡大表示');
+        const close = document.createElement('button');
+        close.type = 'button';
+        close.className = 'advent-lightbox-close';
+        close.setAttribute('aria-label', '閉じる');
+        close.textContent = '×';
+        const scroll = document.createElement('div');
+        scroll.className = 'advent-lightbox-scroll';
+        const big = document.createElement('img');
+        big.alt = '';
+        scroll.appendChild(big);
+        const caption = document.createElement('p');
+        caption.className = 'advent-lightbox-caption';
+        modal.append(close, scroll, caption);
+        document.body.appendChild(modal);
+
+        let opener = null;
+        const hide = () => {
+            modal.hidden = true;
+            modal.classList.remove('zoomed');
+            document.body.classList.remove('advent-lightbox-open');
+            big.removeAttribute('src');
+            opener?.focus();
+        };
+        close.addEventListener('click', hide);
+        scroll.addEventListener('click', (event) => { if (event.target === scroll) hide(); });
+        modal.addEventListener('click', (event) => { if (event.target === modal) hide(); });
+        big.addEventListener('click', () => modal.classList.toggle('zoomed'));
+        document.addEventListener('keydown', (event) => { if (event.key === 'Escape' && !modal.hidden) hide(); });
+        modal.show = (img) => {
+            opener = img;
+            big.src = img.currentSrc || img.src;
+            big.alt = img.alt || '';
+            caption.textContent = img.alt || '';
+            modal.classList.remove('zoomed');
+            modal.hidden = false;
+            document.body.classList.add('advent-lightbox-open');
+            close.focus();
+        };
+    }
+    for (const img of images) {
+        img.classList.add('advent-zoomable');
+        img.tabIndex = 0;
+        img.setAttribute('role', 'button');
+        img.title = 'タップ・クリックで拡大';
+        img.addEventListener('click', () => modal.show(img));
+        img.addEventListener('keydown', (event) => {
+            if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); modal.show(img); }
+        });
+    }
+}
+
 document.addEventListener('DOMContentLoaded', async () => {
     const params = new URLSearchParams(window.location.search);
     const fileId = params.get('id');
@@ -426,6 +491,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         const h1 = contentDiv.querySelector('h1');
         document.title = `${h1?.childNodes[0]?.textContent?.trim() || fileId} | DPI-Bot`;
         buildTableOfContents(contentDiv, tocList, tocSidebar);
+        setupImageLightbox(contentDiv);
 
         if (window.location.hash) {
             document.getElementById(decodeURIComponent(window.location.hash.slice(1)))?.scrollIntoView();
