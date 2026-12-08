@@ -412,3 +412,5 @@ h3 {
     color: #f1f1f1; font-size: 40px; font-weight: bold;
     cursor: pointer;
 }
+/* 配信時間の表：数字の列は折り返さない（2026-12-08） */
+.infra-description .data-table td:not(:first-child) { white-space: nowrap; }
