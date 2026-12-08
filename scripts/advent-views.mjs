@@ -20,7 +20,9 @@ for (const ip of excludeIps) if (!/^[0-9a-fA-F:.]{2,45}$/.test(ip)) { console.er
 
 const base = [
   "method = 'GET'", 'status IN (200, 304)',
-  id ? `path = '/advent/${id}.md'` : "path LIKE '/advent/%.md'",
+  // 表は 100 万件を超えるので、索引（host, path）で絞れる形にする（LIKE だけだと全件を読む）
+  "host IN ('dpi-bot.com', 'www.dpi-bot.com')",
+  id ? `path = '/advent/${id}.md'` : "path >= '/advent/' AND path < '/advent0' AND path LIKE '%.md'",
   ...BOT.map(word => `LOWER(COALESCE(user_agent, '')) NOT LIKE '%${word}%'`),
   ...(excludeIps.length ? [`ip NOT IN (${excludeIps.map(ip => `'${ip}'`).join(', ')})`] : []),
 ].join(' AND ');

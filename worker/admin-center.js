@@ -1,6 +1,7 @@
 import { AccessAuthError, authenticateNewsletterAdmin } from './access.js';
 import { DELIVERY_CATALOG } from './delivery-catalog.js';
 import { CdnAdminError, cdnAdminStats } from './cdn-admin.js';
+import { AccessAdminError, accessAdminViews } from './access-admin.js';
 import { PatliteAdminError, patliteAdminLampKey, patliteAdminCommand, patliteAdminCommandDone, patliteAdminDevice, patliteAdminHistory, patliteAdminSaveSettings, patliteAdminState } from './patlite-admin.js';
 
 const JSON_HEADERS = Object.freeze({
@@ -21,6 +22,7 @@ const ADMIN_ASSET_ROOTS = Object.freeze([
     '/site/delivery-admin',
     '/site/delivery-flow-admin',
     '/site/cdn-admin',
+    '/site/access-admin',
     '/site/patlite-admin',
     '/site/control-deck',
 ]);
@@ -45,6 +47,7 @@ export async function handleAdminCenterRequest(request, env) {
     const isTestDeliveryApi = pathname === '/site/system-admin/api/test-delivery';
     const isAuditApi = pathname === '/site/system-admin/audit/api/logs';
     const isCdnStatsApi = pathname === '/site/cdn-admin/api/stats';
+    const isAccessViewsApi = pathname === '/site/access-admin/api/views';
     const isPatliteStateApi = pathname === '/site/patlite-admin/api/state';
     const isPatliteSettingsApi = pathname === '/site/patlite-admin/api/settings';
     const isPatliteHistoryApi = pathname === '/site/patlite-admin/api/history';
@@ -52,7 +55,7 @@ export async function handleAdminCenterRequest(request, env) {
     const isPatliteCommandDoneApi = pathname === '/site/patlite-admin/api/command/done';
     const isPatliteDeviceApi = pathname === '/site/patlite-admin/api/device';
     const isPatliteLampKeyApi = pathname === '/site/patlite-admin/api/lamp-key';
-    const isApi = isPatliteStateApi || isPatliteSettingsApi || isPatliteHistoryApi || isPatliteCommandApi || isPatliteCommandDoneApi || isPatliteDeviceApi || isPatliteLampKeyApi || isSummaryApi || isActionApi || isDeliveryStatsApi || isDmdataHistoryApi || isDeliveryFlowApi || isTestDeliveryApi || isAuditApi || isCdnStatsApi;
+    const isApi = isPatliteStateApi || isPatliteSettingsApi || isPatliteHistoryApi || isPatliteCommandApi || isPatliteCommandDoneApi || isPatliteDeviceApi || isPatliteLampKeyApi || isSummaryApi || isActionApi || isDeliveryStatsApi || isDmdataHistoryApi || isDeliveryFlowApi || isTestDeliveryApi || isAuditApi || isCdnStatsApi || isAccessViewsApi;
     const assetRoot = !isApi ? ADMIN_ASSET_ROOTS.find((root) => pathname === root || pathname.startsWith(`${root}/`)) : null;
     const isAsset = Boolean(assetRoot);
     if (!isApi && !isAsset) return null;
@@ -106,6 +109,12 @@ export async function handleAdminCenterRequest(request, env) {
                 return jsonResponse({ success: false, message: '許可されていない操作です。' }, 405, { Allow: 'GET' });
             }
             return jsonResponse(await cdnAdminStats(env, admin));
+        }
+        if (isAccessViewsApi) {
+            if (request.method !== 'GET') {
+                return jsonResponse({ success: false, message: '許可されていない操作です。' }, 405, { Allow: 'GET' });
+            }
+            return jsonResponse(await accessAdminViews(env, admin, url));
         }
         if (isPatliteStateApi) {
             if (request.method !== 'GET') {
@@ -164,7 +173,7 @@ export async function handleAdminCenterRequest(request, env) {
         return new Response(asset.body, { status: asset.status, statusText: asset.statusText, headers });
     } catch (error) {
         const status = Number(error?.status) || 500;
-        const known = error instanceof AccessAuthError || error instanceof AdminCenterError || error instanceof CdnAdminError || error instanceof PatliteAdminError;
+        const known = error instanceof AccessAuthError || error instanceof AdminCenterError || error instanceof CdnAdminError || error instanceof AccessAdminError || error instanceof PatliteAdminError;
         const message = known ? error.publicMessage : '統合管理情報を取得できませんでした。';
         if (!known) {
             console.error('Admin center request failed', { errorName: error?.name || 'Error' });

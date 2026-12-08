@@ -28,6 +28,7 @@ const excluded = new Set([
     'site/supporter/free/index.html',
     'site/dashboard/index.html',
     'site/cdn-admin/index.html',
+    'site/access-admin/index.html',
     'site/patlite-admin/index.html',
 ]);
 const expectedMenu = [

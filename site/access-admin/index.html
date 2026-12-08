@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex,nofollow">
+    <title>閲覧数 - DPI-Bot</title>
+    <link rel="icon" href="../../img/dpi.png" type="image/png">
+    <link rel="stylesheet" href="../admin-shell.css">
+    <link rel="stylesheet" href="../admin-center/style.css">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="admin-shell">
+    <button id="menu-toggle-btn" type="button" aria-label="メニューを開く"><span></span><span></span><span></span></button>
+    <div class="overlay"></div>
+    <div class="page-container">
+        <nav class="sidebar" aria-label="管理メニュー">
+            <div class="sidebar-header"><h2>管理メニュー</h2></div>
+            <ul>
+                <li><a href="/">公式サイト</a></li>
+                <li><a href="/site/admin-center/">統合管理センター</a></li>
+                <li><a href="/site/system-admin/">システム運用</a></li>
+                <li><a href="/site/ec2-admin/">EC2管理</a></li>
+                <li><a href="/site/xml-admin/">XML配信</a></li>
+                <li><a href="/site/status-admin/">ステータス管理</a></li>
+                <li><a href="/site/delivery-admin/">配信統計</a></li>
+                <li><a href="/site/delivery-flow-admin/">配信系統</a></li>
+                <li><a href="/site/system-admin/audit/">監査ログ</a></li>
+                <li><a href="/site/channel-admin/">配信先検索</a></li>
+                <li><a href="/site/reuse-admin/">二次利用申請管理</a></li>
+                <li><a href="/site/supporter-admin/">有料プラン管理</a></li>
+                <li><a href="/site/cdn-admin/">画像CDN</a></li>
+                <li><a href="/site/access-admin/" class="active" aria-current="page">閲覧数</a></li>
+                <li><a href="/site/patlite-admin/">積層灯</a></li>
+                <li><a href="/site/control-deck/">操作盤</a></li>
+                <li><a href="/site/mail-admin/">メール配信管理</a></li>
+                <li><a href="/site/discord-admin/">Discordお知らせ管理</a></li>
+                <li><a href="/site/ip-admin/">IP遮断管理</a></li>
+                <li><a href="/cdn-cgi/access/logout">ログアウト</a></li>
+            </ul>
+        </nav>
+        <main class="main-content">
+            <header class="topbar">
+                <div><p class="eyebrow">PAGE VIEWS</p><h1>閲覧数</h1><p class="muted">サイトのアクセス記録から数えた閲覧数です。検索エンジンやSNSのプレビューなどの自動の取得は除いています。人数はIPアドレスの種類の数（目安）です。</p></div>
+                <div class="admin-bar"><span id="admin-email"></span><button id="refresh-btn" type="button">最新情報に更新</button></div>
+            </header>
+            <div id="global-status" class="status" role="alert" aria-live="assertive"></div>
+
+            <section aria-labelledby="filter-title">
+                <div class="section-heading"><div><p class="eyebrow">FILTER</p><h2 id="filter-title">範囲</h2></div><p id="updated-at" class="access-updated"></p></div>
+                <div class="access-filters">
+                    <label>対象 <select id="scope-select"></select></label>
+                    <label>期間 <select id="days-select"><option value="1">1日</option><option value="7">7日</option><option value="30" selected>30日</option></select></label>
+                </div>
+                <p id="retention-note" class="muted"></p>
+            </section>
+
+            <section aria-labelledby="items-title">
+                <div class="section-heading"><div><p class="eyebrow">ARTICLES</p><h2 id="items-title">ページごとの閲覧数</h2></div><p id="total-note"></p></div>
+                <div class="table-wrap"><table><thead><tr><th>ページ</th><th>閲覧</th><th>人数（目安）</th><th>最初</th><th>最後</th></tr></thead><tbody id="item-rows"></tbody></table></div>
+            </section>
+
+            <section aria-labelledby="daily-title">
+                <div class="section-heading"><div><p class="eyebrow">DAILY</p><h2 id="daily-title">日別（日本時間）</h2></div><label>ページ <select id="item-select"></select></label></div>
+                <div class="table-wrap"><table><thead><tr><th>日付</th><th>閲覧</th><th>人数（目安）</th><th class="access-bar-cell"></th></tr></thead><tbody id="daily-rows"></tbody></table></div>
+            </section>
+
+            <section aria-labelledby="ref-title">
+                <div class="section-heading"><div><p class="eyebrow">REFERRERS</p><h2 id="ref-title">どこから来たか</h2></div><p class="muted">ページを開いたときの参照元（サイト名ごと）</p></div>
+                <div class="table-wrap"><table><thead><tr><th>参照元</th><th>回数</th></tr></thead><tbody id="ref-rows"></tbody></table></div>
+            </section>
+        </main>
+    </div>
+    <script src="../../script.js"></script>
+    <script src="script.js"></script>
+</body>
+</html>
