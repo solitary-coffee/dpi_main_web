@@ -52,6 +52,12 @@
                     当BOTは、安定性と迅速性を重視し、複数のサーバーとクラウドサービスを組み合わせた冗長性の高い構成で運用されています。
                 </p>
                 <div class="infra-container">
+                    <figure class="infra-diagram">
+                        <a href="img/aws_new2_dark.png" class="lightbox-trigger" aria-label="運用構成図を拡大して表示">
+                            <img src="img/aws_new2_dark.png" alt="BOTの運用構成図">
+                        </a>
+                        <figcaption>図をタップ・クリックすると大きく表示できます</figcaption>
+                    </figure>
                  <div class="infra-description">
                         <h2>1. データ受信</h2>
                         <p>気象庁防災情報XMLやDM-D.S.S様から提供される情報を、自宅サーバーで受信・解析し、Discord用のデータを作ります。このサーバーは配信全体の監視も担っています。</p>
@@ -105,7 +111,7 @@
                         </table>
                         <p class="note">※種類ごとの表は、AWSが受け付けてからの時間です（中央値。右端だけ95%）。配信元から自宅サーバーまでの時間と、利用者の端末に表示されるまでの時間は含みません。ほとんどの配信先には1秒以内に届き、時間の大半は一部の配信先でDiscordの応答を待つ時間です。</p>
                         <h3>画像の配信（有料プラン）</h3>
-                        <p>自宅サーバーで電文を受け取ってから、画像を送り終わるまでの時間です（中央値が5秒未満で、7日間に20件以上配信した種類だけ載せています）。</p>
+                        <p>自宅サーバーで電文を受け取ってから、AWS Lambdaで描いた画像を送り終わるまでの時間です（Lambdaで描いた配信だけを集計）。</p>
                         <table class="data-table">
                             <thead>
                                 <tr><th>画像の種類</th><th>最初の画像</th><th>すべて</th><th>件数</th></tr>
@@ -118,11 +124,6 @@
                                 <tr><td>気象警報・注意報の時系列の表</td><td>3.4秒</td><td>3.4秒</td><td>1,722件</td></tr>
                             </tbody>
                         </table>
-                    </div>
-                    <div class="infra-diagram">
-                        <a href="img/aws_new2_dark.png" class="lightbox-trigger">
-                            <img src="img/aws_new2_dark.png" alt="BOT運用構成図">
-                        </a>
                     </div>
                     </div>
             </section>
@@ -141,6 +142,11 @@
             </footer>
             <!-- dpi-public-footer:end -->
         </main>
+    </div>
+    <div id="lightbox-modal" class="lightbox-modal" role="dialog" aria-modal="true" aria-label="拡大表示" hidden>
+        <button type="button" class="close-btn" aria-label="閉じる">&times;</button>
+        <div class="lightbox-scroll"><img id="modal-image" alt=""></div>
+        <p id="caption"></p>
     </div>
     <script src="script.js"></script>
 </body>
