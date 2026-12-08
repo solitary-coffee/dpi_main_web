@@ -292,3 +292,15 @@ h3:hover .heading-anchor,
 @media (prefers-reduced-motion: reduce) {
     * { scroll-behavior: auto !important; }
 }
+
+/* パソコンでは縦長の写真・動画が画面より大きくならないよう、高さを画面の 7 割までにして中央に置く（2026-12-08） */
+@media (min-width: 601px) {
+    .markdown-body img,
+    .markdown-body video {
+        display: block;
+        width: auto;
+        max-height: 70vh;
+        margin-left: auto;
+        margin-right: auto;
+    }
+}
