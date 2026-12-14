@@ -40,6 +40,8 @@ const status = text => { $('status').textContent = text; };
 const INTENSITIES = [['1','1'],['2','2'],['3','3'],['4','4'],['5-','5弱'],['5+','5強'],['6-','6弱'],['6+','6強'],['7','7']];
 const TYPES = [['earthquake','地震情報'],['eew','緊急地震速報'],['tsunami','津波情報'],['weather','気象情報'],['rain-radar','雨雲レーダー（簡略版）']];
 // Paid image rules; offered only when /api/supporter/options reports imageRulesEnabled.
+// サーバーが layerElements を返さない場合の予備（worker/supporter-image-rules.js の LAYER_ELEMENTS と同じ）
+const LAYER_ELEMENTS_FALLBACK={amedas:[['temperature','気温'],['precipitation','前1時間降水量'],['precipitation24h','24時間降水量'],['wind','風向・風速'],['snow','積雪の深さ']],himawari:[['infrared','赤外画像'],['visible','可視画像'],['water-vapor','水蒸気画像'],['true-color','トゥルーカラー再現画像']],'weather-distribution':[['weather','天気'],['temperature','気温'],['precipitation','3時間降水量'],['snowfall','3時間降雪量']]};
 const IMAGE_TYPES = [['hires-radar','雨雲レーダー（高解像度版）'],['thunder-radar','雷レーダー'],['tsunami-map','津波警報・注意報・津波観測（地図・表）'],['weather-map','気象警報・注意報の地図'],['weather-bulletin','気象防災速報'],['river-flood','指定河川洪水予報'],['earthquake-map','地震情報（図）'],['eew-map','緊急地震速報（警報）の図'],['warning-table','気象警報・注意報の表'],['warning-timeseries','気象警報・注意報の時系列予想'],['upcoming-rain','今後の雨'],['himawari','気象衛星ひまわり'],['weather-distribution','天気分布予報'],['amedas','アメダス'],['volcano','火山情報の図'],['typhoon','台風の進路予想図']];
 // warning-table: which feature allows each table (plan-features.js).
 const AREA_NOTE = '選んだ地域が発表の対象に含まれないときは配信されません。';
@@ -136,7 +138,7 @@ function selectOptions(input, values, current, placeholder) {
 
 // 情報種別を変えた時の初期化（ルールの種別の選択と、文面カスタムの画面の両方から使う）
 function onRuleTypeChanged(rule) {
-  const radar=['hires-radar','thunder-radar'].includes(rule.type);rule.detail = 'all';rule.details=['all'];rule.conditions=[];rule.radarCondition=radar?'scheduled':'all';rule.rainfallThresholdMmPerHour=rule.type==='hires-radar'?'10':'';rule.thresholdLevel=rule.type==='thunder-radar'?'1':'';rule.products=defaultProducts(rule.type);if(isImageType(rule.type)){rule.conditionLogic='and';rule.region='all';rule.regions=[];rule.tables=defaultWarningTables();rule.radarContents=['current'];rule.deliveryIntervalMinutes=60;rule.forecastIntervalMinutes=60;rule.deliverOn='changed';rule.showAllAreas=false;rule.tsunamiOutputs=entitlements.tsunamiMap?[...TSUNAMI_OUTPUT_IDS]:['map'];}else{rule.region='all';rule.regions=['all'];}
+  const radar=['hires-radar','thunder-radar'].includes(rule.type);rule.detail = 'all';rule.details=['all'];rule.conditions=[];rule.radarCondition=radar?'scheduled':'all';rule.rainfallThresholdMmPerHour=rule.type==='hires-radar'?'10':'';rule.thresholdLevel=rule.type==='thunder-radar'?'1':'';rule.products=defaultProducts(rule.type);if(isImageType(rule.type)){rule.conditionLogic='and';rule.region='all';rule.regions=[];rule.tables=defaultWarningTables();rule.radarContents=['current'];rule.deliveryIntervalMinutes=60;rule.forecastIntervalMinutes=60;rule.deliverOn='changed';rule.showAllAreas=false;rule.element='';rule.tsunamiOutputs=entitlements.tsunamiMap?[...TSUNAMI_OUTPUT_IDS]:['map'];}else{rule.region='all';rule.regions=['all'];}
   rule.templates = {};   // 種類が変わると、使える変数が変わるので、文面カスタムは解除する
 }
 
@@ -378,6 +380,7 @@ function normalizeRule(rule) {
   radarContents: Array.isArray(rule.radarContents)&&rule.radarContents.length?RADAR_CONTENT_IDS.filter(id=>rule.radarContents.includes(id)):['current'],
   deliveryIntervalMinutes: Number(rule.deliveryIntervalMinutes)||(['hires-radar','thunder-radar'].includes(type)?(Number(rule.deliveryIntervalHours)||1)*60:60),
   forecastIntervalMinutes: Number(rule.forecastIntervalMinutes)||60,
+  element: typeof rule.element==='string'?rule.element:'',
   updateMode: rule.updateMode==='edit'?'edit':'new',
   channelIds: Array.isArray(rule.channelIds)&&rule.channelIds.length?rule.channelIds:[rule.channelId].filter(Boolean),
   conditionLogic: rule.conditionLogic || 'and',
@@ -840,6 +843,12 @@ function imageRuleFields(article,rule){
   return;
  }
  if(['upcoming-rain','himawari','weather-distribution','amedas','volcano','typhoon'].includes(rule.type)){
+  const elements=(options.layerElements||LAYER_ELEMENTS_FALLBACK)[rule.type];
+  if(elements?.length){
+   // 未選択は先頭（既定）。保存済みの値が不正なときも先頭に直す（別の画像が届かないように画面に出す）
+   if(!elements.some(([id])=>id===rule.element))rule.element=elements[0][0];
+   field(box,rule,'element','表示する項目',elements);
+  }
   previewImages(box,rulePreviews(rule));
   return;
  }
