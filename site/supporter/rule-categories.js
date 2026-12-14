@@ -31,15 +31,16 @@ export const CATEGORIES = [
  }
 ];
 
+// 準備中の項目 → 公開後の実際の種類（サーバーの availableTypes に入っていれば選べる）
+const RELEASED_TYPE = Object.freeze({'volcano-warning': 'volcano', ashfall: 'volcano', thunder: 'thunder-radar', typhoon: 'typhoon', 'rain-forecast': 'upcoming-rain', himawari: 'himawari', wdist: 'weather-distribution', amedas: 'amedas'});
+
 export function categoryOf(type) {
  for (const cat of CATEGORIES) {
-  if (cat.types.some(([val]) => val === type)) return cat.id;
+  // 準備中の項目は、公開後の実際の種類（amedas など）でも同じ大枠に入れる
+  if (cat.types.some(([val]) => val === type || (val.startsWith('pending:') && RELEASED_TYPE[val.slice('pending:'.length)] === type))) return cat.id;
  }
  return CATEGORIES[0].id;
 }
-
-// 準備中の項目 → 公開後の実際の種類（サーバーの availableTypes に入っていれば選べる）
-const RELEASED_TYPE = Object.freeze({'volcano-warning': 'volcano', ashfall: 'volcano', thunder: 'thunder-radar', typhoon: 'typhoon', 'rain-forecast': 'upcoming-rain', himawari: 'himawari', wdist: 'weather-distribution', amedas: 'amedas'});
 
 export function typeChoices(categoryId, availableTypes) {
  const cat = CATEGORIES.find(c => c.id === categoryId) || CATEGORIES[0];
