@@ -8,6 +8,21 @@ import { PREFECTURES } from './supporter-geo.js';
 import { hasFeature, imageTypeAllowed, featureList } from '../site/supporter/plan-features.js';
 
 export const IMAGE_RULE_TYPES = Object.freeze(['hires-radar', 'thunder-radar', 'tsunami-map', 'weather-map', 'weather-bulletin', 'river-flood', 'earthquake-map', 'eew-map', 'warning-table', 'warning-timeseries', 'upcoming-rain', 'himawari', 'weather-distribution', 'amedas', 'volcano', 'typhoon']);
+
+// 追加画像の「項目」（アメダス・ひまわり・天気分布予報）。先頭が既定（Bot の既定と同じ）。値は Bot の描画部品の項目名と一致させること。
+export const LAYER_ELEMENTS = Object.freeze({
+ amedas: Object.freeze([['temperature', '気温'], ['precipitation', '前1時間降水量'], ['precipitation24h', '24時間降水量'], ['wind', '風向・風速'], ['snow', '積雪の深さ']]),
+ himawari: Object.freeze([['infrared', '赤外画像'], ['visible', '可視画像'], ['water-vapor', '水蒸気画像'], ['true-color', 'トゥルーカラー再現画像']]),
+ 'weather-distribution': Object.freeze([['weather', '天気'], ['temperature', '気温'], ['precipitation', '3時間降水量'], ['snowfall', '3時間降雪量']]),
+});
+// 項目を選べる種類の項目。未指定は既定（先頭）。不正な値は null（呼び出し側が拒否・配信しない）
+function layerElement(type, value) {
+ const list = LAYER_ELEMENTS[type];
+ if (!list) return '';
+ const id = clean(value);
+ if (!id) return list[0][0];
+ return list.some(([key]) => key === id) ? id : null;
+}
 export const IMAGE_RULE_TYPE_SET = new Set(IMAGE_RULE_TYPES);
 // Types that need a home server and AWS Lambda that know them (SUPPORTER_IMAGE_RULES_V2_ENABLED).
 export const IMAGE_RULE_TYPES_V2 = Object.freeze(['eew-map', 'warning-table', 'warning-timeseries']);
@@ -185,6 +200,7 @@ export function imageRuleOptions(v2 = false, availability = {}) {
   warningTableKinds: WARNING_TABLE_KINDS.filter(([id]) => id !== 'timeseries'),
   warningTableDeliverOn: WARNING_TABLE_DELIVER_ON,
   imageRegions: IMAGE_REGION_IDS,
+  layerElements: LAYER_ELEMENTS,
   hiresRadarConditions: HIRES_RADAR_CONDITIONS,
   hiresRadarThresholds: HIRES_RADAR_THRESHOLDS,
   thunderRadarThresholds: THUNDER_RADAR_THRESHOLDS,
@@ -441,7 +457,10 @@ export function normalizeImageRuleFields(rule, type, limits = {}, catalogue = nu
  }
  if (type === 'river-flood') return {region};
  if (['upcoming-rain','himawari','weather-distribution','amedas','volcano','typhoon'].includes(type)) {
-  return {region};
+  if (!LAYER_ELEMENTS[type]) return {region};
+  const element = layerElement(type, rule?.element);
+  if (element === null) reject('画像の項目を確認してください。');
+  return {region, element};
  }
  if (type !== 'weather-map') reject('情報種別を確認してください。');
  const requested = Array.isArray(rule?.products) ? rule.products.map(clean) : [];
@@ -538,7 +557,10 @@ function imageRuleSnapshotFieldsOnly(rule, features, tier, availability) {
  }
  if (type === 'river-flood') return {region, tier};
  if (['upcoming-rain','himawari','weather-distribution','amedas','volcano','typhoon'].includes(type)) {
-  return {region, tier};
+  if (!LAYER_ELEMENTS[type]) return {region, tier};
+  // 不正な項目は既定へ戻さず配信しない（別の画像が届かないように）
+  const element = layerElement(type, rule?.element);
+  return element === null ? null : {region, tier, element};
  }
  const prefecture = clean(rule?.prefecture);
  const municipalities = Array.isArray(rule?.municipalities) ? rule.municipalities.map(clean).filter(Boolean) : [];
