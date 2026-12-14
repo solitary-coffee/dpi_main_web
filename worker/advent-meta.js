@@ -4,6 +4,12 @@
 const ORIGIN = 'https://dpi-bot.com';
 const DEFAULT_IMAGE = `${ORIGIN}/img/dpi.png`;
 export const ADVENT_ARTICLES = Object.freeze({
+  '20261201_main': Object.freeze({
+    title: 'Discordへの高速配信と冗長性の両立化 | 防災アプリ開発 Advent Calendar 2026',
+    description: 'DPI-Botで、自宅サーバーとAWSの東京・大阪を組み合わせ、防災情報をDiscordへ速く・止めずに・二重にせずに届けるための仕組みと、配信時間の実測。',
+    image: `${ORIGIN}/img/advent2026_main_architecture.png`,
+    card: 'summary_large_image',
+  }),
   '20261202_sub': Object.freeze({
     title: 'LAN対応の積層灯が高すぎたので、Arduinoを使って自作してみた話 | 防災アプリ開発 Advent Calendar 2026',
     description: 'DPI-Botの状態や緊急地震速報を光で知らせる積層灯を、中古のPATLITEとArduino・リレーで自作した話。約1万9,000円でネットワークから操作できるようにしました。',
