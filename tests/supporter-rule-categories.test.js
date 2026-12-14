@@ -39,3 +39,18 @@ test('公開後（サーバーが種類を返す）は、準備中だった項�
  assert.equal(choices.some(([v]) => v === 'pending:thunder' || v === 'pending:amedas'), false);
  assert.ok(choices.some(([v, , disabled]) => v === 'pending:himawari' && disabled));   // 返ってこない種類は準備中のまま
 });
+
+test('公開後の種類（アメダスなど）は準備中だった大枠に戻る（大枠が緊急地震速報へ戻らない）', () => {
+ const released = { amedas: 'radar', 'thunder-radar': 'radar', 'upcoming-rain': 'radar', himawari: 'radar', 'weather-distribution': 'radar', typhoon: 'radar', volcano: 'volcano' };
+ for (const [type, category] of Object.entries(released)) assert.equal(categoryOf(type), category, type);
+});
+
+test('公開後の種類は 大枠→種類 の選択を往復しても同じ大枠・同じ種類のまま', () => {
+ const available = [['hires-radar', '雨雲レーダー（高解像度版）'], ['thunder-radar', '雷レーダー'], ['upcoming-rain', '今後の雨'], ['himawari', '気象衛星ひまわり'],
+  ['weather-distribution', '天気分布予報'], ['amedas', 'アメダス'], ['volcano', '火山情報の図'], ['typhoon', '台風の進路予想図']];
+ for (const [type] of available) {
+  const category = categoryOf(type);
+  const choices = typeChoices(category, available);
+  assert.ok(choices.some(([value, , disabled]) => value === type && !disabled), `${type} は ${category} で選べる`);
+ }
+});
