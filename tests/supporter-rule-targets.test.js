@@ -70,3 +70,19 @@ test('契約上限の自動調整は残すルールの表と地方を組み替�
   {name:'東北',tables:['regional'],regions:['tohoku']},
  ]);
 });
+
+test('画像配信ルールは空の文面（templates: {}）が付いていても保存でき、中身のある文面だけを拒否する',()=>{
+ // 画面は全ルールに空の templates を付けて送る。空を「文面カスタムあり」と判定すると、アメダスなどを選んだだけで保存できなかった（2026-12-15）
+ const features={...limits,amedas:true};
+ const amedas={guildId:GUILD,channelId:CHANNEL,channelIds:[CHANNEL],name:'アメダス',type:'amedas',region:'all',element:'snow'};
+ for(const extra of [{templates:{}},{template:null},{}]){
+  const [saved]=normalizeSupporterRules([{...amedas,...extra}],guilds,features,null,{imageRules:true,imageRulesV2:true,extraImages:true});
+  assert.equal(saved.type,'amedas');
+  assert.equal(saved.templates,undefined);
+ }
+ for(const extra of [{templates:{all:{content:'x'}}},{template:{content:'x'}}]){
+  assert.throws(()=>normalizeSupporterRules([{...amedas,...extra}],guilds,features,null,{imageRules:true,imageRulesV2:true,extraImages:true}),/文面のカスタム/);
+ }
+ const radar={...amedas,name:'雨雲',type:'hires-radar',region:'all'};
+ assert.equal(normalizeSupporterRules([{...radar,templates:{}}],guilds,features,null,{imageRules:true,imageRulesV2:true}).length,1);
+});
