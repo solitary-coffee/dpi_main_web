@@ -16,6 +16,7 @@ import { handleAccessLogRequest, withAccessLog } from './access-log.js';
 import { handlePatliteIngest, handlePatliteLamp } from './patlite-admin.js';
 import { handleAssetLinksRequest } from './asset-links.js';
 import { withSiteSecurity } from './site-security.js';
+import { handleWidgetStatusRequest } from './widget-status.js';
 
 const TOPICS = Object.freeze({
     bot_issue: 'BOTの不具合',
@@ -59,6 +60,9 @@ const application = {
         // Android アプリ（DPI 操作盤）の所有確認。保守中・IP 遮断より前に、誰にでも返します。
         const assetLinksResponse = handleAssetLinksRequest(request);
         if (assetLinksResponse) return assetLinksResponse;
+        // iPhone ウィジェット用の公開ステータス JSON と、DPI-Bot 本体からの送信（保守中・IP 遮断より前。集計値だけ）
+        const widgetStatusResponse = await handleWidgetStatusRequest(request, env);
+        if (widgetStatusResponse) return widgetStatusResponse;
         const accessLogResponse = await handleAccessLogRequest(request, env);
         if (accessLogResponse) return accessLogResponse;
         // 自宅の積層灯ブリッジからの状態送信（機械用。合言葉で確認し、保守中でも受け付ける）
