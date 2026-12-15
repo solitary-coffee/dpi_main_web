@@ -142,6 +142,7 @@ const blockMathExtension = {
         return { type: 'blockMath', raw: match[0], expression: match[1].trim() };
     },
     renderer(token) {
+        if (!window.katex) return `<code>${escapeHtml(token.raw)}</code>`;
         return katex.renderToString(token.expression, { displayMode: true, throwOnError: false });
     }
 };
@@ -158,6 +159,7 @@ const inlineMathExtension = {
         return { type: 'inlineMath', raw: match[0], expression: match[1] };
     },
     renderer(token) {
+        if (!window.katex) return `<code>${escapeHtml(token.raw)}</code>`;
         return katex.renderToString(token.expression, { displayMode: false, throwOnError: false });
     }
 };
@@ -360,14 +362,50 @@ async function renderMermaid(contentDiv) {
     }
 }
 
+// 数式・図（mermaid）・コードの色分けのライブラリは、記事で使うときだけ読み込む（2026-12-15）。
+// 以前は毎回読み込んでいて、1 記事あたり約 600KB 増え、highlight.js の CommonJS 版で require のエラーも出ていた。
+const OPTIONAL_LIBRARIES = {
+    katex: { test: (text) => /\$/.test(text), ready: () => window.katex,
+        css: 'https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/katex.min.css',
+        js: 'https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/katex.min.js' },
+    mermaid: { test: (text) => /^ {0,3}```mermaid\s*$/m.test(text), ready: () => window.mermaid,
+        js: 'https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.min.js' },
+    hljs: { test: (text) => /^ {0,3}(```|~~~)(?!mermaid)/m.test(text), ready: () => window.hljs,
+        css: 'https://cdn.jsdelivr.net/npm/highlight.js@11.10.0/styles/github-dark.min.css',
+        js: 'https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.10.0/highlight.min.js' },
+};
+
+function loadAsset(url, kind) {
+    return new Promise((resolve) => {
+        const node = document.createElement(kind === 'css' ? 'link' : 'script');
+        if (kind === 'css') { node.rel = 'stylesheet'; node.href = url; } else { node.src = url; }
+        node.onload = () => resolve(true);
+        node.onerror = () => resolve(false); // 読めなくても本文は表示する（数式・図・色分けが付かないだけ）
+        document.head.appendChild(node);
+    });
+}
+
+async function loadOptionalLibraries(markdownText) {
+    const jobs = [];
+    for (const lib of Object.values(OPTIONAL_LIBRARIES)) {
+        if (!lib.test(markdownText) || lib.ready()) continue;
+        if (lib.css) loadAsset(lib.css, 'css');
+        jobs.push(loadAsset(lib.js, 'js'));
+    }
+    await Promise.all(jobs);
+}
+
 async function renderMarkdown(markdownText, contentDiv) {
     resetRenderState();
+    await loadOptionalLibraries(markdownText);
     const parsed = marked.parse(markdownText);
     contentDiv.innerHTML = DOMPurify.sanitize(parsed, {
         USE_PROFILES: { html: true },
         ADD_ATTR: ['aria-label', 'role', 'data-video-id']
     });
 
+    // 画像は見える位置に来てから読む（2026-12-15）
+    contentDiv.querySelectorAll('img').forEach((img) => { img.loading = 'lazy'; img.decoding = 'async'; });
     appendFootnotes(contentDiv);
     createYoutubePlayers(contentDiv);
     enhanceTables(contentDiv);

@@ -881,7 +881,10 @@ async function supporterSite(request, env, db) {
  }
  const asset = await env.ASSETS.fetch(request);
  const headers = new Headers(asset.headers);
- headers.set('Cache-Control', 'private, no-store');
+ // 公開中の見本画像（previews）だけは、ログインに関係しないのでキャッシュしてよい（2026-12-15。拡大表示のたびに最大 1.4MB を取り直していた）
+ const publicPreview = supporterPublicEnabled(env) && !reviewSetCookie && asset.status === 200
+  && /^\/site\/supporter\/previews\/[^/]+\.(?:png|gif|webp|jpe?g)$/i.test(new URL(request.url).pathname);
+ headers.set('Cache-Control', publicPreview ? 'public, max-age=86400' : 'private, no-store');
  if (reviewSetCookie) headers.append('Set-Cookie', reviewSetCookie);
  if (!supporterPublicEnabled(env)) headers.set('X-Robots-Tag', 'noindex, nofollow, noarchive');
  return new Response(asset.body, {status: asset.status, statusText: asset.statusText, headers});
