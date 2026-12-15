@@ -91,11 +91,12 @@ def legend(x, y, items):
     return "".join(out)
 
 
-def lambda_stack(x, y, w, h, title, last):
+def lambda_stack(x, y, w, h, title, last, with_icon=False):
     """元の図の「津波配信／配信1…配信10」の枠"""
     cx = x + w / 2
     return (group(x, y, w, h, "")
-            + text(cx, y + 11, title, 12, True)
+            + (icon(x + 3, y + 2, "lambda", 18) if with_icon else "")
+            + text(cx + (8 if with_icon else 0), y + 11, title, 12, True)
             + box(cx - 36, y + 36, 72, 30, "配信1", 12)
             + f'<line x1="{cx}" y1="{y + 70}" x2="{cx}" y2="{y + h - 50}" stroke="#000" stroke-width="2" stroke-dasharray="2 5"/>'
             + box(cx - 36, y + h - 44, 72, 30, last, 12))
@@ -276,6 +277,269 @@ def main_image_lambda():
     return svg(1200, 515, "".join(b))
 
 
+GREY = "#9e9e9e"
+ICONS = {"lambda": ("#ED7100", "λ", 15), "ec2": ("#ED7100", "EC2", 8), "api": ("#E7157B", "API", 8),
+         "sqs": ("#E7157B", "SQS", 8), "ddb": ("#C925D1", "DB", 9)}
+
+
+def icon(x, y, kind, size=22, faded=False):
+    """AWS のアイコンの色に合わせた小さな印（λ=Lambda、EC2、API=API Gateway、SQS、DB=DynamoDB）"""
+    color, glyph, fs = ICONS[kind]
+    op = ' opacity="0.4"' if faded else ""
+    return (f'<g{op}><rect x="{x}" y="{y}" width="{size}" height="{size}" rx="3" fill="{color}"/>'
+            + text(x + size / 2, y + size / 2 + 0.5, glyph, fs * size / 22, True, color="#fff") + "</g>")
+
+
+def ibox(x, y, w, h, s, kind, fs=13, faded=False, **kw):
+    """左にアイコンを付けた箱。文字はアイコンの分だけ右へずらす。"""
+    out = box(x, y, w, h, "", fs, **kw)
+    out += icon(x + 8, y + h / 2 - 11, kind, faded=faded)
+    return out + text(x + w / 2 + 14, y + h / 2, s, fs, color=kw.get("color", "#000"))
+
+
+def _cross(cx, cy, r=16):
+    return (f'<line x1="{cx - r}" y1="{cy - r}" x2="{cx + r}" y2="{cy + r}" stroke="{RED}" stroke-width="5"/>'
+            f'<line x1="{cx - r}" y1="{cy + r}" x2="{cx + r}" y2="{cy - r}" stroke="{RED}" stroke-width="5"/>')
+
+
+def _regions(y, *, tokyo="primary", osaka="standby", stack_tokyo=("配信Lambda", "配信16"), with_store=True,
+             osaka_note="東京が権利を取っていれば送らない"):
+    """AWS の枠と東京・大阪の 2 列（受付API → 権利 → 配信Lambda）。y は AWS の枠の上端。
+    tokyo / osaka: "primary"（すぐ権利を取る）/ "standby"（3 秒待って空いていれば）/ "takeover"（代わりに配信）/ "down"
+    戻り値: (SVG, 東京の配信の下端 (x, y), 大阪の配信の下端 (x, y), 受付APIの上端 [東京, 大阪])"""
+    b = [aws_group(10, y, 1180, 500)]
+    cols = {}
+    for rx, name, state in ((30, "東京", tokyo), (730, "大阪", osaka)):
+        label = {"primary": f"{name}（主担当）", "standby": f"{name}（予備）", "takeover": f"{name}（代わりに配信）",
+                 "down": f"{name}（停止）"}[state]
+        b.append(region(rx, y + 30, 440, 450, name))
+        b.append(text(rx + 430, y + 42, label[len(name):].strip("（）"), 12, anchor="end", color="#147eba"))
+        down = state == "down"
+        ink = GREY if down else "#000"
+        cx = rx + 130
+        b.append(ibox(cx - 100, y + 65, 200, 46, "受付API", "api", 14, faded=down, stroke=ink, color=ink))
+        if state == "primary" or down:
+            mid = ibox(cx - 100, y + 150, 200, 56, "主担当：すぐに\n配信する権利を取る", "ddb", 12, faded=down, stroke=ink, color=ink)
+            col, dash = (GREY if down else GREEN), None
+        elif state == "standby":
+            mid = ibox(cx - 100, y + 150, 200, 56, "予備：3秒待ってから\n権利が空いていれば配信", "ddb", 11, stroke=BLUE,
+                       dash="5 3", color="#3d5f8f")
+            col, dash = BLUE, "5 3"
+        else:
+            mid = ibox(cx - 100, y + 150, 200, 56, "3秒待つ → 権利が\n空いていれば取って配信", "ddb", 11, stroke=BLUE)
+            col, dash = BLUE, None
+        b.append(mid)
+        title, last = stack_tokyo if rx == 30 and state != "standby" else ("バックアップ用", "配信10")
+        b.append(lambda_stack(cx - 75, y + 260, 150, 140, title, last, with_icon=True))
+        b.append(arrow([(cx, y + 111), (cx, y + 150)], col))
+        b.append(arrow([(cx, y + 206), (cx, y + 260)], col, dash))
+        if with_store and not down:
+            b.append(ibox(rx + 270, y + 150, 155, 72, "受付データの保存\n（SQS・S3）\n失敗時はここから", "sqs", 11,
+                          stroke="#555", dash="3 3", color="#333"))
+            b.append(arrow([(cx + 100, y + 88), (rx + 347, y + 88), (rx + 347, y + 150)], "#555", "3 3"))
+            b.append(arrow([(rx + 270, y + 200), (cx + 100, y + 200)], "#555", "3 3"))
+        if state == "standby" and osaka_note:
+            b.append(text(cx, y + 425, osaka_note, 12, color="#555"))
+        if down:
+            b.append(f'<rect x="{rx + 1}" y="{y + 56}" width="438" height="423" fill="#fff" opacity="0.5"/>')
+            b.append(_cross(rx + 400, y + 70))
+        cols[rx] = (cx, y + 400)
+    b.append(ibox(480, y + 170, 240, 64, "配信する権利\n（東京・大阪で共通）\n取れるのは1つの系統だけ", "ddb", 11,
+                  fill="#f4f8fc", stroke=BLUE, rx=6))
+    b.append(f'<line x1="470" y1="{y + 202}" x2="480" y2="{y + 202}" stroke="{BLUE}" stroke-dasharray="2 3"/>')
+    b.append(f'<line x1="720" y1="{y + 202}" x2="730" y2="{y + 202}" stroke="{BLUE}" stroke-dasharray="2 3"/>')
+    return "".join(b), cols[30], cols[730], [(160, y + 65), (860, y + 65)]
+
+
+def _to_both(src_x, src_y, tops, y_bus, color, label, dash=None):
+    (tx, ty), (ox, oy) = tops
+    return (arrow([(src_x, src_y), (src_x, y_bus), (tx, y_bus), (tx, ty)], color, dash)
+            + arrow([(src_x, y_bus), (ox, y_bus), (ox, oy)], color, dash)
+            + text(src_x - 20, y_bus - 12, label, 12, anchor="end",
+                   color="#3a6e1c" if color == GREEN else "#3d5f8f"))
+
+
+def _icon_legend(x, y):
+    items = (("lambda", "Lambda"), ("ec2", "EC2"), ("api", "API Gateway"), ("sqs", "SQS"), ("ddb", "DynamoDB"))
+    out = []
+    xx = x
+    for kind, lab in items:
+        out.append(icon(xx, y - 9, kind, 18) + text(xx + 24, y, lab, 12, anchor="start"))
+        xx += 24 + len(lab) * 7 + 18
+    return "".join(out)
+
+
+def _notes(y, lines):
+    return "".join(text(50, y + i * 24, n, 13, anchor="start") for i, n in enumerate(lines))
+
+
+def main_flow_normal():
+    b = [text(600, 26, "通常時の配信の流れ（地震・津波の例）", 18, True)]
+    b.append(box(300, 50, 600, 44, "DM-D.S.S様　または　気象庁XML", 15))
+    b.append(group(300, 120, 600, 100, "自宅鯖"))
+    b += [box(330, 156, 240, 46, "受信・XML解析", 13), box(630, 156, 240, 46, "Discord用データの生成", 13)]
+    b += [arrow([(600, 94), (600, 120)]), arrow([(570, 179), (630, 179)])]
+    reg, tk, osk, tops = _regions(290)
+    b.append(reg)
+    b.append(_to_both(750, 202, tops, 262, GREEN, "同じデータを東京・大阪へ同時に送る"))
+    b.append(arrow([(tk[0], tk[1]), (tk[0], 830), (575, 830)]))
+    b.append(person(600, 800, "Discord"))
+    b.append(legend(830, 820, [(GREEN, "速い経路（通常）", None), (BLUE, "予備（待機）", "5 3"),
+                               ("#555", "保存しておいたデータ", "3 3")]))
+    b.append(_icon_legend(660, 893))
+    b.append(_notes(915, ["・受付APIは、配信Lambdaをすぐに起動する（速い経路）のと同時に、同じデータを保存する。",
+                          "・直接の起動に失敗しても、保存したデータから配信をやり直す。",
+                          "・気象・火山の情報では、大阪が主担当・東京が予備になる。"]))
+    return svg(1200, 990, "".join(b))
+
+
+def main_flow_region_down():
+    b = [text(600, 26, "東京が止まったとき（別リージョンから配信）", 18, True)]
+    b.append(group(300, 50, 600, 90, "自宅鯖"))
+    b.append(box(450, 84, 300, 44, "Discord用データの生成", 13))
+    reg, tk, osk, tops = _regions(210, tokyo="down", osaka="takeover", with_store=False)
+    b.append(reg)
+    (tx, ty), (ox, oy) = tops
+    b.append(arrow([(600, 128), (600, 175), (tx, 175), (tx, ty)], GREY, "5 3"))
+    b.append(arrow([(600, 175), (ox, 175), (ox, oy)], GREEN))
+    b.append(text(580, 163, "いつもどおり両方へ送る", 12, anchor="end", color="#3a6e1c"))
+    b.append(arrow([(osk[0], osk[1]), (osk[0], 750), (625, 750)], BLUE))
+    b.append(person(600, 720, "Discord"))
+    b.append(_icon_legend(660, 800))
+    b.append(_notes(835, ["・東京が動いているときは東京が先に権利を取るので、大阪は送らない（二重配信にならない）。",
+                          "・東京が止まっていると権利が空いたままなので、3秒後に大阪が権利を取って配信する。",
+                          "・止まったかどうかの判断を待たず、1通ごとに「空いていれば代わりに送る」ので、止まった直後の情報から届く。",
+                          "・大阪が止まったとき（気象・火山）も同じで、東京が代わりに配信する。"]))
+    return svg(1200, 940, "".join(b))
+
+
+def main_flow_home_down():
+    b = [text(600, 26, "自宅サーバーが止まったとき（予備のEC2が受信してAWS経由で配信）", 18, True)]
+    b.append(box(300, 50, 600, 44, "DM-D.S.S様　または　気象庁XML", 15))
+    b.append(group(40, 118, 240, 76, "自宅鯖"))
+    b.append(box(60, 150, 200, 36, "受信・解析（停止中）", 12, stroke=GREY, color=GREY))
+    b.append(_cross(258, 132, 12))
+    b.append(arrow([(330, 94), (330, 106), (160, 106), (160, 118)], GREY, "5 3"))
+    # 予備の受信（EC2 4 台）
+    b.append(box(330, 120, 840, 112, "", stroke=BLUE))
+    b.append(text(340, 134, "予備の受信（EC2）　いつも自宅とは別に受信している", 12, True, anchor="start", color="#3d5f8f"))
+    for k, (lab, dash) in enumerate((("東京：地震・津波\n（いつも稼働）", None), ("東京：気象・火山\n（待機→起動）", "5 3"),
+                                     ("大阪：気象・火山\n（いつも稼働）", None), ("大阪：地震・津波\n（待機→起動）", "5 3"))):
+        b.append(ibox(345 + k * 205, 150, 190, 66, lab, "ec2", 12, stroke=BLUE, dash=dash))
+    b.append(arrow([(750, 94), (750, 120)], BLUE))
+    reg, tk, osk, tops = _regions(290, stack_tokyo=("バックアップ用", "配信10"), with_store=False,
+                                  osaka_note="東京が権利を取っていれば送らない")
+    reg = reg.replace(f'stroke="{GREEN}"', f'stroke="{BLUE}"').replace("url(#ag)", "url(#ab)")
+    b.append(reg)
+    b.append(_to_both(750, 232, tops, 262, BLUE, "自宅と同じく東京・大阪の両方へ送る"))
+    b.append(arrow([(tk[0], tk[1]), (tk[0], 830), (575, 830)], BLUE))
+    b.append(person(600, 800, "Discord"))
+    b.append(_icon_legend(660, 893))
+    b.append(_notes(915, ["① 予備は、自宅から届いた情報は送らず、自宅から届かなかった情報だけを数秒遅れで受付APIへ送る。",
+                          "② 自宅は30秒ごとに状態を東京・大阪へ送る。異常が続くと、待機中の予備（点線）も起動して4台になる。",
+                          "③ 自宅の正常な状態が5回続いたら（約2分半）、自動で起動した予備だけを止めて通常の流れへ戻す。"]))
+    return svg(1200, 990, "".join(b))
+
+
+def main_flow_aws_down():
+    b = [text(600, 26, "AWSの東京・大阪が両方とも使えないとき（最後の手段）", 18, True)]
+    b.append(box(300, 50, 600, 44, "DM-D.S.S様　または　気象庁XML", 15))
+    b.append(group(300, 120, 600, 100, "自宅鯖"))
+    b += [box(330, 156, 240, 46, "受信・XML解析", 13), box(630, 156, 240, 46, "Discord用データの生成", 13)]
+    b += [arrow([(600, 94), (600, 120)]), arrow([(570, 179), (630, 179)])]
+    b.append(aws_group(40, 280, 500, 130))
+    b.append(ibox(70, 320, 200, 60, "東京の受付API\n（受け付けない）", "api", 12, faded=True, stroke=GREY, color=GREY))
+    b.append(ibox(310, 320, 200, 60, "大阪の受付API\n（受け付けない）", "api", 12, faded=True, stroke=GREY, color=GREY))
+    b.append(_cross(250, 300, 12) + _cross(490, 300, 12))
+    b.append(arrow([(690, 202), (690, 250), (290, 250), (290, 280)], GREY, "5 3"))
+    b.append(text(300, 240, "まずは送り直しを続ける", 12, anchor="start", color="#555"))
+    b.append(box(640, 300, 520, 96, "重要な情報だけ、自宅からDiscordへ直接送る\n（緊急地震速報・震度速報・震源と震度の情報・\n津波・特別警報）", 13,
+                 stroke=RED))
+    b.append(arrow([(810, 202), (810, 300)], RED))
+    b.append(arrow([(900, 396), (900, 450), (625, 450)], RED))
+    b.append(person(600, 420, "Discord"))
+    b.append(_icon_legend(660, 520))
+    b.append(_notes(545, ["・AWSが受け取っていないと言い切れる失敗（接続できない・処理前に断られた）だけを数える。",
+                          "　時間切れなど、受け取った可能性がある失敗は数えない（二重配信を避けるため）。",
+                          "・東京・大阪の両方で、そういう失敗が2報以上・20秒以上続き、60秒送り直しても届かないときだけ直接送る。",
+                          "　緊急地震速報は、障害を確認済みなら待たずに送る。",
+                          "・直接送った情報は記録し、AWSが戻っても送り直さない。予備のEC2は直接送らない（二重配信になるため）。"]))
+    return svg(1200, 680, "".join(b))
+
+
+
+def main_flow_stages():
+    rows = [
+        ("0", "通常", "自宅 → 東京・大阪の受付API → 主担当がすぐに配信", "—", GREEN),
+        ("1", "配信の起動に失敗", "保存しておいたデータから、同じリージョンで配信をやり直す", "すぐ", BLUE),
+        ("2", "主担当のリージョンが止まる", "もう片方のリージョンが、権利が空いていれば代わりに配信", "3秒後", BLUE),
+        ("3", "自宅から情報が届かない\n（通常モード）", "いつも稼働している予備のEC2が、届かなかった情報だけAWS経由で配信", "3秒後", BLUE),
+        ("4", "自宅の異常を検知\n（スタンバイモード）", "待機中の予備のEC2も自動で起動し、4台で受信する", "異常の検知後\n（最大1分）", BLUE),
+        ("5", "自宅の異常が3分続く\n（バックアップモード）", "予備のEC2が自宅を待たずに、AWS経由で配信", "3分後", BLUE),
+        ("6", "AWSの東京・大阪が両方使えない", "重要な情報だけ、自宅からDiscordへ直接送る", "20秒の確認＋\n60秒の送り直し後", RED),
+        ("7", "自動の仕組みが広い範囲で止まる", "管理者が手動で配信する", "管理者の判断", "#555"),
+    ]
+    b = [text(600, 26, "バックアップ配信への切り替えの順番", 18, True)]
+    b.append(text(70, 62, "段階", 12, True) + text(300, 62, "起きたこと", 12, True)
+             + text(690, 62, "配信のしかた", 12, True) + text(1085, 62, "切り替わるまで", 12, True))
+    y0, h = 78, 74
+    for i, (n, cond, how, wait, col) in enumerate(rows):
+        y = y0 + i * h
+        indent = i * 8
+        b.append(f'<rect x="{40 + indent}" y="{y}" width="{1120 - indent}" height="{h - 12}" rx="6" fill="#fff" '
+                 f'stroke="{col}" stroke-width="1.6"/>')
+        b.append(f'<circle cx="{70 + indent}" cy="{y + (h - 12) / 2}" r="17" fill="{col}"/>'
+                 + text(70 + indent, y + (h - 12) / 2, n, 16, True, color="#fff"))
+        b.append(text(300, y + (h - 12) / 2, cond, 13, True))
+        b.append(text(690, y + (h - 12) / 2, how, 13))
+        b.append(text(1085, y + (h - 12) / 2, wait, 12, color="#3d5f8f" if col != RED else RED))
+        if i < len(rows) - 1:
+            b.append(arrow([(70 + indent, y + h - 12), (70 + indent + 8, y + h)], "#000"))
+    yb = y0 + len(rows) * h + 10
+    b.append(text(600, yb + 4, "下へ行くほど、起きることはまれで、配信までの時間は長くなる。どの段階でも「配信する権利」は1つだけなので、二重配信にはならない。",
+                  12, color="#555"))
+    b.append(text(600, yb + 26, "※段階6（自宅からの直接送信）だけは権利を使えないため、AWSが受け取っていないと言い切れるときだけ、重要な情報に限って送る。", 12, color="#555"))
+    return svg(1200, yb + 50, "".join(b))
+
+
+def main_flow_modes():
+    """予備 EC2 の自動切り替え（通常・スタンバイ・バックアップ・復旧確認中）"""
+    b = [text(600, 26, "予備のEC2の自動切り替え（通常 → スタンバイ → バックアップ）", 18, True)]
+    modes = [
+        (40, GREEN, "通常モード", "自宅が受信してAWSへ送る\n\nいつも稼働しているEC2 2台も受信し、\n自宅から届かなかった情報だけ\n3秒待ってから送る"),
+        (470, BLUE, "スタンバイモード", "待機中のEC2 2台を自動で起動\n\n4台で受信し、\n自宅から届かなかった情報を送る"),
+        (900, RED, "バックアップモード", "4台とも自宅を待たずに\nAWS経由で配信する"),
+    ]
+    for x, col, name, body in modes:
+        b.append(f'<rect x="{x}" y="70" width="260" height="190" rx="8" fill="#fff" stroke="{col}" stroke-width="2"/>')
+        b.append(f'<rect x="{x}" y="70" width="260" height="34" rx="8" fill="{col}"/>'
+                 f'<rect x="{x}" y="92" width="260" height="12" fill="{col}"/>')
+        b.append(text(x + 130, 87, name, 15, True, color="#fff"))
+        b.append(text(x + 130, 180, body, 12))
+        b.append(icon(x + 228, 112, "ec2", 22))
+    b.append(arrow([(300, 165), (466, 165)], "#000", width=1.6))
+    b.append(text(385, 120, "自宅の異常を検知\n（状態の報告が1分届かない・\n配信経路の異常）", 11))
+    b.append(arrow([(730, 165), (896, 165)], "#000", width=1.6))
+    b.append(text(815, 130, "異常が3分続く", 11))
+    # 復旧確認中
+    b.append(f'<rect x="420" y="350" width="360" height="100" rx="8" fill="#f4f8fc" stroke="{BLUE}" stroke-width="1.6" stroke-dasharray="5 3"/>')
+    b.append(text(600, 372, "復旧確認中", 15, True, color="#3d5f8f"))
+    b.append(text(600, 412, "自宅は正常に戻ったが、すぐには戻さない\n予備のEC2は動かしたまま様子を見る", 12))
+    b.append(arrow([(600, 260), (600, 346)], GREEN, width=1.6))
+    b.append(arrow([(1030, 260), (1030, 400), (784, 400)], GREEN, width=1.6))
+    b.append(text(660, 300, "自宅が正常に戻る", 11, anchor="start", color=GREEN))
+    b.append(text(1040, 330, "自宅が正常に戻る", 11, anchor="start", color=GREEN))
+    b.append(arrow([(420, 400), (170, 400), (170, 264)], GREEN, width=1.6))
+    b.append(text(180, 305, "正常な状態が2分以上続く\n→ 自動で起動したEC2だけ止める", 11, anchor="start", color=GREEN))
+    b.append(_notes(495, [
+        "・自宅は30秒ごとに状態を東京・大阪へ送り、東京・大阪の両方が1分ごとに確認して切り替える（片方が止まっても、もう片方が切り替える）。",
+        "・復旧確認中にまた異常になったら、スタンバイ・バックアップへ戻る。何度も切り替わらないよう、すぐには通常へ戻さない。",
+        "・いつも稼働しているEC2（東京：地震・津波、大阪：気象・火山）と、管理者が手動で起動したEC2は自動では止めない。",
+        "・計画メンテナンス中は、自動では切り替えない。",
+    ]))
+    return svg(1200, 600, "".join(b))
+
+
 # ---------- 2 枠目（積層灯） ----------
 def sub_control():
     b = [text(500, 30, "今の積層灯の制御の構成", 18, True)]
@@ -389,6 +653,10 @@ def sub_cost():
 FIGURES = {
     "main_architecture": main_architecture, "main_dedup": main_dedup, "main_latency": main_latency,
     "main_image_lambda": main_image_lambda,
+    "main_flow_normal": main_flow_normal, "main_flow_home_down": main_flow_home_down,
+    "main_flow_region_down": main_flow_region_down, "main_flow_aws_down": main_flow_aws_down,
+    "main_flow_stages": main_flow_stages,
+    "main_flow_modes": main_flow_modes,
     "sub_control": sub_control, "sub_future": sub_future, "sub_colors": sub_colors, "sub_cost": sub_cost,
 }
 
