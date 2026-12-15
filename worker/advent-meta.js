@@ -7,7 +7,7 @@ export const ADVENT_ARTICLES = Object.freeze({
   '20261201_main': Object.freeze({
     title: 'Discordへの高速配信と冗長性の両立化 | 防災アプリ開発 Advent Calendar 2026',
     description: 'DPI-Botで、自宅サーバーとAWSの東京・大阪を組み合わせ、防災情報をDiscordへ速く・止めずに・二重にせずに届けるための仕組みと、配信時間の実測。',
-    image: `${ORIGIN}/img/advent2026_main_architecture.png`,
+    image: `${ORIGIN}/img/advent2026_main_og.png`,
     card: 'summary_large_image',
   }),
   '20261202_sub': Object.freeze({

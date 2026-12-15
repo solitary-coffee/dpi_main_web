@@ -19,7 +19,7 @@ test('積層灯の記事は、記事のタイトルと大きな画像のカー�
 test('配信系統の記事（第1枠）は、記事のタイトルと構成図のカードになる', () => {
   const out = renderAdventHead(html, '20261201_main');
   assert.match(out, /<title>Discordへの高速配信と冗長性の両立化/);
-  assert.match(out, /<meta property="og:image" content="https:\/\/dpi-bot\.com\/img\/advent2026_main_architecture\.png">/);
+  assert.match(out, /<meta property="og:image" content="https:\/\/dpi-bot\.com\/img\/advent2026_main_og\.png">/);
   assert.match(out, /<meta name="twitter:card" content="summary_large_image">/);
   assert.match(out, /<meta property="og:url" content="https:\/\/dpi-bot\.com\/advent\/\?id=20261201_main">/);
 });
