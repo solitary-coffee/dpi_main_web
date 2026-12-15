@@ -473,10 +473,11 @@ def main_flow_stages():
         ("0", "通常", "自宅 → 東京・大阪の受付API → 主担当がすぐに配信", "—", GREEN),
         ("1", "配信の起動に失敗", "保存しておいたデータから、同じリージョンで配信をやり直す", "すぐ", BLUE),
         ("2", "主担当のリージョンが止まる", "もう片方のリージョンが、権利が空いていれば代わりに配信", "3秒後", BLUE),
-        ("3", "自宅から情報が届かない", "いつも稼働している予備のEC2が受信した情報を、AWS経由で配信", "数秒後", BLUE),
-        ("4", "自宅の異常が続く", "待機中の予備のEC2も起動し、4台で受信する", "30秒ごとの\n確認で判断", BLUE),
-        ("5", "AWSの東京・大阪が両方使えない", "重要な情報だけ、自宅からDiscordへ直接送る", "20秒の確認＋\n60秒の送り直し後", RED),
-        ("6", "自動の仕組みが広い範囲で止まる", "管理者が手動で配信する", "管理者の判断", "#555"),
+        ("3", "自宅から情報が届かない\n（通常モード）", "いつも稼働している予備のEC2が、届かなかった情報だけAWS経由で配信", "3秒後", BLUE),
+        ("4", "自宅の異常を検知\n（スタンバイモード）", "待機中の予備のEC2も自動で起動し、4台で受信する", "異常の検知後\n（最大1分）", BLUE),
+        ("5", "自宅の異常が3分続く\n（バックアップモード）", "予備のEC2が自宅を待たずに、AWS経由で配信", "3分後", BLUE),
+        ("6", "AWSの東京・大阪が両方使えない", "重要な情報だけ、自宅からDiscordへ直接送る", "20秒の確認＋\n60秒の送り直し後", RED),
+        ("7", "自動の仕組みが広い範囲で止まる", "管理者が手動で配信する", "管理者の判断", "#555"),
     ]
     b = [text(600, 26, "バックアップ配信への切り替えの順番", 18, True)]
     b.append(text(70, 62, "段階", 12, True) + text(300, 62, "起きたこと", 12, True)
@@ -497,8 +498,46 @@ def main_flow_stages():
     yb = y0 + len(rows) * h + 10
     b.append(text(600, yb + 4, "下へ行くほど、起きることはまれで、配信までの時間は長くなる。どの段階でも「配信する権利」は1つだけなので、二重配信にはならない。",
                   12, color="#555"))
-    b.append(text(600, yb + 26, "※段階5（自宅からの直接送信）だけは権利を使えないため、AWSが受け取っていないと言い切れるときだけ、重要な情報に限って送る。", 12, color="#555"))
+    b.append(text(600, yb + 26, "※段階6（自宅からの直接送信）だけは権利を使えないため、AWSが受け取っていないと言い切れるときだけ、重要な情報に限って送る。", 12, color="#555"))
     return svg(1200, yb + 50, "".join(b))
+
+
+def main_flow_modes():
+    """予備 EC2 の自動切り替え（通常・スタンバイ・バックアップ・復旧確認中）"""
+    b = [text(600, 26, "予備のEC2の自動切り替え（通常 → スタンバイ → バックアップ）", 18, True)]
+    modes = [
+        (40, GREEN, "通常モード", "自宅が受信してAWSへ送る\n\nいつも稼働しているEC2 2台も受信し、\n自宅から届かなかった情報だけ\n3秒待ってから送る"),
+        (470, BLUE, "スタンバイモード", "待機中のEC2 2台を自動で起動\n\n4台で受信し、\n自宅から届かなかった情報を送る"),
+        (900, RED, "バックアップモード", "4台とも自宅を待たずに\nAWS経由で配信する"),
+    ]
+    for x, col, name, body in modes:
+        b.append(f'<rect x="{x}" y="70" width="260" height="190" rx="8" fill="#fff" stroke="{col}" stroke-width="2"/>')
+        b.append(f'<rect x="{x}" y="70" width="260" height="34" rx="8" fill="{col}"/>'
+                 f'<rect x="{x}" y="92" width="260" height="12" fill="{col}"/>')
+        b.append(text(x + 130, 87, name, 15, True, color="#fff"))
+        b.append(text(x + 130, 180, body, 12))
+        b.append(icon(x + 228, 112, "ec2", 22))
+    b.append(arrow([(300, 165), (466, 165)], "#000", width=1.6))
+    b.append(text(385, 120, "自宅の異常を検知\n（状態の報告が1分届かない・\n配信経路の異常）", 11))
+    b.append(arrow([(730, 165), (896, 165)], "#000", width=1.6))
+    b.append(text(815, 130, "異常が3分続く", 11))
+    # 復旧確認中
+    b.append(f'<rect x="420" y="350" width="360" height="100" rx="8" fill="#f4f8fc" stroke="{BLUE}" stroke-width="1.6" stroke-dasharray="5 3"/>')
+    b.append(text(600, 372, "復旧確認中", 15, True, color="#3d5f8f"))
+    b.append(text(600, 412, "自宅は正常に戻ったが、すぐには戻さない\n予備のEC2は動かしたまま様子を見る", 12))
+    b.append(arrow([(600, 260), (600, 346)], GREEN, width=1.6))
+    b.append(arrow([(1030, 260), (1030, 400), (784, 400)], GREEN, width=1.6))
+    b.append(text(660, 300, "自宅が正常に戻る", 11, anchor="start", color=GREEN))
+    b.append(text(1040, 330, "自宅が正常に戻る", 11, anchor="start", color=GREEN))
+    b.append(arrow([(420, 400), (170, 400), (170, 264)], GREEN, width=1.6))
+    b.append(text(180, 305, "正常な状態が2分以上続く\n→ 自動で起動したEC2だけ止める", 11, anchor="start", color=GREEN))
+    b.append(_notes(495, [
+        "・自宅は30秒ごとに状態を東京・大阪へ送り、東京・大阪の両方が1分ごとに確認して切り替える（片方が止まっても、もう片方が切り替える）。",
+        "・復旧確認中にまた異常になったら、スタンバイ・バックアップへ戻る。何度も切り替わらないよう、すぐには通常へ戻さない。",
+        "・いつも稼働しているEC2（東京：地震・津波、大阪：気象・火山）と、管理者が手動で起動したEC2は自動では止めない。",
+        "・計画メンテナンス中は、自動では切り替えない。",
+    ]))
+    return svg(1200, 600, "".join(b))
 
 
 # ---------- 2 枠目（積層灯） ----------
@@ -617,6 +656,7 @@ FIGURES = {
     "main_flow_normal": main_flow_normal, "main_flow_home_down": main_flow_home_down,
     "main_flow_region_down": main_flow_region_down, "main_flow_aws_down": main_flow_aws_down,
     "main_flow_stages": main_flow_stages,
+    "main_flow_modes": main_flow_modes,
     "sub_control": sub_control, "sub_future": sub_future, "sub_colors": sub_colors, "sub_cost": sub_cost,
 }
 
