@@ -21,11 +21,19 @@ const ERROR_MAX = 40;
 const CACHE_SECONDS = 60;
 const MEMO_MS = 15_000;            // 同じ isolate では 15 秒間 D1・KV を読み直さない（公開 URL を叩かれても D1 を守る）
 const STATUSES = new Set(['online', 'maintenance', 'degraded', 'offline']);
-const COUNT_FIELDS = ['guilds', 'channels', 'deliveries_today', 'aws_deliveries_today', 'errors_today', 'missed_today', 'queue'];
+const COUNT_FIELDS = ['guilds', 'channels', 'deliveries_today', 'aws_deliveries_today', 'text_deliveries_today',
+    'image_deliveries_today', 'errors_today', 'missed_today', 'queue'];
 const NUMBER_FIELDS = ['delay_avg_sec', 'delay_max_sec', 'ping_ms'];
 const TIME_FIELDS = ['heartbeat', 'started_at', 'last_delivery_at', 'last_error_at'];
 const SERIES = { history: 7, error_history: 7, hourly: 24, hourly_errors: 24 };
-const YESTERDAY_KEYS = ['guilds', 'deliveries', 'aws_deliveries', 'errors', 'delay_avg_sec', 'missed'];
+const YESTERDAY_KEYS = ['guilds', 'deliveries', 'aws_deliveries', 'text_deliveries', 'image_deliveries', 'errors',
+    'delay_avg_sec', 'missed'];
+// 配信の種類（6 つの大枠）。ウィジェットはこの名前で読む。0 件でも 6 つとも出す
+export const CATEGORIES = ['eew', 'earthquake', 'tsunami', 'weather', 'volcano', 'other'];
+const DETAIL_NAME_MAX = 16;
+const DETAILS_MAX = 10;
+// 中身の名前（地方・震源地・津波予報区・火山名）に、ID・URL・メンションのようなものを出さない
+const UNSAFE_NAME = /https?:|discord|@|\d{6,}|[A-Za-z0-9_-]{12,}/iu;
 const MAX_COUNT = 1e9;
 const MAX_SECONDS = 7 * 86400;
 const ISO_PATTERN = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d{1,6})?)?(?:Z|[+-]\d{2}:\d{2})$/u;
@@ -145,14 +153,21 @@ export function sanitizeStatus(input) {
             const value = key === 'delay_avg_sec' ? seconds(input.yesterday[key]) : count(input.yesterday[key]);
             if (value !== undefined) yesterday[key] = value;
         }
+        const categories = categoryCounts(input.yesterday.categories);
+        if (categories) yesterday.categories = categories;
         if (Object.keys(yesterday).length) out.yesterday = yesterday;
     }
+    const categories = categoryCounts(input.categories_today);
+    if (categories) out.categories_today = categories;
+    const details = categoryDetails(input.category_details_today);
+    if (details) out.category_details_today = details;
     // 仕様の例と同じ並びにする（JSON の意味は変わらない。人が読みやすいように）
     return Object.fromEntries(ORDER.filter((key) => key in out).map((key) => [key, out[key]]));
 }
 
 const ORDER = ['status', 'message', 'version', 'heartbeat', 'started_at', 'guilds', 'channels', 'deliveries_today',
-    'aws_deliveries_today', 'last_delivery_at', 'last_delivery_title', 'delay_avg_sec', 'delay_max_sec', 'errors_today',
+    'aws_deliveries_today', 'text_deliveries_today', 'image_deliveries_today', 'categories_today',
+    'category_details_today', 'last_delivery_at', 'last_delivery_title', 'delay_avg_sec', 'delay_max_sec', 'errors_today',
     'last_error_at', 'last_error', 'missed_today', 'queue', 'ping_ms', 'history', 'error_history', 'hourly', 'hourly_errors',
     'yesterday'];
 
@@ -168,6 +183,40 @@ export function shortText(value, max) {
         .trim();
     if (!cleaned) return null;
     return Array.from(cleaned).slice(0, max).join('');
+}
+
+// { eew: 数, ... }。6 つとも数でなければ出さない（一部だけの値は合計が合わなくなるため）
+function categoryCounts(value) {
+    if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
+    const out = {};
+    for (const key of CATEGORIES) {
+        const number = count(value[key]);
+        if (number === undefined) return null;
+        out[key] = number;
+    }
+    return out;
+}
+
+// { weather: [{ name, count }, ...], ... }。名前は短くして危ないものを除き、count の多い順に 10 個まで
+function categoryDetails(value) {
+    if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
+    const out = {};
+    for (const key of CATEGORIES) {
+        const list = Array.isArray(value[key]) ? value[key] : [];
+        const seen = new Set();
+        const items = [];
+        for (const item of list.slice(0, 50)) {
+            if (!item || typeof item !== 'object') continue;
+            const name = shortText(item.name, DETAIL_NAME_MAX);
+            const number = count(item.count);
+            if (!name || UNSAFE_NAME.test(name) || number === undefined || number === 0 || seen.has(name)) continue;
+            seen.add(name);
+            items.push({ name, count: number });
+        }
+        items.sort((a, b) => b.count - a.count);
+        out[key] = items.slice(0, DETAILS_MAX);
+    }
+    return out;
 }
 
 function count(value) {

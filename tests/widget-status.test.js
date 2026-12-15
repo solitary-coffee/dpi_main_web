@@ -186,3 +186,40 @@ test('URL の後半は Secret で決める。未設定・形式違いならこ�
     assert.equal(await handleWidgetStatusRequest(publicRequest(), env({ WIDGET_STATUS_PATH_ID: '' })), null);
     assert.equal(await handleWidgetStatusRequest(new Request('https://dpi-bot.com/api/w/otherpathid0123456789ab.json'), env()), null);
 });
+
+test('種類別の件数・中身・前日の種類を受け付け、名前を絞る', () => {
+    const categories = { eew: 2, earthquake: 12, tsunami: 0, weather: 38, volcano: 1, other: 4 };
+    const many = Array.from({ length: 13 }, (_, index) => ({ name: `地方${index}`, count: index + 1 }));
+    const out = sanitizeStatus({
+        status: 'online',
+        deliveries_today: 57,
+        text_deliveries_today: 50,
+        image_deliveries_today: 7,
+        categories_today: categories,
+        category_details_today: {
+            weather: [{ name: '石狩地方', count: 14 }, { name: '上川地方', count: 9 }, { name: 'https://example.com', count: 99 },
+                { name: '123456789012345678', count: 50 }, { name: '<@1234>', count: 3 }, { name: '空', count: 0 }],
+            earthquake: many,
+            volcano: [{ name: 'とても長い火山の名前がここに入りますあいうえお', count: 1 }],
+            other: 'bad',
+        },
+        yesterday: { deliveries: 40, text_deliveries: 35, image_deliveries: 5, categories: { ...categories, weather: 23 } },
+    });
+    assert.deepEqual(out.categories_today, categories);
+    assert.equal(out.text_deliveries_today, 50);
+    assert.equal(out.image_deliveries_today, 7);
+    assert.deepEqual(out.category_details_today.weather, [{ name: '石狩地方', count: 14 }, { name: '上川地方', count: 9 }]);
+    assert.equal(out.category_details_today.earthquake.length, 10);
+    assert.deepEqual(out.category_details_today.earthquake[0], { name: '地方12', count: 13 });
+    assert.equal(Array.from(out.category_details_today.volcano[0].name).length, 16);
+    assert.deepEqual(out.category_details_today.tsunami, []);
+    assert.deepEqual(out.category_details_today.other, []);
+    assert.deepEqual(Object.keys(out.category_details_today), ['eew', 'earthquake', 'tsunami', 'weather', 'volcano', 'other']);
+    assert.deepEqual(out.yesterday, { deliveries: 40, text_deliveries: 35, image_deliveries: 5, categories: { ...categories, weather: 23 } });
+});
+
+test('種類別の件数は 6 つとも数でなければ出さない', () => {
+    const out = sanitizeStatus({ status: 'online', categories_today: { eew: 1, earthquake: '2' }, yesterday: { categories: { eew: 1 } } });
+    assert.equal(out.categories_today, undefined);
+    assert.equal(out.yesterday, undefined);
+});
