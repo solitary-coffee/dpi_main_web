@@ -23,3 +23,12 @@
 - マージだけで停止するわけではありません。デプロイ後に各サイトの正常動作を検証してからKVへ `{"enabled":true}` を書き込みます。
 - `me.dpi-bot.com` など未確認の独立デプロイ/旧プレビューURLはこの4つのPRでは停止保証できません。
 
+
+## iPhone ウィジェット用ステータスの「メンテ中」表示（2026-12-15）
+
+公開 JSON `GET https://dpi-bot.com/api/w/<WIDGET_STATUS_PATH_ID>.json`（`worker/widget-status.js`。URL の後半は Worker の Secret `WIDGET_STATUS_PATH_ID` で決め、公開リポジトリには書きません。未設定なら 404）は、上のサイト停止とは別に切り替えます。サイトを止めてもこの JSON は返り続けます。
+
+- メンテ中にする: KV key `widget:status` → `{"status":"maintenance","message":"15:00まで有料プラン切り替え"}`（message は 40 文字まで。`status` は `degraded` / `offline` も可）
+- 解除: 同キー → `{"enabled":false}`（またはキーを削除）
+- Bot が止まっていても「メンテ中」と出ます。KV の伝播とキャッシュで反映まで最大 1〜2 分かかります。
+- Bot 本体からの送信先は `POST /api/widget-status/ingest`。Worker の Secret `WIDGET_STATUS_TOKEN` と、Bot 側の `DPI_WIDGET_STATUS_TOKEN`（`disco/secret.json` か環境変数）に同じ値を設定します。未設定のあいだ Bot は送らず、JSON は `{"status":"offline","message":null}` を返します。
