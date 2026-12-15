@@ -29,7 +29,11 @@ const SERIES = { history: 7, error_history: 7, hourly: 24, hourly_errors: 24 };
 const YESTERDAY_KEYS = ['guilds', 'deliveries', 'aws_deliveries', 'text_deliveries', 'image_deliveries', 'errors',
     'delay_avg_sec', 'missed'];
 // 配信の種類（6 つの大枠）。ウィジェットはこの名前で読む。0 件でも 6 つとも出す
-export const CATEGORIES = ['eew', 'earthquake', 'tsunami', 'weather', 'volcano', 'other'];
+export const CATEGORIES = ['eew', 'earthquake', 'quake_advisory', 'tsunami', 'weather', 'landslide', 'flood', 'tornado',
+    'typhoon', 'weather_info', 'heat', 'forecast', 'observation', 'volcano', 'other'];
+// 上の一覧に無いキーも、半角英小文字と _ の 24 文字までなら通す（Bot 側で種類を足したとき、サイトを直さずに出せるように）
+const CATEGORY_KEY = /^[a-z_]{1,24}$/u;
+const CATEGORY_KEYS_MAX = 30;
 const DETAIL_NAME_MAX = 16;
 const DETAILS_MAX = 10;
 // 中身の名前（地方・震源地・津波予報区・火山名）に、ID・URL・メンションのようなものを出さない
@@ -185,11 +189,18 @@ export function shortText(value, max) {
     return Array.from(cleaned).slice(0, max).join('');
 }
 
-// { eew: 数, ... }。6 つとも数でなければ出さない（一部だけの値は合計が合わなくなるため）
+// 送られてきたキーのうち、出してよい名前のもの（一覧の順、続けて一覧に無いもの）
+function categoryKeys(value) {
+    const extra = Object.keys(value).filter((key) => CATEGORY_KEY.test(key) && !CATEGORIES.includes(key)).sort();
+    return [...CATEGORIES, ...extra].slice(0, CATEGORY_KEYS_MAX);
+}
+
+// { eew: 数, ... }。一覧のキーは送られなければ 0。値が 1 つでも数でなければ出さない（合計が合わなくなるため）
 function categoryCounts(value) {
     if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
     const out = {};
-    for (const key of CATEGORIES) {
+    for (const key of categoryKeys(value)) {
+        if (!(key in value)) { out[key] = 0; continue; }
         const number = count(value[key]);
         if (number === undefined) return null;
         out[key] = number;
@@ -201,7 +212,7 @@ function categoryCounts(value) {
 function categoryDetails(value) {
     if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
     const out = {};
-    for (const key of CATEGORIES) {
+    for (const key of categoryKeys(value)) {
         const list = Array.isArray(value[key]) ? value[key] : [];
         const seen = new Set();
         const items = [];

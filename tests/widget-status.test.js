@@ -205,7 +205,8 @@ test('種類別の件数・中身・前日の種類を受け付け、名前を�
         },
         yesterday: { deliveries: 40, text_deliveries: 35, image_deliveries: 5, categories: { ...categories, weather: 23 } },
     });
-    assert.deepEqual(out.categories_today, categories);
+    assert.deepEqual(out.categories_today, { eew: 2, earthquake: 12, quake_advisory: 0, tsunami: 0, weather: 38, landslide: 0, flood: 0,
+        tornado: 0, typhoon: 0, weather_info: 0, heat: 0, forecast: 0, observation: 0, volcano: 1, other: 4 });
     assert.equal(out.text_deliveries_today, 50);
     assert.equal(out.image_deliveries_today, 7);
     assert.deepEqual(out.category_details_today.weather, [{ name: '石狩地方', count: 14 }, { name: '上川地方', count: 9 }]);
@@ -214,12 +215,27 @@ test('種類別の件数・中身・前日の種類を受け付け、名前を�
     assert.equal(Array.from(out.category_details_today.volcano[0].name).length, 16);
     assert.deepEqual(out.category_details_today.tsunami, []);
     assert.deepEqual(out.category_details_today.other, []);
-    assert.deepEqual(Object.keys(out.category_details_today), ['eew', 'earthquake', 'tsunami', 'weather', 'volcano', 'other']);
-    assert.deepEqual(out.yesterday, { deliveries: 40, text_deliveries: 35, image_deliveries: 5, categories: { ...categories, weather: 23 } });
+    assert.deepEqual(Object.keys(out.category_details_today), ['eew', 'earthquake', 'quake_advisory', 'tsunami', 'weather', 'landslide', 'flood', 'tornado', 'typhoon', 'weather_info', 'heat', 'forecast', 'observation', 'volcano', 'other']);
+    assert.equal(out.yesterday.categories.weather, 23);
+    assert.equal(Object.values(out.yesterday.categories).reduce((a, b) => a + b, 0), 42);
 });
 
-test('種類別の件数は 6 つとも数でなければ出さない', () => {
-    const out = sanitizeStatus({ status: 'online', categories_today: { eew: 1, earthquake: '2' }, yesterday: { categories: { eew: 1 } } });
+test('種類別の件数は値が 1 つでも数でなければ出さない', () => {
+    const out = sanitizeStatus({ status: 'online', categories_today: { eew: 1, earthquake: '2' }, yesterday: { categories: { eew: 'x' } } });
     assert.equal(out.categories_today, undefined);
     assert.equal(out.yesterday, undefined);
+});
+
+test('一覧に無い種類のキーも決まった形なら通し、変な名前のキーは捨てる', () => {
+    const out = sanitizeStatus({
+        status: 'online',
+        categories_today: { eew: 1, other: 2, snow_info: 3, 'Bad-Key': 9, ['x'.repeat(25)]: 9 },
+        category_details_today: { snow_info: [{ name: '石狩地方', count: 3 }], 'Bad-Key': [{ name: 'a', count: 1 }] },
+    });
+    assert.deepEqual(Object.keys(out.categories_today), [...['eew', 'earthquake', 'quake_advisory', 'tsunami', 'weather', 'landslide', 'flood', 'tornado', 'typhoon', 'weather_info', 'heat', 'forecast', 'observation', 'volcano', 'other'], 'snow_info']);
+    assert.equal(out.categories_today.snow_info, 3);
+    assert.equal(out.categories_today.landslide, 0);
+    assert.equal(Object.values(out.categories_today).reduce((a, b) => a + b, 0), 6);
+    assert.deepEqual(out.category_details_today.snow_info, [{ name: '石狩地方', count: 3 }]);
+    assert.equal('Bad-Key' in out.category_details_today, false);
 });
