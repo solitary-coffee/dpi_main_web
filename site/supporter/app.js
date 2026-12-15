@@ -1179,7 +1179,9 @@ $('save').onclick = run(async () => {
  if(mismatches.length&&!window.confirm(`ルール名と選択した対象が食い違っています。\n\n${mismatches.map(item=>`「${item.name}」\n選択：${item.selection}`).join('\n\n')}\n\nこのまま保存しますか？`))return;
  saveButton.disabled=true;
  try{
-  const data = await api('/api/supporter/settings','PUT',{revision,rules});
+  // 画像配信ルールは文面カスタムを使わないので、文面（空の templates を含む）は送らない（2026-12-15）
+  const payload=rules.map(rule=>{if(!isImageType(rule.type))return rule;const {templates,template,...rest}=rule;return rest;});
+  const data = await api('/api/supporter/settings','PUT',{revision,rules:payload});
   revision = data.revision;
   status('通知設定を保存しました。');
  }finally{saveButton.disabled=!hasConfigurableContract;}

@@ -634,6 +634,16 @@ function storedImageRuleMatch(rule, storedImageRules) {
  return null;
 }
 
+// 文面カスタムの指定があるか。画面は文面を使わないルールにも空の templates（{}）を付けて送るため、空は「なし」とみなす（2026-12-15）
+function hasTemplateInput(rule){
+ const template=rule?.template;
+ if(template&&(typeof template!=='object'||Object.keys(template).length))return true;
+ const templates=rule?.templates;
+ if(!templates)return false;
+ if(typeof templates!=='object'||Array.isArray(templates))return true;
+ return Object.values(templates).some(value=>value&&(typeof value!=='object'||Object.keys(value).length));
+}
+
 export function normalizeSupporterRules(input, guilds, limits = {servers:1,channels:2,rules:5,complexConditions:false,multiDestination:false}, catalogue = null, {imageRules = false, imageRulesV2 = false, thunderRadar = false, extraImages = false, storedImageRules = []} = {}) {
  input=withoutFloodLevelRules(input);
  const unlimited=limits.unlimited===true;
@@ -657,7 +667,7 @@ export function normalizeSupporterRules(input, guilds, limits = {servers:1,chann
    // warning-table / warning-timeseries also by SUPPORTER_IMAGE_RULES_V2_ENABLED (default off).
    if (type === 'thunder-radar' && !thunderRadar) throw Object.assign(new Error('雷レーダーは現在準備中のため保存できません。'),{status:400});
    if (['upcoming-rain','himawari','weather-distribution','amedas','volcano','typhoon'].includes(type) && !extraImages) throw Object.assign(new Error('この画像配信は現在準備中のため保存できません。'),{status:400});
-   if(rule?.template||rule?.templates)throw Object.assign(new Error('画像配信ルールでは配信文面のカスタムは利用できません。'),{status:400});
+   if(hasTemplateInput(rule))throw Object.assign(new Error('画像配信ルールでは配信文面のカスタムは利用できません。'),{status:400});
    if (!imageRules || (isImageRuleV2Type(type) && !imageRulesV2)) {
     const kept = storedImageRuleMatch(rule, storedImageRules);
     if (kept && guilds.some(g=>g.id===kept.guildId)) return kept;
@@ -699,7 +709,7 @@ export function normalizeSupporterRules(input, guilds, limits = {servers:1,chann
   const detail=details[0];
   const conditions=normalizeAdditionalConditions(rule?.conditions,type,limits.complexConditions===true);
   if (type === 'rain-radar') {
-   if(rule?.template||rule?.templates)throw Object.assign(new Error('雨雲レーダーでは配信文面のカスタムは利用できません。'),{status:400});
+   if(hasTemplateInput(rule))throw Object.assign(new Error('雨雲レーダーでは配信文面のカスタムは利用できません。'),{status:400});
    const radarCondition=clean(rule?.radarCondition)||'all';
    const deliveryIntervalHours=clean(rule?.deliveryIntervalHours)||'1';
    if(!RAIN_RADAR_CONDITION_IDS.has(radarCondition))throw Object.assign(new Error('雨雲レーダーの配信条件を確認してください。'),{status:400});
