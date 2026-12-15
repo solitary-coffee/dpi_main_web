@@ -11,7 +11,8 @@ export const IMAGE_RULE_TYPES = Object.freeze(['hires-radar', 'thunder-radar', '
 
 // 追加画像の「項目」（アメダス・ひまわり・天気分布予報）。先頭が既定（Bot の既定と同じ）。値は Bot の描画部品の項目名と一致させること。
 export const LAYER_ELEMENTS = Object.freeze({
- amedas: Object.freeze([['temperature', '気温'], ['precipitation', '前1時間降水量'], ['precipitation24h', '24時間降水量'], ['wind', '風向・風速'], ['snow', '積雪の深さ']]),
+ amedas: Object.freeze([['temperature', '気温'], ['precipitation', '前1時間降水量'], ['precipitation24h', '24時間降水量'], ['wind', '風向・風速'], ['snow', '積雪の深さ'],
+  ['precipitation10m', '前10分間降水量'], ['precipitation3h', '3時間降水量'], ['snowfall24h', '24時間降雪量'], ['humidity', '湿度'], ['sunshine1h', '前1時間日照時間']]),
  himawari: Object.freeze([['infrared', '赤外画像'], ['visible', '可視画像'], ['water-vapor', '水蒸気画像'], ['true-color', 'トゥルーカラー再現画像']]),
  'weather-distribution': Object.freeze([['weather', '天気'], ['temperature', '気温'], ['precipitation', '3時間降水量'], ['snowfall', '3時間降雪量']]),
 });
