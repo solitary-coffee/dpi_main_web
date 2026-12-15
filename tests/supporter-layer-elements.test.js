@@ -10,7 +10,8 @@ const ids = type => LAYER_ELEMENTS[type].map(([id]) => id);
 
 test('項目の一覧はアメダス・ひまわり・天気分布予報だけで、先頭が既定', () => {
  assert.deepEqual(Object.keys(LAYER_ELEMENTS).sort(), ['amedas', 'himawari', 'weather-distribution']);
- assert.deepEqual(ids('amedas'), ['temperature', 'precipitation', 'precipitation24h', 'wind', 'snow']);
+ assert.deepEqual(ids('amedas'), ['temperature', 'precipitation', 'precipitation24h', 'wind', 'snow',
+  'precipitation10m', 'precipitation3h', 'snowfall24h', 'humidity', 'sunshine1h']);
  assert.deepEqual(ids('himawari'), ['infrared', 'visible', 'water-vapor', 'true-color']);
  assert.deepEqual(ids('weather-distribution'), ['weather', 'temperature', 'precipitation', 'snowfall']);
  assert.deepEqual(imageRuleOptions(true, open).layerElements, LAYER_ELEMENTS);
