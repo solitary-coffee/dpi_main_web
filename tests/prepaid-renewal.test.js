@@ -115,9 +115,9 @@ test('26日 0 時 30 分までは変更・解約を待ってもらい、次回�
  for(const action of ['portal','preview-update','update']){const response=await billingAction(new Request(`https://dpi-bot.com/api/supporter/billing/${action}`),{...env,REUSE_DB:db},db,UID,{plan:'plus',channelPacks:0,serverPacks:0,rulePacks:0});assert.equal(response.status,409,action);assert.equal((await response.json()).message,PREPAID_PENDING_MESSAGE);}
 });
 
-test('画面の初回の計算はサーバーと同じで、規約には11月の申込みの扱いを残す',async()=>{
+test('画面の初回の計算はサーバーと同じで、規約に11月の申込みの扱いを残さない',async()=>{
  const read=path=>readFile(new URL(path,import.meta.url),'utf8');
- for(const path of ['../terms/terms.md','../terms/spec.md'])assert.match(await read(path),/2026年11月中[\s\S]{0,160}12月26日/,path);
+ for(const path of ['../terms/terms.md','../terms/spec.md'])assert.doesNotMatch(await read(path),/2026年11月中/,path);
  const source=(await read('../site/supporter/app.js')).match(/function initialTerms\(now=new Date\(\)\)\{[\s\S]*?\n\}/)[0];
  const initialTerms=new Function(`${source};return initialTerms;`)();
  for(const when of [jst(2026,11,1),jst(2026,11,25,22),jst(2026,11,26),jst(2026,12,1),jst(2026,12,26),jst(2027,11,26)]){
