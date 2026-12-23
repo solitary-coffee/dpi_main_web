@@ -11,6 +11,8 @@ const MAX_EVENT_BYTES = 32 * 1024;
 const MAX_BATCH_SIZE = 100;
 const MAX_FIELD = 2048;
 const DEFAULT_RETENTION_DAYS = 30;
+const PURGE_CHUNK = 2000;
+const PURGE_MAX_CHUNKS = 200;
 const STATIC_ASSET_PATH = /\.(?:avif|bmp|css|gif|ico|jpe?g|js|map|png|svg|webp|woff2?|ttf|otf|eot|webmanifest)$/iu;
 
 export async function withAccessLog(request, env, ctx, site, handler) {
@@ -46,7 +48,7 @@ async function recordAccessEvent(request, response, env, site, startedAt) {
         const event = buildEvent(request, response, site, startedAt);
         const database = accessDatabase(env);
         if (database) {
-            await insertEvents(database, [event], retentionDays(env));
+            await insertEvents(database, [event]);
             return;
         }
         const endpoint = clean(env.ACCESS_LOG_INGEST_URL);
@@ -136,7 +138,7 @@ async function ingest(request, env) {
     const database = accessDatabase(env);
     if (!database) return json({ success: false, code: 'database_not_configured' }, 503);
     const events = rawEvents.map(sanitizeEvent);
-    await insertEvents(database, events, retentionDays(env));
+    await insertEvents(database, events);
     return json({ success: true, accepted: events.length }, 202);
 }
 
@@ -166,7 +168,7 @@ async function feed(request, env, url) {
     });
 }
 
-async function insertEvents(database, events, retention) {
+async function insertEvents(database, events) {
     const receivedAt = new Date().toISOString();
     const statements = events.map((event) => database.prepare(`INSERT OR IGNORE INTO access_log_events (
         id, occurred_at, received_at, site, host, method, path, query_keys, ip, status,
@@ -178,10 +180,24 @@ async function insertEvents(database, events, retention) {
             event.userAgent, event.referer, event.cfRay, event.country, event.colo,
             event.requestBytes, event.responseBytes, event.contentType, event.source));
     await database.batch(statements);
-    if (Math.random() < 0.01) {
-        const cutoff = new Date(Date.now() - retention * 86_400_000).toISOString();
-        await database.prepare('DELETE FROM access_log_events WHERE occurred_at < ?1').bind(cutoff).run();
+}
+
+// 保存期限を過ぎたアクセス記録を消す（定時処理から 1 日 2 回呼ぶ）。
+// occurred_at だけの条件は索引が使えず表を全部読むため、索引 access_log_events_received_idx のある received_at で絞る。
+export async function purgeAccessLog(env, now = Date.now()) {
+    const database = accessDatabase(env);
+    if (!database) return 0;
+    const cutoff = new Date(now - retentionDays(env) * 86_400_000).toISOString();
+    let deleted = 0;
+    for (let chunk = 0; chunk < PURGE_MAX_CHUNKS; chunk += 1) {
+        const result = await database.prepare(`DELETE FROM access_log_events WHERE id IN (
+            SELECT id FROM access_log_events WHERE received_at < ?1 ORDER BY received_at, id LIMIT ?2
+        ) RETURNING 1 AS deleted`).bind(cutoff, PURGE_CHUNK).all();
+        const count = (result.results || []).length;
+        deleted += count;
+        if (count < PURGE_CHUNK) break;
     }
+    return deleted;
 }
 
 function sanitizeEvent(raw) {
@@ -310,6 +326,7 @@ export const __test = {
     buildEvent,
     decodeCursor,
     encodeCursor,
+    insertEvents,
     isSuccessfulStaticAsset,
     safeReferer,
     sanitizeEvent,
