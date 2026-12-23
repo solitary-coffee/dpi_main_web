@@ -12,7 +12,7 @@ import { handleSurveyRequest } from './survey.js';
 import { handleChannelDirectoryRequest } from './channel-directory.js';
 import { handleAdminCenterRequest } from './admin-center.js';
 import { handleStatuspageAdminRequest } from './statuspage-admin.js';
-import { handleAccessLogRequest, withAccessLog } from './access-log.js';
+import { handleAccessLogRequest, purgeAccessLog, withAccessLog } from './access-log.js';
 import { handlePatliteIngest, handlePatliteLamp } from './patlite-admin.js';
 import { handleAssetLinksRequest } from './asset-links.js';
 import { withSiteSecurity } from './site-security.js';
@@ -135,7 +135,16 @@ const application = {
     },
     async scheduled(controller, env) {
         // 予定時刻より早く起動しても、0時の停止・12時の再決済を次回へ持ち越さない。
-        await runSupporterBillingSchedule(env, Math.max(Date.now(), Number(controller?.scheduledTime) || 0));
+        try {
+            await runSupporterBillingSchedule(env, Math.max(Date.now(), Number(controller?.scheduledTime) || 0));
+        } finally {
+            // 決済の処理を先に済ませる。記録の掃除に失敗しても決済の結果は変えず、次の定時にやり直す。
+            try {
+                await purgeAccessLog(env);
+            } catch (error) {
+                console.error('access log purge failed', error?.message);
+            }
+        }
     },
 };
 
